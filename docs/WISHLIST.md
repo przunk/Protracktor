@@ -472,7 +472,9 @@ Settings replay and safe animated previews is the initial recommendation, not a 
 Cover sources/indexes, Search/Random, playlists, the unified queue, gestures and Now Playing
 without operating on real music or user data. Accessibility and EN/PL content are part of the
 scope to evaluate. Reuse A46's index explanation rather than duplicating that requirement.
-[Analysis, alternatives, risks and open choices](TUTORIAL_ANALYSIS.md).
+[Analysis, alternatives, risks and open choices](TUTORIAL_ANALYSIS.md), rewritten 2026-11-20 for the
+redesigned app: the recommendation is now a welcome screen that gets to music, then one-time
+hints where gestures are used, and no animated tutorial for now.
 
 ## B49. Search in History — owner accepted and merged, 2026-10-15
 

@@ -1,145 +1,177 @@
-# B50 — Animated first-run tutorial
+# B50 — First-run introduction and tutorial
 
-Recorded: 2026-10-21. Status: **TODO — analysis only; implementation not authorized**.
-Source: an app user's request, relayed during user testing. The request is for a short,
-multi-page introduction with animated pointers demonstrating app usage, available on first
-launch and/or manually from Settings. Recording this task does not select the final design,
-schedule implementation or establish that a prototype has been tested.
+Rewritten 2026-11-20. Status: **analysis only; design not chosen, implementation not authorized.**
+The first version of this document (2026-10-21) was written before the redesign of 1.10.0–1.12.0
+and described an app that no longer exists; it is in git history. What it got right is kept below
+and marked as such.
 
-[Wishlist entry](WISHLIST.md#b50-animated-first-run-tutorial--todo-recorded-2026-10-21)
-and [implementation inventory](IMPLEMENTATION_ROADMAP.md).
+[Wishlist entry](WISHLIST.md#b50-animated-first-run-tutorial--todo-recorded-2026-10-21).
 
-## Assessment
+## 1. Why again, and what changed
 
-Feasible and useful, particularly for discovering the difference between browsing and the
-active playback source, manual queue requests, and gestures that are not obvious from a row.
-This is a medium-sized UI task rather than an audio-engine change. The main work is clear
-content, convincing animation, lifecycle integration and accessibility; building a pager alone
-is not the finished feature. No fixed delivery estimate is established before a prototype.
+An app user asked on 2026-10-21 for a short multi-page introduction with animated pointers,
+available on first launch and from Settings. I raised it again on 2026-11-11 during the redesign,
+as a welcome page or tutorial, on first launch and on request from Settings.
 
-Two approaches are possible:
+Since the first analysis the app was rebuilt around a different shell, so most of what an
+introduction would show is new (checked in the code on 2026-11-20):
 
-- **Recommended: illustrated pages with animated, isolated app-like previews.** Use safe sample
-  data and reuse suitable presentation components, icons, colours and wording. A pointer can
-  demonstrate taps, swipes, holding and dragging without touching real user data.
-- **Alternative: a guided overlay on live screens.** Highlight actual controls and follow real
-  navigation. This is more fragile: target positions, scroll state, existing data, permissions
-  and screen changes all affect the flow. Do not choose it merely to make the first prototype
-  look more integrated.
+| then (2026-10-21) | now (1.12.0) |
+|---|---|
+| top bar with actions | a **navigation bar**: Playlist, Browse, two places I choose in Settings (Search and Random by default), More |
+| one dock form | a **dock** that collapses by a swipe down and expands by a swipe up; its seek bar on its top edge; a swipe sideways on the collapsed dock changes the tune; on a short screen it starts collapsed (C144) |
+| Queue reached from the dock | **Queue** as a button on the dock with a badge counting what was added by hand; its header says how many tunes follow |
+| Settings as one list | Settings **in sections**: Playback, Controls, Sharing, Appearance and language, Storage |
+| actions in a grid | Now Playing's actions in **one scrolling row** |
+| plain delete | **holding for three seconds** for what cannot be undone |
+| — | **Alarms**, **WEB** (pairing with a browser), **Saved places**, **History** search, AMP, links that ask before fetching from unknown servers |
 
-The recommendation is not an approved implementation decision. Start with a small visual
-prototype if the task is selected, then settle the page count and presentation after review.
+Animated previews of the old screens would by now be wrong twice over. That is the strongest
+lesson for the choice below: **whatever teaches the interface must be cheap to keep true when the
+interface changes.**
 
-## Proposed content
+## 2. What a new user actually meets
 
-Keep each page focused on one practical outcome. Five or six pages are a starting point,
-not a requirement to cover every feature:
+From the code, not from observation; nobody has watched a first-time user. Ordered by how much
+each stops someone:
 
-1. **Find music:** online catalogues and local files; explain that an index lets the app find
-   music and is not a download of all the music. Playing uncached online files still needs a
-   connection. Do not imply that every source or metadata package is mandatory.
-2. **Search and Random:** selecting a result starts its playback context; introduce scopes
-   and available filters, and show a dice double-tap reroll. Distinguish rerolling the list from
-   Next, and do not imply that merely reopening Random replaces the current context.
-3. **Playlists:** adding tracks, selecting a saved list and saving changes. Browsing another
-   list does not itself replace what is playing; explicitly playing one of its rows does.
-4. **Queue:** one combined view of the source and manual requests. Manual requests are FIFO,
-   may contain duplicates, and disappear after being left/consumed; playback then continues
-   from the source. They are not permanent playlist edits.
-5. **Gestures:** animate right swipe to add a manual request; within Queue, left swipe removes
-   that occurrence from the session, holding opens Information, and grips reorder only waiting
-   manual requests among themselves. Do not advertise Queue-specific removal/holding as a
-   universal action on every screen. Queue removal does not delete a file or saved playlist row.
-6. **Player:** Now Playing, main playback controls and subsongs when present. Prefer a short
-   practical example over an exhaustive catalogue of formats and settings.
+1. **An empty app.** A fresh install has an empty playlist ("Nothing here yet", with Browse) and
+   nothing indexed. Random says there is nothing to pick from. Search finds nothing. Until a
+   catalogue is downloaded or a folder added, every screen is a dead end. This is A46's problem,
+   partly solved by the download picker and the empty-playlist offer.
+2. **Index versus music.** Downloading a catalogue fetches a list, not the music; tunes are
+   fetched when played and need a connection then. Without this, "download Modland" sounds like
+   gigabytes, and an offline failure later looks like a bug.
+3. **Hidden gestures.** None of these is visible on screen:
+   - swipe a row right to add it to the queue (playlist, Browse, Queue);
+   - swipe the dock down to collapse it, up to expand it; sideways on the collapsed dock to change
+     the tune; tap the tune to open Now Playing;
+   - swipe a Queue row left to remove it, hold a row for information, drag a grip to reorder;
+   - double-tap the dice to roll a new Random list; hold Random for a platform;
+   - hold for three seconds to delete for good.
+4. **Playlist, queue and what is playing.** Browsing a list does not change what plays; playing
+   one of its rows does. Tunes added by hand play first, then the source continues. This is the
+   app's one genuinely unusual idea and the one the Queue's Help already explains.
+5. **Where things are.** Alarms, WEB and Settings live under More; two places on the bar are
+   choosable.
 
-Final copy must follow the accepted [queue behaviour](QUEUE_UNIFIED_LIST.md),
-[manual reordering](QUEUE_MANUAL_REORDER.md) and [Clear semantics](QUEUE_CLEAR.md).
-Queue's existing Help remains useful for quick reminders after onboarding.
+Items 1 and 2 are about getting to music at all; items 3–5 are about using it well. They call for
+different tools.
 
-## Proposed interaction and accessibility
+## 3. Options
 
-- Offer a skippable first-run introduction and a labelled **Settings → Tutorial** entry that
-  always reopens it. First-run timing and the meaning of Skip still need decisions below.
-- Allow explicit Back/Next/Finish controls as well as page swiping, with a clear page indicator.
-  Use project-standard icon-and-label actions; tutorial navigation is not an automatic exception
-  to that convention.
-- Let the user control progress; do not automatically advance pages while text is being read.
-  Limit or pause animation when a page is not visible.
-- Explain each demonstrated action in readable text. Neither motion nor colour may be the sole
-  source of meaning. Provide TalkBack semantics, sensible focus, large-font layouts and a
-  usable static/reduced-motion presentation when animations are disabled.
-- Localise all content and action descriptions in English and Polish from the start. Reuse
-  existing resources where the meaning is identical rather than maintaining a second glossary.
+**A. A welcome screen that gets to music.** One screen, or two, on first launch: what the app
+plays, then the choice of a first source -- download a catalogue (the existing picker) or add a
+folder -- with one sentence on what an index is. Skippable. Solves items 1–2, which are the ones
+that make people give up. Cheap to keep true: it shows no interface, only a choice.
 
-## Technical direction and integration risks
+**B. A paged tutorial with animated previews** (the first analysis's recommendation). Five or six
+pages, each animating one part of the interface on sample data, replayable from Settings. Covers
+items 3–5. Expensive: every page is a small copy of a screen to keep in step with the real one,
+and three redesign rounds in two weeks would have outdated it each time. Read once and forgotten
+by the time the gesture is needed.
 
-The following are implementation candidates, not changes made by this document:
+**C. One-time hints where things happen.** A short line, shown once, at the moment it applies:
+the first time the dock appears ("swipe down to make it smaller, sideways to change the tune"),
+the first time a list of tunes appears ("swipe right to queue a tune"), the first time Queue
+opens, the first Random list (the dice hint exists already). Covers item 3 at the moment it
+matters, with no copy of the interface to maintain. Each hint is text beside the real control.
 
-- Compose Foundation's `HorizontalPager` is a candidate for paging and page indicators;
-  no additional third-party onboarding library is proposed.
-  [Official pager documentation](https://developer.android.com/develop/ui/compose/layouts/pager).
-- Keep tutorial presentation and demonstration state separate from the playback controller.
-  Share rendering where practical, but never bind demonstration taps or gestures to production
-  enqueue, playback, downloads, History, playlist or bookmark mutations. A tutorial replay must
-  not interrupt existing playback or replace its context.
-- Keep animation definitions small and data-driven where helpful. Avoid a second playback/queue
-  engine just to animate a demonstration. Ensure previews remain truthful when the real UI changes.
-- `ui/ProtracktorApp.kt` owns screen presentation and external-open handling, and currently
-  launches the notification-permission request at startup. `MainActivity.kt` passes external
-  files/links into that shell after the database gate. The introduction must not consume or lose
-  those requests, hide an error from the gate, or compete with a system permission dialog.
-- `ui/SettingsScreen.kt` provides the manual entry point. `AppLocale.kt` and `AppTheme.kt` show
-  the existing preference approach; onboarding acknowledgement should be small local preference
-  state, not a music-database schema change. Keep durable acknowledgement separate from the
-  transient current page so recreation does not accidentally complete the introduction.
-- Existing `ui/QueueHelp.kt` and the tutorial should use consistent action terminology. Prefer
-  common resources or small shared presentation pieces where applicable, not duplicated rules
-  embedded in independent screens.
+**D. A guided overlay on live screens** (rejected in the first analysis, still rejected): fragile
+against scroll state, data, permissions and every layout change.
 
-Source inspection is partial feasibility evidence, not a working UI prototype. No tutorial code,
-animations or phone behaviour have been implemented or verified.
+**Recommendation: A, then C; B not now.** A removes the reason people leave on day one; C teaches
+gestures where they are used and costs a line of text each when the interface changes. B can come
+later if A and C leave a gap that users report -- its content would then be what is still not
+understood, not everything. Items 4 and 5 are left to the Queue's Help and to the screens
+themselves, as they are now.
 
-## Relationship to existing work
+## 4. Proposed content
 
-This is the broader tutorial request **B50**, not a replacement for
-[A46's index/download guidance](BACKLOG.md#a46-nobody-knew-they-had-to-index-anything--one-press-download-built-2026-09-17-branch).
-The download picker and empty-playlist offer already exist. Share the index explanation with
-A46 rather than opening another task for the same copy. Metered-network notices, clearer
-download controls and within-step progress remain separate A46 residuals; onboarding does not
-silently approve them or count them as completed. It must not start automatic index downloads.
+### A. Welcome (first launch)
 
-Scope for a first implementation is the Android app. Web onboarding, a mandatory live-screen
-walkthrough, analytics, automatic catalogue setup and a tour of every format are not selected.
+1. **What it is.** One sentence: a player for music made on old computers and consoles, from
+   your own files and from online archives. An image of the app, not an animation.
+2. **Where to start.** Three choices, icon and name each:
+   - *Online catalogues* -- opens the existing download picker; one sentence underneath: the app
+     downloads the list of tunes, and a tune itself when you play it.
+   - *Music on this phone* -- the existing folder picker.
+   - *Later* -- straight to the app.
 
-## Open choices before implementation
+   Nothing downloads without a press (A46's rule). The picker already says sizes.
 
-1. **Entry timing:** automatically show on a normal fresh launch, or offer an invitation first?
-   Recommendation: a skippable first-run flow, deferred when opening an external track/link.
-   Define how that deferred offer returns without interrupting playback.
-2. **Skip and completion:** suppress automatic reopening after either explicit Skip or Finish,
-   or resume an incomplete tour next launch? Recommendation: respect explicit dismissal and
-   keep replay available in Settings; interruption/recreation is not the same as dismissal.
-3. **Existing installations:** Settings-only discovery, or a one-time optional invitation after
-   upgrade? Do not unexpectedly treat every existing user as a first-time user.
-4. **Content versioning:** simple acknowledgement, or a tutorial revision with optional offers
-   for genuinely new content? An app version bump alone should not force the same tour again.
-5. **Page grouping and demonstrations:** agree the final content and preview fidelity after a
-   prototype; avoid six dense pages becoming another manual nobody reads.
+### C. Hints (each once)
 
-## Proposed implementation and verification stages
+| where | when | text (draft) |
+|---|---|---|
+| dock | the first time something plays | Swipe down to make the player smaller, sideways to change the tune. Tap it for details. |
+| a list of tunes | the first time one is shown | Swipe a tune to the right to play it next. |
+| Queue | the first time it opens | Tunes you add by hand play first; then the list goes on. Help explains the rest. |
+| Random | first list (exists: `random_double_tap_hint`) | Double-tap the dice for a new list. |
+| hold-to-delete | the first held action | Hold until the bar fills: what is deleted cannot be brought back. |
 
-1. Confirm the choices above; prototype one static page and one animated gesture with safe data.
-2. Build the isolated pager and EN/PL content, including static/accessibility alternatives.
-3. Integrate local acknowledgement, Settings replay and startup/external-open sequencing.
-4. Test lifecycle, dismissal/replay, real tutorial controls and demonstration isolation. Use
-   negative probes so tests fail if acknowledgement or event isolation is broken; directly
-   exercise gestures rather than only calling the callback beneath them.
-5. Run the full application tests and lint, then build a minified test-signed release APK in
-   `dist/`. On a phone check first launch, upgrade, Skip/Finish/replay, Back/recreation, incoming
-   file/link, ongoing playback, EN/PL, large text, TalkBack and disabled animations. Animation
-   clarity and whether the flow actually teaches users require user feedback, not compilation.
+A hint is dismissed by its own Close (icon and name) or by doing what it describes; it never
+blocks a press and never shows twice. Settings gets **Show tips again** and **Show the welcome
+again**.
 
-Current verification is documentation-only: the agent inspected related code and records and
-checked this plan's consistency and local links. No application tests or APK build are required
-for recording the TODO; tutorial behaviour remains **unchecked**.
+## 5. Interaction and accessibility (kept from the first analysis)
+
+- Every control is an icon with its name, the welcome's included.
+- No automatic advance, no meaning by motion or colour alone; text carries it.
+- TalkBack: the welcome's choices are buttons with full names; a hint is announced politely
+  when it appears and is reachable by focus.
+- Large text: the welcome scrolls; a hint wraps rather than truncates.
+- PL and EN from the first commit.
+
+## 6. Technical direction and risks
+
+- **State is a small preference**, not the music database: "welcome seen" and a set of hint ids
+  seen. No schema change (schema stays 23; 24 is reserved).
+- **One hint mechanism**, not one per screen: a registry of hint ids, a composable that shows a
+  hint beside its anchor when its id is unseen, and one place that marks it seen. Adding a hint is
+  one entry and one string. This follows the "one mechanism, specifics per case" rule; the Queue's
+  Help and the Alarms' Info stay as they are and keep their own wording, which the hints point to.
+- **Start-up sequencing.** The welcome must not compete with what can already appear at start:
+  the notification question (asked once since RV-B034), a file or link opened from outside (the
+  link question of RV-B001 included), the database gate's errors. Proposed rule: the welcome shows
+  only on a plain launch with nothing opened from outside; an outside open postpones it to the
+  next plain launch.
+- **Existing installs** are not first launches: the welcome is not shown to them automatically.
+  A preference that does not exist yet would make every current user "new" on update -- so the
+  first version writes "welcome seen" for any install that already has a playlist row or an
+  indexed catalogue.
+- **Tests** go the production way: the shell harness (`PlaybackShellTest`) on a fresh database for
+  the welcome; a hint test that presses the real control and checks the hint is gone and stays
+  gone after recreation; negative controls for "shown twice" and "shown to an existing install".
+
+## 7. Decisions for me
+
+1. **Shape:** A + C (recommended), A only, or B as first proposed.
+2. **Welcome on first launch:** automatic and skippable (recommended), or only an invitation.
+3. **Existing users:** nothing automatic, Settings only (recommended), or one optional
+   invitation after the update.
+4. **Which hints:** the five in §4, fewer, or others.
+5. **Settings entry:** Show the welcome again and Show tips again in the existing About section,
+   beside the privacy policy and licences (recommended: it is where people look for "how does
+   this work"), or a new Help section of their own.
+
+## 8. Stages once chosen
+
+1. The hint mechanism and one hint (the dock), with its tests and negative controls; APK for the
+   phone.
+2. The welcome with its two choices, start-up sequencing and the existing-install rule.
+3. The remaining hints and the Settings entries.
+4. Full suite, lint, release APK; on the phone: fresh install, update over 1.12.0, a link opened
+   on first launch, Skip, each hint once, Show again, PL/EN, large text, TalkBack.
+
+## 9. Relationship to other work
+
+- **A46** (nobody knew they had to index anything): the welcome's second page is A46's answer
+  given at the right moment; its picker and wording are reused, not copied.
+- **Queue's Help** and **Alarms' Info** stay; hints point to them rather than repeating them.
+- **Web** onboarding, analytics, automatic catalogue downloads and a tour of every format are not
+  part of this.
+
+**Verification of this document:** written from the code on `develop` at `05b22d4f` and from the
+first analysis; nothing was run, and no first-time user was observed. Every claim about what a
+new user meets is a reading of the code.
