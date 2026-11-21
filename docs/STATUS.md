@@ -162,6 +162,13 @@ C139 the failure now says what it saw: the unrelated row's colour was `-11975345
 a settled colour different from the one before. Log kept in
 `dist/evidence/logs/c139-occurrence-2026-11-21.log`. **Not investigated further.**
 
+**A relative, 2026-11-21:** `QueuePresentationTest` ("departing last manual row fades without
+leaving an actionable ghost") failed once in a full suite on `feature/b50-welcome-hints` and passed
+three times alone straight after; the next full suite passed. The same shape as above: the row's
+colour `-1515784` before, then `-67585` in every frame from the first -- the fade never seen, a
+settled colour at once. Log: `dist/evidence/logs/queue-presentation-occurrence-2026-11-21.log`.
+Likely the same cause as C139 under load; **not investigated**.
+
 
 ## C138 Back after "More from this author" from Random lands on the author again — fixed and merged 2026-11-11
 
