@@ -166,6 +166,12 @@ is one line beside a control people already use.
 
 1. The hint mechanism and one hint (the dock), with its tests and negative controls; APK for the
    phone.
+   **Built on `feature/b50-welcome-hints`, 2026-11-21:** `ui/Hints.kt` (`Hint`, `Hints`, `HintCard`),
+   the seen set in preferences, and the dock's hint above the dock the first time it has a tune,
+   put away by Got it, by changing the dock's size or by opening Now Playing. Checked:
+   `DockHintTest` through the real shell (none before a tune, shown once, gone after Got it and
+   after the app starts again, gone after collapsing) and `HintsTest`, each failing with the
+   storing or the dismissal by gesture removed. Not checked: the phone.
 2. The welcome with its two choices, start-up sequencing and the existing-install rule.
 3. The remaining hints and the Settings entries.
 4. Full suite, lint, release APK; on the phone: fresh install, update over 1.12.0, a link opened

@@ -545,6 +545,8 @@
     <string name="playlist_default_export_name">playlist</string>
     <string name="playlist_default_import_name">Imported</string>
     <string name="share_subject_queue">Protracktor queue</string>
+    <string name="hint_got_it">Got it</string>
+    <string name="hint_dock">Swipe the player down or up to change its size, and sideways when it is small to change the tune. Tap the tune for details.</string>
     <string name="notice_failed">Something went wrong (%1$s). The app carries on; try again.</string>
     <string name="notice_failed_storage">The app\'s data could not be read or written (%1$s). If the phone\'s storage is full, free some space and try again.</string>
     <string name="notice_scan_unreadable">“%1$s” could not be read: the folder is gone, or this app may no longer open it. Add it again to scan it.</string>

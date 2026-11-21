@@ -50,8 +50,15 @@ abstract class PlaybackShellTest {
     /** The window in pixels, portrait unless a test class says otherwise (C144). */
     protected open val windowPx: Pair<Int, Int> = 720 to 1600
 
+    /**
+     * Whether the one-time hints (B50) count as already seen. True for every test about something
+     * else, so a hint does not shift what they measure; the hints' own tests start from none.
+     */
+    protected open val hintsAlreadySeen: Boolean = true
+
     @Before fun startShell() {
         Appearance.selectCacheAhead(application, CacheAhead.OFF)
+        Appearance.selectHintsSeen(application, if (hintsAlreadySeen) Hint.entries.map { it.key }.toSet() else emptySet())
         activity = Robolectric.buildActivity(ComponentActivity::class.java).setup().visible()
         controller = PlaybackController.get(application)
         activity.get().setContent { MaterialTheme { ProtracktorApp(viewModel = PlayerViewModel(application)) } }

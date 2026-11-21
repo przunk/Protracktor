@@ -47,6 +47,7 @@ object Appearance {
     private const val VOLUME_NORMALIZATION = "volume_normalization"
     private const val FLOATING_CONTROLS = "floating_controls_enabled"
     private const val DOCK_COLLAPSED = "dock_collapsed"
+    private const val HINTS_SEEN = "hints_seen"
     private const val NAV_SLOT_FIRST = "nav_slot_first"
     private const val NAV_SLOT_SECOND = "nav_slot_second"
 
@@ -187,6 +188,13 @@ object Appearance {
 
     fun selectDockCollapsed(context: Context, collapsed: Boolean) {
         prefs(context).edit().putBoolean(DOCK_COLLAPSED, collapsed).apply()
+    }
+
+    /** The one-time hints already shown and dismissed (B50), by key. Read through `ui.Hints`. */
+    fun hintsSeen(context: Context): Set<String> = prefs(context).getStringSet(HINTS_SEEN, null)?.toSet().orEmpty()
+
+    fun selectHintsSeen(context: Context, seen: Set<String>) {
+        prefs(context).edit().putStringSet(HINTS_SEEN, seen.toSet()).apply()
     }
 
     /** The navigation bar's two chosen places (redesign round 2); Search and Random until chosen. */
