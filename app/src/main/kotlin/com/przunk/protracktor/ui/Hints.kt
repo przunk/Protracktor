@@ -48,6 +48,9 @@ class Hints internal constructor(
 
     fun unseen(hint: Hint): Boolean = hint.key !in seen.value
 
+    /** Whether any hint was put away -- what Settings' Show tips again has to undo. */
+    val anySeen: Boolean get() = seen.value.isNotEmpty()
+
     /** Dismissed, by its own button or by doing what it describes; never shown again. */
     fun markSeen(hint: Hint) {
         if (!unseen(hint)) return
@@ -68,6 +71,9 @@ class Hints internal constructor(
         )
     }
 }
+
+/** The app's one [Hints], for Settings' Show tips again; null outside the shell. */
+val LocalHints = androidx.compose.runtime.staticCompositionLocalOf<Hints?> { null }
 
 /**
  * How a hint looks: its text and a way to put it away, an icon with its name like every action.
@@ -110,4 +116,24 @@ internal fun HintSpotlight(shown: Boolean, keep: List<androidx.compose.ui.geomet
             keep.maxOf { it.right }, keep.maxOf { it.bottom })
         ShieldOutside(around, onDismiss)
     }
+}
+
+/**
+ * Settings' row for the hints (B50): Show again puts every hint back where it applies. Says when
+ * there is nothing to show again, and is then not pressable, so the press is never silent.
+ */
+@Composable
+internal fun TipsSetting(hints: Hints) {
+    androidx.compose.material3.ListItem(
+        headlineContent = { Text(stringResource(R.string.settings_tips)) },
+        supportingContent = {
+            Text(stringResource(if (hints.anySeen) R.string.settings_tips_detail else R.string.settings_tips_all_shown),
+                style = MaterialTheme.typography.bodySmall, modifier = Modifier.testTag("settings-tips-detail"))
+        },
+        leadingContent = { Icon(PlayerIcons.Info, contentDescription = null) },
+        trailingContent = {
+            LabelledAction(PlayerIcons.Refresh, stringResource(R.string.settings_tips_again), hints::showAgain,
+                enabled = hints.anySeen, slim = true, modifier = Modifier.testTag("settings-tips-again"))
+        },
+    )
 }

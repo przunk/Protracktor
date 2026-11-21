@@ -370,6 +370,7 @@ fun ProtracktorApp(
 
     val menuFocus = remember { MenuFocus() }
     CompositionLocalProvider(LocalMenuFocus provides menuFocus, LocalSelectionPresence provides selectionPresence,
+        LocalHints provides hints,
         LocalTopSelection provides topSelectionHost) {
         Box(modifier = Modifier.fillMaxSize()) {
             Scaffold(

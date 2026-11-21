@@ -149,6 +149,7 @@ fun SettingsScreen(
         null -> Unit
     }
 
+    val hintsForTips = LocalHints.current
     LazyColumn(modifier = Modifier.fillMaxSize(), contentPadding = contentPadding) {
         item { Section(R.string.settings_playback) }
 
@@ -515,6 +516,9 @@ fun SettingsScreen(
                 modifier = Modifier.clickable { legal = Legal.PRIVACY },
             )
         }
+        // One-time hints (B50): shown again where they apply. Says when there is nothing to undo, so
+        // the press is never silent.
+        hintsForTips?.let { hints -> item { TipsSetting(hints) } }
     }
 
 }

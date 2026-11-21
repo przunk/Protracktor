@@ -572,6 +572,10 @@
     <string name="playlist_default_export_name">playlista</string>
     <string name="playlist_default_import_name">Zaimportowana</string>
     <string name="share_subject_queue">Kolejka z Protracktora</string>
+    <string name="settings_tips">Podpowiedzi</string>
+    <string name="settings_tips_detail">Krótkie podpowiedzi pokazywane raz tam, gdzie używa się gestu. Pokaż je wszystkie ponownie.</string>
+    <string name="settings_tips_all_shown">Każda podpowiedź pokaże się znowu tam, gdzie dotyczy.</string>
+    <string name="settings_tips_again">Pokaż znowu</string>
     <string name="hint_got_it">Rozumiem</string>
     <string name="hint_dock">Przesuń odtwarzacz w dół lub w górę, by zmienić jego rozmiar, a gdy jest mały – w bok, by zmienić utwór. Stuknij utwór, by zobaczyć szczegóły.</string>
     <string name="notice_failed">Coś poszło nie tak (%1$s). Aplikacja działa dalej; spróbuj ponownie.</string>

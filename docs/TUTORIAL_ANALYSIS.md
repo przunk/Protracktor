@@ -173,7 +173,12 @@ is one line beside a control people already use.
    put away by Got it, by changing the dock's size or by opening Now Playing. Checked:
    `DockHintTest` through the real shell (none before a tune, shown once, gone after Got it and
    after the app starts again, gone after collapsing) and `HintsTest`, each failing with the
-   storing or the dismissal by gesture removed. Not checked: the phone.
+   storing or the dismissal by gesture removed. **Checked on my phone, 2026-11-21:** the dock's
+   hint works. Then, the same day: the rest of the screen dimmed while a hint shows (`DockHintTest`:
+   the first press on the dimmed navigation bar only puts the hint away, the dock's Queue stays
+   live) and Settings → About → Tips with Show again, brought forward from stage 3 so the dimming
+   can be seen after the hint was put away (`TipsSettingTest`; not reachable in the shell harness,
+   where About's decoder row needs the native engine).
 2. The welcome with its two choices, start-up sequencing and the existing-install rule.
 3. The remaining hints and the Settings entries.
 4. Full suite, lint, release APK; on the phone: fresh install, update over 1.12.0, a link opened
