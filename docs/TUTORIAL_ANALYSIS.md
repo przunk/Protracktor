@@ -110,8 +110,10 @@ themselves, as they are now.
 | Random | first list (exists: `random_double_tap_hint`) | Double-tap the dice for a new list. |
 | hold-to-delete | the first held action | Hold until the bar fills: what is deleted cannot be brought back. |
 
-A hint is dismissed by its own Close (icon and name) or by doing what it describes; it never
-blocks a press and never shows twice. Settings gets **Show tips again** and **Show the welcome
+A hint is dismissed by its own Got it (icon and name) or by doing what it describes, and never
+shows twice. **While it shows, the rest of the screen is dimmed** (decided 2026-11-21, after the
+first hint was checked on the phone), as the playlist search dims it: the hint and its control
+stay bright and live, and the first press on the dimmed part only puts the hint away. Settings gets **Show tips again** and **Show the welcome
 again**.
 
 ## 5. Interaction and accessibility (kept from the first analysis)

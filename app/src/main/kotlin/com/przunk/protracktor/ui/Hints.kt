@@ -14,9 +14,11 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
@@ -89,5 +91,23 @@ fun HintCard(text: String, onDismiss: () -> Unit, modifier: Modifier = Modifier)
             Text(text, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
             LabelledAction(PlayerIcons.Check, stringResource(R.string.hint_got_it), onDismiss, slim = true)
         }
+    }
+}
+
+/**
+ * **What a hint is about stands out** (asked 2026-11-21): while it is shown the rest of the screen
+ * is dimmed, as the playlist search dims it, except [keep] -- the hint and its control, in root
+ * coordinates -- and the first press on the dimmed part only puts the hint away.
+ */
+@Composable
+internal fun HintSpotlight(shown: Boolean, keep: List<androidx.compose.ui.geometry.Rect>, onDismiss: () -> Unit) {
+    val alpha by androidx.compose.animation.core.animateFloatAsState(
+        if (shown) DIM_ALPHA else 0f, androidx.compose.animation.core.tween(180), label = "hint-dim")
+    if (keep.isEmpty()) return
+    DimmedExcept(alpha, keep, Modifier.testTag("hint-dimming"))
+    if (shown) {
+        val around = androidx.compose.ui.geometry.Rect(keep.minOf { it.left }, keep.minOf { it.top },
+            keep.maxOf { it.right }, keep.maxOf { it.bottom })
+        ShieldOutside(around, onDismiss)
     }
 }

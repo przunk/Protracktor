@@ -273,6 +273,8 @@ fun ProtracktorApp(
     val shortScreen = androidx.compose.ui.platform.LocalConfiguration.current.screenHeightDp < ShortScreen.HEIGHT_DP
     var shortScreenExpanded by remember(shortScreen) { mutableStateOf(false) }
     val hints = remember { Hints.of(context) }
+    var hintBounds by remember { mutableStateOf<androidx.compose.ui.geometry.Rect?>(null) }
+    var dockBounds by remember { mutableStateOf<androidx.compose.ui.geometry.Rect?>(null) }
     LaunchedEffect(Unit) {
         viewModel.share.collect { intent ->
             context.startActivity(Intent.createChooser(intent, shareTitle))
@@ -513,8 +515,9 @@ fun ProtracktorApp(
                     // The dock's gestures, once, the first time it has a tune (B50).
                     if (state.current != null && hints.unseen(Hint.DOCK)) {
                         HintCard(stringResource(R.string.hint_dock), onDismiss = { hints.markSeen(Hint.DOCK) },
-                            modifier = Modifier.testTag("hint-dock"))
+                            modifier = Modifier.testTag("hint-dock").onGloballyPositioned { hintBounds = it.boundsInRoot() })
                     }
+                    Box(Modifier.onGloballyPositioned { dockBounds = it.boundsInRoot() }) {
                     PlayerDock(
                         // The navigation bar is the bottom now and keeps clear of the system bar;
                         // under the scanner, which has no bar, the dock does as it did.
@@ -545,6 +548,7 @@ fun ProtracktorApp(
                         onShuffle = viewModel::toggleShuffle,
                         onRepeat = viewModel::cycleRepeat,
                     )
+                    }
                     // Selecting rows: the bar steps aside for the selection's own bar (redesign E3).
                     // **WEB keeps the bar too** (2026-11-12): hiding only the bar left the dock and
                     // took away the way out every other place has; the scanner fits above both.
@@ -795,6 +799,9 @@ fun ProtracktorApp(
             }
             PlaylistSearchDimming(playlistSearchFocused, playlistSearchBounds, playlistResultsBounds)
             MenuFocusDimming(menuFocus)
+            val dockHint = state.current != null && hints.unseen(Hint.DOCK)
+            HintSpotlight(dockHint, if (dockHint) listOfNotNull(hintBounds, dockBounds) else emptyList(),
+                onDismiss = { hints.markSeen(Hint.DOCK) })
         }
     }
 

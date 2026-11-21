@@ -64,6 +64,30 @@ class DockHintTest : PlaybackShellTest() {
         org.junit.Assert.assertFalse(hintShown())
     }
 
+    @Test fun `while the hint shows the rest is dimmed, and the first press there only puts it away`() {
+        play()
+        org.junit.Assert.assertTrue(compose.onAllNodesWithTag("hint-dimming").fetchSemanticsNodes().isNotEmpty())
+        // Browse, on the dimmed navigation bar: the first press does nothing but put the hint away.
+        compose.onNodeWithTag("nav-more").performClick()
+        frame(600)
+        org.junit.Assert.assertFalse(hintShown())
+        org.junit.Assert.assertTrue(compose.onAllNodesWithTag("more-sheet").fetchSemanticsNodes().isEmpty())
+        org.junit.Assert.assertTrue(compose.onAllNodesWithTag("hint-dimming").fetchSemanticsNodes().isEmpty())
+        // The next press is a press.
+        compose.onNodeWithTag("nav-more").performClick()
+        frame(600)
+        org.junit.Assert.assertTrue(compose.onAllNodesWithTag("more-sheet").fetchSemanticsNodes().isNotEmpty())
+    }
+
+    @Test fun `the dock itself stays live under the hint`() {
+        play()
+        compose.onNodeWithTag("queue-toggle").performClick()
+        frame(600)
+        // The press reached the dock's Queue, not a shield: the queue opened.
+        org.junit.Assert.assertTrue(compose.onAllNodes(androidx.compose.ui.test.hasText(application.getString(R.string.queue_title)))
+            .fetchSemanticsNodes().isNotEmpty())
+    }
+
     @Test fun `doing what the hint describes puts it away too`() {
         play()
         org.junit.Assert.assertTrue(hintShown())
