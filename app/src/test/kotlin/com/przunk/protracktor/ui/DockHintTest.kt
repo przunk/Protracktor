@@ -90,6 +90,17 @@ class DockHintTest : PlaybackShellTest() {
             .fetchSemanticsNodes().isNotEmpty())
     }
 
+    @Test fun `in Settings the hint waits, and shows when the playlist is back`() {
+        // The state Show again leaves: a hint due while Settings is open, the dock there too.
+        openSettings()
+        play()
+        org.junit.Assert.assertFalse(hintShown())
+        org.junit.Assert.assertTrue(compose.onAllNodesWithTag("hint-dimming").fetchSemanticsNodes().isEmpty())
+        compose.onNodeWithTag("nav-playlist").performClick()
+        frame(600)
+        org.junit.Assert.assertTrue(hintShown())
+    }
+
     @Test fun `doing what the hint describes puts it away too`() {
         play()
         org.junit.Assert.assertTrue(hintShown())

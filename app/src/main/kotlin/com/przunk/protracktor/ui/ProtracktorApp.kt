@@ -289,6 +289,10 @@ fun ProtracktorApp(
     val shown = shell.value.shown
     val atScanner = shown == ShellScreen.SCANNER
     val atSettings = shown == ShellScreen.SETTINGS
+    // **The dock's hint where the dock is what one looks at** (B50): not over Settings, the scanner
+    // or Now Playing. Settings' Show again brings it back while Settings is open, where it dimmed
+    // Settings and took the next press; it waits for the next place it belongs.
+    val dockHintShown = state.current != null && hints.unseen(Hint.DOCK) && !atSettings && !atScanner && !showNowPlaying
     val atBrowse = shown == ShellScreen.BROWSE
     val atRandom = shown == ShellScreen.RANDOM
     LaunchedEffect(Unit) { viewModel.scan.collect { scanning = true } }
@@ -514,7 +518,7 @@ fun ProtracktorApp(
                     PlaylistSearchShield(playlistSearchFocused, finishPlaylistEditing) {
                     Column {
                     // The dock's gestures, once, the first time it has a tune (B50).
-                    if (state.current != null && hints.unseen(Hint.DOCK)) {
+                    if (dockHintShown) {
                         HintCard(stringResource(R.string.hint_dock), onDismiss = { hints.markSeen(Hint.DOCK) },
                             modifier = Modifier.testTag("hint-dock").onGloballyPositioned { hintBounds = it.boundsInRoot() })
                     }
@@ -800,8 +804,7 @@ fun ProtracktorApp(
             }
             PlaylistSearchDimming(playlistSearchFocused, playlistSearchBounds, playlistResultsBounds)
             MenuFocusDimming(menuFocus)
-            val dockHint = state.current != null && hints.unseen(Hint.DOCK)
-            HintSpotlight(dockHint, if (dockHint) listOfNotNull(hintBounds, dockBounds) else emptyList(),
+            HintSpotlight(dockHintShown, if (dockHintShown) listOfNotNull(hintBounds, dockBounds) else emptyList(),
                 onDismiss = { hints.markSeen(Hint.DOCK) })
         }
     }
