@@ -180,6 +180,20 @@ is one line beside a control people already use.
    can be seen after the hint was put away (`TipsSettingTest`; not reachable in the shell harness,
    where About's decoder row needs the native engine).
 2. The welcome with its two choices, start-up sequencing and the existing-install rule.
+   **Built 2026-11-21:** `ui/Welcome.kt` -- `WelcomeRule` (shown on a plain first launch once
+   what the phone holds is known; an install with a playlist of tunes, an indexed catalogue or a
+   folder is recorded as seen and never greeted; a launch that opened a file or link from outside
+   leaves it for the next plain launch, unrecorded), `WelcomeScreen` (the sentence, Online
+   catalogues → the download picker, Music on this phone → the folder picker, Later; Back is
+   Later), and Settings → About → Welcome screen → Show again. Seen is written only by a choice,
+   Later or Back, and the open screen survives recreation. **Taken in my absence:** the
+   notification question waits until the welcome is decided and put away (the welcome first, the
+   question after), and an empty default playlist does not make an install "in use". Checked:
+   `WelcomeRuleTest`, `WelcomeShellTest` (fresh install greeted; Later stored and not greeted
+   after a restart; Online catalogues opens the picker), `WelcomeInUseShellTest`,
+   `WelcomeFromOutsideShellTest`, `WelcomeSettingTest`; each rule broken once to see its test
+   fail. Not checked: the phone; the notification order (the host tests run below Android 13,
+   where the question is not asked).
 3. The remaining hints and the Settings entries.
 4. Full suite, lint, release APK; on the phone: fresh install, update over 1.12.0, a link opened
    on first launch, Skip, each hint once, Show again, PL/EN, large text, TalkBack.

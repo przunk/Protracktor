@@ -187,10 +187,42 @@ fun ProtracktorApp(
     var showPlaylists by remember { mutableStateOf(false) }
     val snackbarHostState = remember { SnackbarHostState() }
 
+    // **The welcome screen** (B50): decided once what this phone holds is known -- shown on a plain
+    // first launch of a fresh install, recorded as seen on an install in use, waiting when the launch
+    // opened something from outside (`WelcomeRule`). Saved across recreation, so turning the phone
+    // does not answer it.
+    val welcomeContext = androidx.compose.ui.platform.LocalContext.current
+    var welcomeOpen by rememberSaveable { mutableStateOf(false) }
+    var welcomeSettled by rememberSaveable { mutableStateOf(com.przunk.protracktor.Appearance.welcomeSeen(welcomeContext)) }
+    val openedFromOutside = remember { externalOpen != null }
+    LaunchedEffect(state.restored, browse.knowsWhatIsHeld) {
+        if (welcomeSettled) return@LaunchedEffect
+        val decision = WelcomeRule.decide(
+            seen = com.przunk.protracktor.Appearance.welcomeSeen(welcomeContext),
+            known = state.restored && browse.knowsWhatIsHeld,
+            inUse = WelcomeRule.inUse(state.playlists, browse.catalogues, browse.folders),
+            openedFromOutside = openedFromOutside,
+        )
+        when (decision) {
+            WelcomeRule.Decision.WAIT -> Unit
+            WelcomeRule.Decision.SHOW -> { welcomeOpen = true; welcomeSettled = true }
+            WelcomeRule.Decision.MARK_SEEN -> {
+                com.przunk.protracktor.Appearance.selectWelcomeSeen(welcomeContext, true)
+                welcomeSettled = true
+            }
+            WelcomeRule.Decision.NONE -> welcomeSettled = true
+        }
+    }
+    val closeWelcome = {
+        com.przunk.protracktor.Appearance.selectWelcomeSeen(welcomeContext, true)
+        welcomeOpen = false
+    }
+
     // The foreground service runs with or without this; only its notification is suppressed. Asked
     // once in the app's life, at the top, rather than in the middle of the user pressing play. An
-    // answer of no is respected: nothing asks again or opens settings unprompted.
-    if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.TIRAMISU) {
+    // answer of no is respected: nothing asks again or opens settings unprompted. **After the
+    // welcome** (B50): not over it, and not before it is known whether there is one.
+    if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.TIRAMISU && welcomeSettled && !welcomeOpen) {
         com.przunk.protracktor.permissions.AskOnceUnprompted(com.przunk.protracktor.permissions.AppAccess.NOTIFICATIONS)
     }
 
@@ -292,7 +324,7 @@ fun ProtracktorApp(
     // **The dock's hint where the dock is what one looks at** (B50): not over Settings, the scanner
     // or Now Playing. Settings' Show again brings it back while Settings is open, where it dimmed
     // Settings and took the next press; it waits for the next place it belongs.
-    val dockHintShown = state.current != null && hints.unseen(Hint.DOCK) && !atSettings && !atScanner && !showNowPlaying
+    val dockHintShown = state.current != null && hints.unseen(Hint.DOCK) && !atSettings && !atScanner && !showNowPlaying && !welcomeOpen
     val atBrowse = shown == ShellScreen.BROWSE
     val atRandom = shown == ShellScreen.RANDOM
     LaunchedEffect(Unit) { viewModel.scan.collect { scanning = true } }
@@ -374,7 +406,7 @@ fun ProtracktorApp(
 
     val menuFocus = remember { MenuFocus() }
     CompositionLocalProvider(LocalMenuFocus provides menuFocus, LocalSelectionPresence provides selectionPresence,
-        LocalHints provides hints,
+        LocalHints provides hints, LocalWelcome provides { welcomeOpen = true },
         LocalTopSelection provides topSelectionHost) {
         Box(modifier = Modifier.fillMaxSize()) {
             Scaffold(
@@ -806,6 +838,15 @@ fun ProtracktorApp(
             MenuFocusDimming(menuFocus)
             HintSpotlight(dockHintShown, if (dockHintShown) listOfNotNull(hintBounds, dockBounds) else emptyList(),
                 onDismiss = { hints.markSeen(Hint.DOCK) })
+            if (welcomeOpen) {
+                // Back is Later: the welcome is skippable, and Back must not leave the app from it.
+                androidx.activity.compose.BackHandler { closeWelcome() }
+                WelcomeScreen(
+                    onCatalogues = { closeWelcome(); choosingDownloads = true },
+                    onFolder = { closeWelcome(); folderPicker.launch(null) },
+                    onLater = closeWelcome,
+                )
+            }
         }
     }
 

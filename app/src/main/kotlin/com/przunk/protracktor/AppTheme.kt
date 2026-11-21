@@ -48,6 +48,7 @@ object Appearance {
     private const val FLOATING_CONTROLS = "floating_controls_enabled"
     private const val DOCK_COLLAPSED = "dock_collapsed"
     private const val HINTS_SEEN = "hints_seen"
+    private const val WELCOME_SEEN = "welcome_seen"
     private const val NAV_SLOT_FIRST = "nav_slot_first"
     private const val NAV_SLOT_SECOND = "nav_slot_second"
 
@@ -192,6 +193,13 @@ object Appearance {
 
     /** The one-time hints already shown and dismissed (B50), by key. Read through `ui.Hints`. */
     fun hintsSeen(context: Context): Set<String> = prefs(context).getStringSet(HINTS_SEEN, null)?.toSet().orEmpty()
+
+    /** Whether the welcome screen (B50) was answered, or skipped as not this install's first launch. */
+    fun welcomeSeen(context: Context): Boolean = prefs(context).getBoolean(WELCOME_SEEN, false)
+
+    fun selectWelcomeSeen(context: Context, seen: Boolean) {
+        prefs(context).edit().putBoolean(WELCOME_SEEN, seen).apply()
+    }
 
     fun selectHintsSeen(context: Context, seen: Set<String>) {
         prefs(context).edit().putStringSet(HINTS_SEEN, seen.toSet()).apply()

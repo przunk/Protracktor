@@ -150,6 +150,7 @@ fun SettingsScreen(
     }
 
     val hintsForTips = LocalHints.current
+    val openWelcome = LocalWelcome.current
     LazyColumn(modifier = Modifier.fillMaxSize(), contentPadding = contentPadding) {
         item { Section(R.string.settings_playback) }
 
@@ -518,6 +519,7 @@ fun SettingsScreen(
         }
         // One-time hints (B50): shown again where they apply. Says when there is nothing to undo, so
         // the press is never silent.
+        openWelcome?.let { open -> item { WelcomeSetting(open) } }
         hintsForTips?.let { hints -> item { TipsSetting(hints) } }
     }
 

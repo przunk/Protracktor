@@ -56,12 +56,24 @@ abstract class PlaybackShellTest {
      */
     protected open val hintsAlreadySeen: Boolean = true
 
+    /** Whether the welcome screen (B50) counts as answered: true for every test about something else. */
+    protected open val welcomeAlreadySeen: Boolean = true
+
+    /** What the launch opened from outside, as `MainActivity` hands it over; null for a plain launch. */
+    protected open val externalOpen: android.net.Uri? = null
+
+    /** Runs before the shell starts: for a test that needs the phone to hold something already. */
+    protected open fun beforeShell() {}
+
     @Before fun startShell() {
         Appearance.selectCacheAhead(application, CacheAhead.OFF)
         Appearance.selectHintsSeen(application, if (hintsAlreadySeen) Hint.entries.map { it.key }.toSet() else emptySet())
+        Appearance.selectWelcomeSeen(application, welcomeAlreadySeen)
+        beforeShell()
         activity = Robolectric.buildActivity(ComponentActivity::class.java).setup().visible()
         controller = PlaybackController.get(application)
-        activity.get().setContent { MaterialTheme { ProtracktorApp(viewModel = PlayerViewModel(application)) } }
+        activity.get().setContent { MaterialTheme { ProtracktorApp(viewModel = PlayerViewModel(application),
+            externalOpen = externalOpen) } }
         val view = activity.get().window.decorView
         val (width, height) = windowPx
         view.measure(View.MeasureSpec.makeMeasureSpec(width, View.MeasureSpec.EXACTLY),
