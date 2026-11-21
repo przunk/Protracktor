@@ -86,7 +86,8 @@ class QueueExperimentUiTest {
                 contentPadding = androidx.compose.foundation.layout.PaddingValues())
         } }
         measure()
-        compose.onNodeWithText("Double-tap the dice to reroll the list").assertIsDisplayed()
+        // The dice; its double tap is a one-time hint now (B50), not a permanent line.
+        compose.onNodeWithTag("random-dice").assertIsDisplayed()
         compose.onNodeWithText("Rolling…").assertExists()
         compose.runOnIdle {
             shown.value = shown.value.copy(loadingTrack = false)

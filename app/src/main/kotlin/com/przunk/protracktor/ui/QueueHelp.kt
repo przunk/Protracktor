@@ -52,7 +52,8 @@ internal fun QueueHeader(source: String, onClear: () -> Unit, onSource: (() -> U
         val clearWidth = if (wrapping) actionSpace * 0.54f else Dp.Infinity
         val helpWidth = if (wrapping) actionSpace * 0.46f else Dp.Infinity
         val actionSizing = if (wrapping) Modifier.fillMaxHeight() else Modifier
-        Row(Modifier.fillMaxWidth().padding(start = 20.dp, end = 12.dp, top = 4.dp, bottom = 4.dp)
+        // What the Queue is, once, the first time it opens (B50): this header, with its Help.
+        Row(Modifier.hintAnchor(Hint.QUEUE).fillMaxWidth().padding(start = 20.dp, end = 12.dp, top = 4.dp, bottom = 4.dp)
             .height(IntrinsicSize.Min),
             verticalAlignment = Alignment.CenterVertically) {
             val sourceDescription = stringResource(R.string.queue_open_source, source)

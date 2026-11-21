@@ -57,7 +57,7 @@ class ShellNavigationUiTest : PlaybackShellTest() {
 
         open("random")
         marked("random")
-        compose.onNodeWithText("Double-tap the dice to reroll the list").assertExists()
+        compose.onNodeWithTag("random-dice").assertExists()
         back()
         atPlaylist()
     }
@@ -70,7 +70,7 @@ class ShellNavigationUiTest : PlaybackShellTest() {
         atPlaylist()
         // Nothing left underneath: Back from the playlist does not reopen Random or Browse.
         back()
-        compose.onNodeWithText("Double-tap the dice to reroll the list").assertDoesNotExist()
+        compose.onNodeWithTag("random-dice").assertDoesNotExist()
         compose.onNodeWithText("Online catalogues").assertDoesNotExist()
     }
 

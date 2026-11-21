@@ -559,6 +559,9 @@
     <string name="settings_tips_detail">Short hints shown once where a gesture is used. Show them all again.</string>
     <string name="settings_tips_all_shown">Every tip will show again where it applies.</string>
     <string name="settings_tips_again">Show again</string>
+    <string name="hint_swipe">Swipe a tune to the right to play it next.</string>
+    <string name="hint_queue">Tunes you add by hand play first; then the list goes on. Help explains the rest.</string>
+    <string name="hint_hold">Hold until the bar fills: what is deleted cannot be brought back.</string>
     <string name="hint_got_it">Got it</string>
     <string name="hint_dock">Swipe the player down or up to change its size, and sideways when it is small to change the tune. Tap the tune for details.</string>
     <string name="notice_failed">Something went wrong (%1$s). The app carries on; try again.</string>

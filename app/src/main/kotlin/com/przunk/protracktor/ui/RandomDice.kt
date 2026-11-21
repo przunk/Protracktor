@@ -35,13 +35,15 @@ internal fun RandomDice(onReroll: () -> Unit, modifier: Modifier = Modifier) {
     val rotation = remember { Animatable(0f) }
     val scope = rememberCoroutineScope()
     val label = stringResource(R.string.random_reroll_list)
+    val hints = LocalHints.current
     val roll = {
+        hints?.markSeen(Hint.DICE) // doing what the hint describes (B50)
         latest()
         scope.launch { rotation.snapTo(0f); rotation.animateTo(360f, tween(500)) }
         Unit
     }
     Box(
-        modifier.size(56.dp)
+        modifier.hintAnchor(Hint.DICE).size(56.dp)
             .pointerInput(Unit) { detectTapGestures(onDoubleTap = { roll() }) }
             .semantics {
                 contentDescription = label

@@ -306,7 +306,6 @@ fun ProtracktorApp(
     var shortScreenExpanded by remember(shortScreen) { mutableStateOf(false) }
     val hints = remember { Hints.of(context) }
     var hintBounds by remember { mutableStateOf<androidx.compose.ui.geometry.Rect?>(null) }
-    var dockBounds by remember { mutableStateOf<androidx.compose.ui.geometry.Rect?>(null) }
     LaunchedEffect(Unit) {
         viewModel.share.collect { intent ->
             context.startActivity(Intent.createChooser(intent, shareTitle))
@@ -321,10 +320,10 @@ fun ProtracktorApp(
     val shown = shell.value.shown
     val atScanner = shown == ShellScreen.SCANNER
     val atSettings = shown == ShellScreen.SETTINGS
-    // **The dock's hint where the dock is what one looks at** (B50): not over Settings, the scanner
-    // or Now Playing. Settings' Show again brings it back while Settings is open, where it dimmed
-    // Settings and took the next press; it waits for the next place it belongs.
-    val dockHintShown = state.current != null && hints.unseen(Hint.DOCK) && !atSettings && !atScanner && !showNowPlaying && !welcomeOpen
+    // **One hint at a time, where its control is what one looks at** (B50): none over Settings,
+    // the scanner, Now Playing or the welcome. Settings' Show again brought the dock's hint back
+    // while Settings was open, where it dimmed Settings and took the next press.
+    val activeHint = hints.current(blocked = atSettings || atScanner || showNowPlaying || welcomeOpen)
     val atBrowse = shown == ShellScreen.BROWSE
     val atRandom = shown == ShellScreen.RANDOM
     LaunchedEffect(Unit) { viewModel.scan.collect { scanning = true } }
@@ -407,6 +406,7 @@ fun ProtracktorApp(
     val menuFocus = remember { MenuFocus() }
     CompositionLocalProvider(LocalMenuFocus provides menuFocus, LocalSelectionPresence provides selectionPresence,
         LocalHints provides hints, LocalWelcome provides { welcomeOpen = true },
+        LocalShellView provides androidx.compose.ui.platform.LocalView.current,
         LocalTopSelection provides topSelectionHost) {
         Box(modifier = Modifier.fillMaxSize()) {
             Scaffold(
@@ -549,12 +549,14 @@ fun ProtracktorApp(
                 bottomBar = {
                     PlaylistSearchShield(playlistSearchFocused, finishPlaylistEditing) {
                     Column {
-                    // The dock's gestures, once, the first time it has a tune (B50).
-                    if (dockHintShown) {
-                        HintCard(stringResource(R.string.hint_dock), onDismiss = { hints.markSeen(Hint.DOCK) },
-                            modifier = Modifier.testTag("hint-dock").onGloballyPositioned { hintBounds = it.boundsInRoot() })
+                    // The hint shown now, whichever it is, in one place above the dock (B50); what it is
+                    // about stays bright in the dimming wherever it is on screen.
+                    activeHint?.let { hint ->
+                        HintCard(stringResource(hint.text), onDismiss = { hints.markSeen(hint) },
+                            modifier = Modifier.testTag("hint-${hint.key}").onGloballyPositioned { hintBounds = it.boundsInRoot() })
                     }
-                    Box(Modifier.onGloballyPositioned { dockBounds = it.boundsInRoot() }) {
+                    // The dock's gestures, once, the first time it has a tune.
+                    Box(Modifier.hintAnchor(Hint.DOCK, applies = state.current != null)) {
                     PlayerDock(
                         // The navigation bar is the bottom now and keeps clear of the system bar;
                         // under the scanner, which has no bar, the dock does as it did.
@@ -836,8 +838,9 @@ fun ProtracktorApp(
             }
             PlaylistSearchDimming(playlistSearchFocused, playlistSearchBounds, playlistResultsBounds)
             MenuFocusDimming(menuFocus)
-            HintSpotlight(dockHintShown, if (dockHintShown) listOfNotNull(hintBounds, dockBounds) else emptyList(),
-                onDismiss = { hints.markSeen(Hint.DOCK) })
+            HintSpotlight(activeHint != null,
+                activeHint?.let { listOfNotNull(hintBounds, hints.anchorOf(it)) }.orEmpty(),
+                onDismiss = { activeHint?.let(hints::markSeen) })
             if (welcomeOpen) {
                 // Back is Later: the welcome is skippable, and Back must not leave the app from it.
                 androidx.activity.compose.BackHandler { closeWelcome() }

@@ -18,6 +18,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.boundsInRoot
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
@@ -31,9 +33,18 @@ import com.przunk.protracktor.R
  * §4). Gestures are what nothing on screen shows, and a hint at the moment they apply teaches them
  * where a tour read once on the first day does not. Adding one is an entry here and a string.
  */
-enum class Hint(val key: String) {
+enum class Hint(val key: String, val text: Int) {
+    // **In the order they may show**: one at a time, the earliest that applies first.
     /** The dock's swipes and its tap. */
-    DOCK("dock"),
+    DOCK("dock", R.string.hint_dock),
+    /** A tune swiped right is queued: on the first row of a list of tunes. */
+    SWIPE("swipe", R.string.hint_swipe),
+    /** What the Queue is: on its header, the first time it opens. */
+    QUEUE("queue", R.string.hint_queue),
+    /** Random's dice takes a double tap: once a permanent line, now a hint like the others. */
+    DICE("dice", R.string.random_double_tap_hint),
+    /** Hold until the bar fills: on the first hold-to-delete control in the main window. */
+    HOLD("hold", R.string.hint_hold),
 }
 
 /**
@@ -45,6 +56,23 @@ class Hints internal constructor(
     private val write: (Set<String>) -> Unit,
 ) {
     private val seen = mutableStateOf(read())
+
+    /** Where each hint's control is on screen now, in root coordinates; only controls in view. */
+    private val anchors = androidx.compose.runtime.mutableStateMapOf<Hint, androidx.compose.ui.geometry.Rect>()
+
+    internal fun place(hint: Hint, bounds: androidx.compose.ui.geometry.Rect) { anchors[hint] = bounds }
+
+    internal fun leave(hint: Hint) { anchors.remove(hint) }
+
+    fun anchorOf(hint: Hint): androidx.compose.ui.geometry.Rect? = anchors[hint]
+
+    /**
+     * The hint to show now: the first, in [Hint]'s order, not yet seen and whose control is in view --
+     * one at a time, so two never stack. None while [blocked] (a screen over the one the controls
+     * are on: Settings, the scanner, Now Playing, the welcome).
+     */
+    fun current(blocked: Boolean): Hint? =
+        if (blocked) null else Hint.entries.firstOrNull { unseen(it) && it in anchors }
 
     fun unseen(hint: Hint): Boolean = hint.key !in seen.value
 
@@ -71,6 +99,9 @@ class Hints internal constructor(
         )
     }
 }
+
+/** The shell's own view, to tell a control in the main window from one in a sheet or dialog. */
+val LocalShellView = androidx.compose.runtime.staticCompositionLocalOf<android.view.View?> { null }
 
 /** The app's one [Hints], for Settings' Show tips again; null outside the shell. */
 val LocalHints = androidx.compose.runtime.staticCompositionLocalOf<Hints?> { null }
@@ -136,4 +167,18 @@ internal fun TipsSetting(hints: Hints) {
                 enabled = hints.anySeen, slim = true, modifier = Modifier.testTag("settings-tips-again"))
         },
     )
+}
+
+/**
+ * Marks this control as what [hint] is about, while it is composed and [applies]. The hint then
+ * shows -- when its turn comes -- with this control kept bright in the dimming.
+ */
+@Composable
+internal fun Modifier.hintAnchor(hint: Hint, applies: Boolean = true): Modifier {
+    val hints = LocalHints.current ?: return this
+    val active = applies && hints.unseen(hint)
+    // Left when it stops applying, is seen, or leaves the screen.
+    androidx.compose.runtime.DisposableEffect(hints, hint, active) { onDispose { hints.leave(hint) } }
+    if (!active) return this
+    return this.then(Modifier.onGloballyPositioned { hints.place(hint, it.boundsInRoot()) })
 }

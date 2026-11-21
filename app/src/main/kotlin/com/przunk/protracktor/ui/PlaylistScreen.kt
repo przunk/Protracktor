@@ -279,7 +279,7 @@ internal fun PlaylistBody(
         itemsIndexed(tracks, key = keyOf) { index, track ->
             val sourceIndex = sourceIndices?.get(index) ?: index
             QueueSwipeRow(onAdd = onEnqueue?.let { enqueue -> { enqueue(track) } },
-                enabled = enabled && !selecting, canSwipe = { draggingId == null },
+                enabled = enabled && !selecting, canSwipe = { draggingId == null }, swipeHint = index == 0,
                 // Raise and move the swipe clip itself, not a child underneath neighbouring rows.
                 modifier = Modifier.testTag("enqueue-row-$sourceIndex").then(if (track.id == draggingId)
                     Modifier.zIndex(1f).graphicsLayer { translationY = dragOffset } else Modifier)) {

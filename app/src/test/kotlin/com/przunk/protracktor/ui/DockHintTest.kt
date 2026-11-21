@@ -41,6 +41,11 @@ import com.przunk.protracktor.player.QueueSource
 class DockHintTest : PlaybackShellTest() {
     override val hintsAlreadySeen = false
 
+    // Only the dock's hint here: the others, which follow it in turn, have their own test.
+    override fun beforeShell() {
+        Appearance.selectHintsSeen(application, Hint.entries.filter { it != Hint.DOCK }.map { it.key }.toSet())
+    }
+
     private fun play() {
         val queue = PlayQueue(listOf(tune)).startAt(0)
         player.value = player.value.copy(queue = queue,

@@ -77,7 +77,12 @@ internal fun HoldToConfirm(
     val fill = remember { mutableFloatStateOf(0f) }
     var hinting by remember { mutableStateOf(false) }
     var asking by remember { mutableStateOf(false) }
-    val confirm by rememberUpdatedState(onConfirm)
+    val hints = LocalHints.current
+    // A completed hold is doing what the hint describes (B50).
+    val confirm by rememberUpdatedState({ hints?.markSeen(Hint.HOLD); onConfirm() })
+    // **Only in the main window**: in a sheet or dialog the hint's card, which sits above the dock,
+    // would be under that window's own scrim. Such a hold is met first elsewhere -- History's Clear all.
+    val inMainWindow = androidx.compose.ui.platform.LocalView.current === LocalShellView.current
     val haptics = rememberHaptics()
     val scope = rememberCoroutineScope()
     val hint = stringResource(R.string.hold_to_confirm_hint)
@@ -134,7 +139,8 @@ internal fun HoldToConfirm(
         label = if (hinting) hint else label,
         onClick = {},
         // One width for both words, so the hint does not resize the pill or move its neighbours.
-        modifier = if (slim) Modifier.width(slimActionWidth(label, hint)).then(modifier) else modifier,
+        modifier = (if (slim) Modifier.width(slimActionWidth(label, hint)).then(modifier) else modifier)
+            .hintAnchor(Hint.HOLD, applies = inMainWindow),
         haptic = null,
         enabled = enabled,
         slim = slim,

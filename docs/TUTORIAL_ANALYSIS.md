@@ -195,6 +195,24 @@ is one line beside a control people already use.
    fail. Not checked: the phone; the notification order (the host tests run below Android 13,
    where the question is not asked).
 3. The remaining hints and the Settings entries.
+   **Built 2026-11-21:** the mechanism now works by anchors: a control marks itself with
+   `Modifier.hintAnchor(hint)` while its hint applies; the shell shows **one hint at a time, the
+   first in `Hint`'s order** whose control is in view, its card in the one place above the dock and
+   its control kept bright in the dimming. The dock's hint moved onto it. New hints: **swipe to
+   queue** (the first row of a playlist or of a Browse list; put away also by a swipe that queues),
+   **the Queue** (its header, the first time it opens), **Random's dice** (the permanent line of
+   text under Random's header is gone; the hint keeps its wording and a double tap puts it away),
+   **hold to delete** (a hold-to-confirm control in the main window; put away also by a completed
+   hold). **Taken in my absence:** the card stays in its one place above the dock rather than
+   beside each control -- the bright control in the dimming connects them, and one place cannot
+   fall off screen; a hold inside a sheet or dialog (deleting a playlist, stored data) does not
+   anchor the hint, because the card would sit under that window's scrim -- the first such hold
+   in the main window is History's Clear all. Checked: `HintsShellTest` (order: the swipe hint on
+   a playlist of tunes, the dock's first once something plays, never two; a swipe that queues puts
+   it away; the Queue's and the dice's, the dice's put away by a double tap), `HoldHintWindowTest`
+   (anchored in the main window, not in a dialog), `DockHintTest`; each rule broken once -- order,
+   swipe, dice, window, the Queue's anchor -- to see its test fail. Partially checked: a completed
+   hold putting the hint away is from reading. Not checked: the phone.
 4. Full suite, lint, release APK; on the phone: fresh install, update over 1.12.0, a link opened
    on first launch, Skip, each hint once, Show again, PL/EN, large text, TalkBack.
 

@@ -586,6 +586,9 @@
     <string name="settings_tips_detail">Krótkie podpowiedzi pokazywane raz tam, gdzie używa się gestu. Pokaż je wszystkie ponownie.</string>
     <string name="settings_tips_all_shown">Każda podpowiedź pokaże się znowu tam, gdzie dotyczy.</string>
     <string name="settings_tips_again">Pokaż znowu</string>
+    <string name="hint_swipe">Przesuń utwór w prawo, by zagrał jako następny.</string>
+    <string name="hint_queue">Utwory dodane ręcznie grają najpierw, potem lista gra dalej. Pomoc wyjaśnia resztę.</string>
+    <string name="hint_hold">Przytrzymaj, aż pasek się wypełni: tego, co usuniesz, nie da się przywrócić.</string>
     <string name="hint_got_it">Rozumiem</string>
     <string name="hint_dock">Przesuń odtwarzacz w dół lub w górę, by zmienić jego rozmiar, a gdy jest mały – w bok, by zmienić utwór. Stuknij utwór, by zobaczyć szczegóły.</string>
     <string name="notice_failed">Coś poszło nie tak (%1$s). Aplikacja działa dalej; spróbuj ponownie.</string>
