@@ -1,6 +1,6 @@
 # B50 — First-run introduction and tutorial
 
-Rewritten 2026-11-20. Status: **design chosen 2026-11-21 (§7); implementation started on `feature/b50-welcome-hints`.**
+Rewritten 2026-11-20. Status: **built on `feature/b50-welcome-hints`, 2026-11-21; waiting for the phone.**
 The first version of this document (2026-10-21) was written before the redesign of 1.10.0–1.12.0
 and described an app that no longer exists; it is in git history. What it got right is kept below
 and marked as such.
@@ -215,6 +215,10 @@ is one line beside a control people already use.
    hold putting the hint away is from reading. Not checked: the phone.
 4. Full suite, lint, release APK; on the phone: fresh install, update over 1.12.0, a link opened
    on first launch, Skip, each hint once, Show again, PL/EN, large text, TalkBack.
+   **Done 2026-11-21 up to the phone:** full suite after `clean` (1,697 tests, 1,431 page checks)
+   and lint clean at `f3b24aab`; release APK built for the phone check. Along the way two
+   intermittent tests failed once each under the full suite's load and passed alone straight
+   after (C139 again, and `QueuePresentationTest`, the same family; recorded in `STATUS.md`).
 
 ## 9. Relationship to other work
 
