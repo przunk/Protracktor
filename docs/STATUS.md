@@ -155,6 +155,14 @@ the Kotlin counterpart of C133: a check that waits on frames and sometimes reads
 investigated; no check was weakened or skipped. It matters because the gate refuses a skip, so a
 release check can fail on a sound commit.
 
+**Seen again 2026-11-21**, in a full suite on `feature/b50-welcome-hints` after `clean` (the test
+passed three times alone straight after, and the next full suite passed). With the diagnostics of
+C139 the failure now says what it saw: the unrelated row's colour was `-11975345` before the press,
+`0` in the first frame after it, then `-13619152` in every frame to the end -- one blank frame, then
+a settled colour different from the one before. Log kept in
+`dist/evidence/logs/c139-occurrence-2026-11-21.log`. **Not investigated further.**
+
+
 ## C138 Back after "More from this author" from Random lands on the author again — fixed and merged 2026-11-11
 
 Reported 2026-11-11, on the E0 APK (1534): Playlist → Browse → Random → a tune's *More from this
