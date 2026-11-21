@@ -1,6 +1,6 @@
 # B50 — First-run introduction and tutorial
 
-Rewritten 2026-11-20. Status: **analysis only; design not chosen, implementation not authorized.**
+Rewritten 2026-11-20. Status: **design chosen 2026-11-21 (§7); implementation started on `feature/b50-welcome-hints`.**
 The first version of this document (2026-10-21) was written before the redesign of 1.10.0–1.12.0
 and described an app that no longer exists; it is in git history. What it got right is kept below
 and marked as such.
@@ -145,6 +145,13 @@ again**.
   gone after recreation; negative controls for "shown twice" and "shown to an existing install".
 
 ## 7. Decisions for me
+
+**Decided 2026-11-21, all five as recommended:** A + C, no animated tutorial for now; the welcome
+automatic on a first launch and skippable; nothing automatic for existing installs, Settings only;
+the five hints of §4; Show the welcome again and Show tips again in Settings' About section.
+Hints are not welcome pages: they appear once to everyone, existing installs included, since each
+is one line beside a control people already use.
+
 
 1. **Shape:** A + C (recommended), A only, or B as first proposed.
 2. **Welcome on first launch:** automatic and skippable (recommended), or only an invitation.
