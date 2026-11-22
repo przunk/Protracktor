@@ -898,7 +898,18 @@ None found.
 - Impact: somebody who cannot tell the accent colour from grey cannot see whether shuffle is on,
   or which search scope is chosen. Screen readers are told, except for the scope tiles.
 - Direction: a filled or ticked form for "on" (RV-S017).
-
+- **Fixed on `fix/review-2026-11b`, 2026-11-22, revised 2026-11-23:** as chosen from the mock-ups
+  on 2026-11-22 (`dist/evidence/rv-b037-mockups/`): the dock's shuffle and repeat, when on, have a
+  filled round background behind the icon; the chosen search scope tile and every chosen filter
+  chip -- search's catalogues and platforms, Random's scope, all through one `StateChip` -- have a
+  2 dp accent outline, a difference of shape against the thin grey outline of one not chosen; and
+  the tiles now say "selected" to TalkBack, which they did not. The checks of the first version
+  were dropped after my check on the phone on 2026-11-23: on the tiles a check looked odd, and on a
+  chip it widened the chip and pushed its neighbours along. Checked: `StateMarksTest` (no
+  background off, one per control on; the chosen tile selected for TalkBack; a chip keeps its
+  width when chosen and says it is selected), each rule broken once to see its test fail --
+  putting the chip's check back breaks the width test. Not checked: how the outline reads beside
+  the real dynamic colours (the rest was checked on my phone on 2026-11-23).
 ### RV-B038 — Actions drawn as an icon without a name
 - Severity: Low · Likelihood: common · Evidence: unverified
 - Where: `ui/BrowseScreen.kt:1644-1655` (add the selection to another playlist — an icon between

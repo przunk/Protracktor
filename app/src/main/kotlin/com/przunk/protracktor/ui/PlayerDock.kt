@@ -3,6 +3,7 @@
 
 package com.przunk.protracktor.ui
 
+import androidx.compose.foundation.background
 import androidx.compose.ui.platform.testTag
 
 import android.provider.Settings
@@ -422,6 +423,12 @@ private fun ToggleControl(
             .size(TRANSPORT_TARGET)
             .semantics { contentDescription = description },
     ) {
+        // **On is a filled background, not a tint alone** (RV-B037, chosen 2026-11-22): someone who
+        // cannot tell the accent from grey still sees which of shuffle and repeat is on.
+        val lit = active && enabled
+        if (lit) androidx.compose.foundation.layout.Box(Modifier.size(TRANSPORT_TARGET - 4.dp)
+            .background(MaterialTheme.colorScheme.secondaryContainer, androidx.compose.foundation.shape.CircleShape)
+            .testTag("toggle-lit"))
         Icon(
             imageVector = icon,
             contentDescription = null,
@@ -431,7 +438,7 @@ private fun ToggleControl(
             // as the rest of the row.
             tint = when {
                 !enabled -> MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.30f)
-                active -> MaterialTheme.colorScheme.primary
+                active -> MaterialTheme.colorScheme.onSecondaryContainer
                 else -> MaterialTheme.colorScheme.onSurfaceVariant
             },
             modifier = Modifier.size(TRANSPORT_GLYPH),

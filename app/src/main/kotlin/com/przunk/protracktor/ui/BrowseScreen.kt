@@ -551,7 +551,7 @@ internal fun RandomScopeSheet(
             modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 4.dp),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            FilterChip(
+            StateChip(
                 selected = browse.randomScope is RandomScope.Everything,
                 onClick = { onPick(RandomScope.Everything) },
                 label = { Text(stringResource(R.string.random_scope_everything)) },
@@ -559,7 +559,7 @@ internal fun RandomScopeSheet(
             // Beside "Everything" rather than among the platforms, because it is not one: it cuts
             // across every machine in the list. Disabled with a reason the sheet can show, since a
             // chip that is simply dead is the complaint the platform chips already earned.
-            FilterChip(
+            StateChip(
                 selected = browse.randomScope is RandomScope.Favourites,
                 enabled = available != null && available.favouriteCount > 0,
                 onClick = { onPick(RandomScope.Favourites) },
@@ -567,7 +567,7 @@ internal fun RandomScopeSheet(
             )
             Platforms.all.forEach { platform ->
                 val held = available?.platformCounts?.get(platform.id) ?: 0
-                FilterChip(
+                StateChip(
                     selected = (browse.randomScope as? RandomScope.OnPlatform)?.platformId == platform.id,
                     enabled = held > 0,
                     onClick = { onPick(RandomScope.OnPlatform(platform.id)) },
