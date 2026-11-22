@@ -480,6 +480,16 @@ None found.
 - Direction: switches go to the same worker a seek uses; a newer request abandons the older, as
   seeks already do among themselves.
 - Already known: no.
+- **Fixed on `fix/review-2026-11b`, 2026-11-22:** narrower than the review's direction, taken in my
+  absence for a lower risk of regression: the switch counts itself as a newer request than any seek
+  in flight before it takes the decoder lock, so a running seek gives up at its next chunk -- as for
+  a newer seek and, since RV-B011, for `restart` -- instead of holding the main thread for the rest
+  of its run. The switch itself still runs where it did; moving it, and the stream restart it may
+  need, to the worker would touch the stream off the main thread, which races pause. Checked: a new
+  check in `scripts/audio-host-test/player_test.cpp` on the real player (a switch during a slow
+  seek: no overlap inside the decoder, the switch lands, and it returns in well under a second),
+  failing with the request count removed. Not checked: the phone (a long seek on a SID, then a
+  subsong tap before it lands).
 
 ### RV-B011 — `restart` rewinds the decoder without the lock a seek holds
 - Severity: Medium · Likelihood: rare · Evidence: unverified (reading)

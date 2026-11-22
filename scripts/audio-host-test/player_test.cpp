@@ -542,6 +542,31 @@ int main() {
         require(slow->rewinds==1, "restart did not rewind");
         require(waited<std::chrono::seconds(1), "restart waited for the whole seek instead of abandoning it");
     });
+    check("a subsong switch during a slow seek does not wait it out, nor run beside it (RV-B010)", [] {
+        struct SlowSeek: Decoder {
+            std::atomic<int> inside{0}; std::atomic<bool> overlapped{false}; std::promise<void> entered;
+            void seek(double) override {
+                ++inside; entered.set_value();
+                for (int i=0; i<500 && !(seekAbandoned && seekAbandoned()); ++i)
+                    std::this_thread::sleep_for(std::chrono::milliseconds(10));
+                --inside;
+            }
+            bool selectSubsong(int index) override {
+                if (inside.load()!=0) overlapped=true;
+                return Decoder::selectSubsong(index);
+            }
+        };
+        auto backend=std::make_unique<SlowSeek>(); auto* slow=backend.get(); Fixture f(std::move(backend));
+        f.player.start(); auto seeking=std::async(std::launch::async,[&]{ f.player.seek(20); });
+        slow->entered.get_future().wait();
+        const auto began=std::chrono::steady_clock::now();
+        f.player.requestSubsong(3);
+        const auto waited=std::chrono::steady_clock::now()-began;
+        seeking.get();
+        require(!slow->overlapped, "the switch ran inside the decoder beside a seek");
+        require(slow->subsong==3, "the switch did not land");
+        require(waited<std::chrono::seconds(1), "the switch waited for the whole seek");
+    });
     check("published Android metadata identifies the actual default subsong even without a backend text field", [] {
         Fixture f;
         require(f.player.describe().find("subsong\t2\n")!=std::string::npos,"initial subsong guessed as zero");

@@ -131,6 +131,11 @@ public:
         // way risked a stalled stream and a frozen app.
         const bool wasRunning = running();
         {
+            // **A newer request than any seek in flight** (RV-B010). A seek through a SID or a UADE
+            // tune holds this lock for seconds, and this runs on the main thread: the switch waited
+            // out the whole seek with the interface frozen. Counted first, the running seek gives
+            // up at its next chunk, as it does for a newer seek and for `restart` (RV-B011).
+            seekRequests_.fetch_add(1, std::memory_order_acq_rel);
             const std::lock_guard<std::mutex> held(decoderGuard_);
             if (!backend_->selectSubsong(index)) return;
             normalizer_.reset();
