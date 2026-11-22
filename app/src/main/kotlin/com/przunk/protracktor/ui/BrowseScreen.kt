@@ -1423,7 +1423,7 @@ private fun Selectable(
     val TrackItem: @Composable (TrackRef, String, Int, () -> Unit) -> Unit = { source, tag, index, play ->
         val track = com.przunk.protracktor.player.LearnedTitles.display(source, browse.learnedTitles)
         QueueSwipeRow(onAdd = onEnqueue?.let { enqueue -> { enqueue(track) } }, enabled = !selecting,
-            modifier = Modifier.testTag(tag)) {
+            swipeHint = index == 0, modifier = Modifier.testTag(tag)) {
         BrowseTrackRow(
             track = track,
             showFileName = browse.learnedTitles[track.id]?.isNotBlank() == true,

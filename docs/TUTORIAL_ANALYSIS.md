@@ -1,6 +1,6 @@
 # B50 — First-run introduction and tutorial
 
-Rewritten 2026-11-20. Status: **design chosen 2026-11-21 (§7); implementation started on `feature/b50-welcome-hints`.**
+Rewritten 2026-11-20. Status: **built on `feature/b50-welcome-hints`, 2026-11-21; checked on my phone 2026-11-22.**
 The first version of this document (2026-10-21) was written before the redesign of 1.10.0–1.12.0
 and described an app that no longer exists; it is in git history. What it got right is kept below
 and marked as such.
@@ -110,8 +110,10 @@ themselves, as they are now.
 | Random | first list (exists: `random_double_tap_hint`) | Double-tap the dice for a new list. |
 | hold-to-delete | the first held action | Hold until the bar fills: what is deleted cannot be brought back. |
 
-A hint is dismissed by its own Close (icon and name) or by doing what it describes; it never
-blocks a press and never shows twice. Settings gets **Show tips again** and **Show the welcome
+A hint is dismissed by its own Got it (icon and name) or by doing what it describes, and never
+shows twice. **While it shows, the rest of the screen is dimmed** (decided 2026-11-21, after the
+first hint was checked on the phone), as the playlist search dims it: the hint and its control
+stay bright and live, and the first press on the dimmed part only puts the hint away. Settings gets **Show tips again** and **Show the welcome
 again**.
 
 ## 5. Interaction and accessibility (kept from the first analysis)
@@ -166,10 +168,61 @@ is one line beside a control people already use.
 
 1. The hint mechanism and one hint (the dock), with its tests and negative controls; APK for the
    phone.
+   **Built on `feature/b50-welcome-hints`, 2026-11-21:** `ui/Hints.kt` (`Hint`, `Hints`, `HintCard`),
+   the seen set in preferences, and the dock's hint above the dock the first time it has a tune,
+   put away by Got it, by changing the dock's size or by opening Now Playing. Checked:
+   `DockHintTest` through the real shell (none before a tune, shown once, gone after Got it and
+   after the app starts again, gone after collapsing) and `HintsTest`, each failing with the
+   storing or the dismissal by gesture removed. **Checked on my phone, 2026-11-21:** the dock's
+   hint works. Then, the same day: the rest of the screen dimmed while a hint shows (`DockHintTest`:
+   the first press on the dimmed navigation bar only puts the hint away, the dock's Queue stays
+   live) and Settings → About → Tips with Show again, brought forward from stage 3 so the dimming
+   can be seen after the hint was put away (`TipsSettingTest`; not reachable in the shell harness,
+   where About's decoder row needs the native engine).
 2. The welcome with its two choices, start-up sequencing and the existing-install rule.
+   **Built 2026-11-21:** `ui/Welcome.kt` -- `WelcomeRule` (shown on a plain first launch once
+   what the phone holds is known; an install with a playlist of tunes, an indexed catalogue or a
+   folder is recorded as seen and never greeted; a launch that opened a file or link from outside
+   leaves it for the next plain launch, unrecorded), `WelcomeScreen` (the sentence, Online
+   catalogues → the download picker, Music on this phone → the folder picker, Later; Back is
+   Later), and Settings → About → Welcome screen → Show again. Seen is written only by a choice,
+   Later or Back, and the open screen survives recreation. **Taken in my absence:** the
+   notification question waits until the welcome is decided and put away (the welcome first, the
+   question after), and an empty default playlist does not make an install "in use". Checked:
+   `WelcomeRuleTest`, `WelcomeShellTest` (fresh install greeted; Later stored and not greeted
+   after a restart; Online catalogues opens the picker), `WelcomeInUseShellTest`,
+   `WelcomeFromOutsideShellTest`, `WelcomeSettingTest`; each rule broken once to see its test
+   fail. Not checked: the phone; the notification order (the host tests run below Android 13,
+   where the question is not asked).
 3. The remaining hints and the Settings entries.
+   **Built 2026-11-21:** the mechanism now works by anchors: a control marks itself with
+   `Modifier.hintAnchor(hint)` while its hint applies; the shell shows **one hint at a time, the
+   first in `Hint`'s order** whose control is in view, its card in the one place above the dock and
+   its control kept bright in the dimming. The dock's hint moved onto it. New hints: **swipe to
+   queue** (the first row of a playlist or of a Browse list; put away also by a swipe that queues),
+   **the Queue** (its header, the first time it opens), **Random's dice** (the permanent line of
+   text under Random's header is gone; the hint keeps its wording and a double tap puts it away),
+   **hold to delete** (a hold-to-confirm control in the main window; put away also by a completed
+   hold). **Taken in my absence:** the card stays in its one place above the dock rather than
+   beside each control -- the bright control in the dimming connects them, and one place cannot
+   fall off screen; a hold inside a sheet or dialog (deleting a playlist, stored data) does not
+   anchor the hint, because the card would sit under that window's scrim -- the first such hold
+   in the main window is History's Clear all. Checked: `HintsShellTest` (order: the swipe hint on
+   a playlist of tunes, the dock's first once something plays, never two; a swipe that queues puts
+   it away; the Queue's and the dice's, the dice's put away by a double tap), `HoldHintWindowTest`
+   (anchored in the main window, not in a dialog), `DockHintTest`; each rule broken once -- order,
+   swipe, dice, window, the Queue's anchor -- to see its test fail. Partially checked: a completed
+   hold putting the hint away is from reading. Not checked: the phone.
 4. Full suite, lint, release APK; on the phone: fresh install, update over 1.12.0, a link opened
    on first launch, Skip, each hint once, Show again, PL/EN, large text, TalkBack.
+   **Done 2026-11-21 up to the phone:** full suite after `clean` (1,697 tests, 1,431 page checks)
+   and lint clean at `f3b24aab`; release APK built for the phone check. Along the way two
+   intermittent tests failed once each under the full suite's load and passed alone straight
+   after (C139 again, and `QueuePresentationTest`, the same family; recorded in `STATUS.md`).
+   **Checked on my phone, 2026-11-22**, with APK 1656 (`90f371e6`): the welcome screen and its
+   three choices, Back, a turn while it is open; each hint in its turn with the dimming, put away
+   by Got it, by the dimmed part and by doing what it says; none in Settings, Now Playing or the
+   welcome; Polish texts. Everything worked.
 
 ## 9. Relationship to other work
 

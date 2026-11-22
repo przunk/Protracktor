@@ -69,13 +69,13 @@ class QueueSourceNavigationTest : PlaybackShellTest() {
         seed(QueueSource.Random(7L))
         val before = player.value
         clickSource("Random")
-        compose.onNodeWithText("Double-tap the dice to reroll the list").assertIsDisplayed()
+        compose.onNodeWithTag("random-dice").assertIsDisplayed()
         compose.runOnIdle { unchanged(before) }
         compose.runOnIdle { activity.get().onBackPressedDispatcher.onBackPressed() }
         frame(400)
         // Random is a tab now (redesign E1): Back leaves it for the playlist, never for the route
         // that was underneath the queue.
-        compose.onNodeWithText("Double-tap the dice to reroll the list").assertDoesNotExist()
+        compose.onNodeWithTag("random-dice").assertDoesNotExist()
         compose.onNodeWithTag("playlist-chooser").assertIsDisplayed()
         compose.onNodeWithText("Online catalogues").assertDoesNotExist()
         compose.runOnIdle { unchanged(before) }

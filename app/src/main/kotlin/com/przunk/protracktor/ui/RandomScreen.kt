@@ -21,6 +21,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -72,8 +73,7 @@ fun RandomScreen(
     Column(modifier = modifier.fillMaxSize()) {
         RandomHeader(browse = browse, onFilter = onFilter, contentPadding = contentPadding, onReroll = onReroll,
             active = state.randomMode && !state.manualCurrent)
-        Text(stringResource(R.string.random_double_tap_hint), style = MaterialTheme.typography.bodySmall,
-            modifier = Modifier.padding(horizontal = SESSION_HEADER_EDGE, vertical = 4.dp))
+        // The dice's double tap was a line of text here, always; now a hint, once (B50).
 
         if (state.randomPicks.isEmpty()) {
             // Two different empties, and telling them apart is the whole of this branch. "Rolling"
@@ -162,7 +162,7 @@ private fun RandomHeader(
             .height(SESSION_HEADER_HEIGHT)
             .padding(horizontal = SESSION_HEADER_EDGE),
     ) {
-        RandomDice(onReroll = onReroll)
+        RandomDice(onReroll = onReroll, modifier = Modifier.testTag("random-dice"))
         Column(modifier = Modifier.weight(1f)) {
             Text(
                 text = stringResource(if (active) R.string.random_playing_title else R.string.domain_random_title),

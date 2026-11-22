@@ -474,7 +474,15 @@ compatibility with existing whole-file playlist entries. Preserve existing saved
 migration is needed; A2's historical disposable-test-data assumption no longer applies. No UI,
 schema migration or implementation schedule is selected by this wishlist entry.
 
-## B50. Animated first-run tutorial — TODO, recorded 2026-10-21
+## B50. Animated first-run tutorial — built 2026-11-21 as a welcome screen and hints, checked on the phone 2026-11-22, recorded 2026-10-21
+
+**Built on `feature/b50-welcome-hints`, 2026-11-21, checked on my phone 2026-11-22:** a welcome screen on
+a fresh install (Online catalogues, Music on this phone, Later), and five one-time hints shown
+where their gesture is used, one at a time, with the rest of the screen dimmed -- the dock, swipe
+to queue, the Queue, Random's dice, hold to delete. Settings → About shows either again. No
+animated tutorial, as decided. Details and what was checked: [the analysis](TUTORIAL_ANALYSIS.md) §8.
+
+
 
 Raised again 2026-11-11, during the redesign: a welcome page or tutorial on first launch, and on
 request from Settings. Still to be done; the redesign changes what it would show.

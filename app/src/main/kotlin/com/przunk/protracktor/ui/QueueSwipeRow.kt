@@ -54,10 +54,15 @@ internal fun QueueSwipeRow(
     onAdd: (() -> Unit)?, onRemove: (() -> Unit)? = null, enabled: Boolean = true,
     modifier: Modifier = Modifier,
     canSwipe: () -> Boolean = { true },
+    /** This row is where the swipe-to-queue hint points (B50): the first of a list of tunes. */
+    swipeHint: Boolean = false,
     content: @Composable () -> Unit,
 ) {
     if (!enabled || onAdd == null && onRemove == null) { Box(modifier) { content() }; return }
-    val liveAdd by rememberUpdatedState(onAdd)
+    val hints = LocalHints.current
+    // A swipe that queues is doing what the hint describes: it is put away (B50).
+    val add: (() -> Unit)? = onAdd?.let { queue -> { hints?.markSeen(Hint.SWIPE); queue() } }
+    val liveAdd by rememberUpdatedState(add)
     val liveRemove by rememberUpdatedState(onRemove)
     val liveCanSwipe by rememberUpdatedState(canSwipe)
     var offset by remember { mutableFloatStateOf(0f) }
@@ -75,7 +80,8 @@ internal fun QueueSwipeRow(
             animate(offset, 0f, animationSpec = tween(140)) { value, _ -> offset = value }
         }
     }
-    Box(modifier.fillMaxWidth().clipToBounds().onSizeChanged { width = it.width.toFloat() }
+    Box(modifier.hintAnchor(Hint.SWIPE, applies = swipeHint && onAdd != null).fillMaxWidth().clipToBounds()
+        .onSizeChanged { width = it.width.toFloat() }
         .semantics {
             customActions = buildList {
                 if (onAdd != null) add(CustomAccessibilityAction(addLabel) { liveAdd?.invoke(); true })

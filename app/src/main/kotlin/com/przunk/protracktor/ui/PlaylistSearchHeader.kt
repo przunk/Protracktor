@@ -143,14 +143,7 @@ internal fun PlaylistSearchShield(editing: Boolean, onDismiss: () -> Unit, conte
 /** The field and results stay bright; the drawing-only scrim never intercepts row actions. */
 @Composable
 internal fun PlaylistSearchDimming(editing: Boolean, field: Rect?, results: Rect?) {
-    val alpha by animateFloatAsState(if (editing) 0.42f else 0f, tween(180), label = "playlist-search-dim")
-    if (alpha <= 0f || field == null) return
-    Canvas(Modifier.fillMaxSize().testTag("playlist-search-dimming")) {
-        withTransform({
-            clipRect(field.left, field.top, field.right, field.bottom, ClipOp.Difference)
-            results?.let { clipRect(it.left, it.top, it.right, it.bottom, ClipOp.Difference) }
-        }) {
-            drawRect(Color.Black.copy(alpha = alpha))
-        }
-    }
+    val alpha by animateFloatAsState(if (editing) DIM_ALPHA else 0f, tween(180), label = "playlist-search-dim")
+    if (field == null) return
+    DimmedExcept(alpha, listOfNotNull(field, results), Modifier.testTag("playlist-search-dimming"))
 }
