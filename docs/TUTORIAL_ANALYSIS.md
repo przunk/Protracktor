@@ -1,6 +1,6 @@
 # B50 — First-run introduction and tutorial
 
-Rewritten 2026-11-20. Status: **built on `feature/b50-welcome-hints`, 2026-11-21; waiting for the phone.**
+Rewritten 2026-11-20. Status: **built on `feature/b50-welcome-hints`, 2026-11-21; checked on my phone 2026-11-22.**
 The first version of this document (2026-10-21) was written before the redesign of 1.10.0–1.12.0
 and described an app that no longer exists; it is in git history. What it got right is kept below
 and marked as such.
@@ -219,6 +219,10 @@ is one line beside a control people already use.
    and lint clean at `f3b24aab`; release APK built for the phone check. Along the way two
    intermittent tests failed once each under the full suite's load and passed alone straight
    after (C139 again, and `QueuePresentationTest`, the same family; recorded in `STATUS.md`).
+   **Checked on my phone, 2026-11-22**, with APK 1656 (`90f371e6`): the welcome screen and its
+   three choices, Back, a turn while it is open; each hint in its turn with the dimming, put away
+   by Got it, by the dimmed part and by doing what it says; none in Settings, Now Playing or the
+   welcome; Polish texts. Everything worked.
 
 ## 9. Relationship to other work
 

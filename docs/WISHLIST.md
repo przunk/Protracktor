@@ -460,9 +460,9 @@ compatibility with existing whole-file playlist entries. Preserve existing saved
 migration is needed; A2's historical disposable-test-data assumption no longer applies. No UI,
 schema migration or implementation schedule is selected by this wishlist entry.
 
-## B50. Animated first-run tutorial — built on a branch 2026-11-21 as a welcome screen and hints, recorded 2026-10-21
+## B50. Animated first-run tutorial — built 2026-11-21 as a welcome screen and hints, checked on the phone 2026-11-22, recorded 2026-10-21
 
-**Built on `feature/b50-welcome-hints`, 2026-11-21, waiting for the phone:** a welcome screen on
+**Built on `feature/b50-welcome-hints`, 2026-11-21, checked on my phone 2026-11-22:** a welcome screen on
 a fresh install (Online catalogues, Music on this phone, Later), and five one-time hints shown
 where their gesture is used, one at a time, with the rest of the screen dimmed -- the dock, swipe
 to queue, the Queue, Random's dice, hold to delete. Settings → About shows either again. No
