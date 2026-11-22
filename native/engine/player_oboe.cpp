@@ -390,7 +390,18 @@ public:
     int recoverOutput() {
         if (!stream_ || isFinished()) return 0;
         const oboe::Result error = outputError();
-        if (error == oboe::Result::OK) return 0;
+        if (error == oboe::Result::OK) {
+            // **A tune that ended, then was sought, is started again here** (RV-B015). The callback
+            // stops the stream at the end and marks the tune finished; a seek in the moment before
+            // this poll notices clears the mark, and nothing called the callback again -- the app
+            // said playing, in silence, until pause and play. A stream stopped but not finished has
+            // no other way to arise: pause closes the stream, and the end is the callback's only
+            // Stop. On this control thread, as pause and play are, so nothing races the stream.
+            const auto state = stream_->getState();
+            if (state != oboe::StreamState::Stopping && state != oboe::StreamState::Stopped) return 0;
+            stop();
+            return openOutput() ? 1 : -1;
+        }
         LOGE("Audio output interrupted: %s", oboe::convertToText(error));
         stop();
         // Only an output-route disconnection is recoverable automatically. Other errors surface

@@ -633,6 +633,16 @@ None found.
   again.
 - Impact: the app shows playing and is silent until pause and play.
 - Direction: a seek on a finished player restarts output, as a subsong switch does.
+- **Fixed on `fix/review-2026-11b`, 2026-11-22:** not as the review directed (restarting output from
+  the seek's worker would race pause on the main thread) but from the 200 ms poll, on the main
+  thread: `recoverOutput`, which the poll already calls while the app says playing, now opens the
+  output again when the stream exists, is stopped and the tune is not finished. Confirmed in the
+  code that this state has no other cause -- pause closes the stream, and the end of a tune is the
+  callback's only Stop -- which is why it was safe to do. Checked: a new check in
+  `scripts/audio-host-test/player_test.cpp` on the real `player_oboe.cpp` (end, then a seek before
+  the poll: output opened again at the sought place, not rewound; a live stream left alone), failing
+  with the restart removed; the 56 other host checks still pass, the natural-end one included. Not
+  checked: the phone; the 200 ms window is hard to hit by hand.
 
 ### RV-B016 — sc68's replay path is read once, and only one of five open paths waits for it
 - Severity: Low · Likelihood: rare · Evidence: unverified

@@ -202,6 +202,22 @@ int main() {
         require(f.player.recoverOutput() == 0, "finished tune recovered");
         require(oboe::TestDevice::streams.size() == 1, "finished tune reopened");
     });
+    check("a seek after a natural ending restarts output from the poll, at the sought place (RV-B015)", [] {
+        Fixture f;
+        f.player.start();
+        f.decoder->ended = true;
+        f.stream()->render();
+        require(f.player.isFinished(), "natural ending lost");
+        // The seek lands before the poll noticed the end: the mark is cleared, the stream stays stopped.
+        f.decoder->ended = false;
+        f.player.seek(42.0);
+        require(!f.player.isFinished(), "seek did not clear the end");
+        require(f.player.recoverOutput() == 1, "stopped stream left silent");
+        require(oboe::TestDevice::streams.size() == 2, "output not opened again");
+        require(f.decoder->position == 42.0 && f.decoder->rewinds == 0, "restart lost the sought place");
+        // And once playing again, the poll leaves it alone.
+        require(f.player.recoverOutput() == 0 && oboe::TestDevice::streams.size() == 2, "a live stream was reopened");
+    });
     check("non route errors close output and fail instead of advancing or automatically reopening", [] {
         Fixture f;
         f.player.start();
