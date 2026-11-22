@@ -474,7 +474,7 @@ compatibility with existing whole-file playlist entries. Preserve existing saved
 migration is needed; A2's historical disposable-test-data assumption no longer applies. No UI,
 schema migration or implementation schedule is selected by this wishlist entry.
 
-## B50. Animated first-run tutorial — built 2026-11-21 as a welcome screen and hints, checked on the phone 2026-11-22, recorded 2026-10-21
+## B50. Animated first-run tutorial — built as a welcome screen and hints, checked on the phone and merged 2026-11-22, recorded 2026-10-21
 
 **Built on `feature/b50-welcome-hints`, 2026-11-21, checked on my phone 2026-11-22:** a welcome screen on
 a fresh install (Online catalogues, Music on this phone, Later), and five one-time hints shown

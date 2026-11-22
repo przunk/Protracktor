@@ -1,6 +1,6 @@
 # B50 — First-run introduction and tutorial
 
-Rewritten 2026-11-20. Status: **built on `feature/b50-welcome-hints`, 2026-11-21; checked on my phone 2026-11-22.**
+Rewritten 2026-11-20. Status: **built 2026-11-21, checked on my phone and merged into `develop` 2026-11-22 (`bb42f14d`).**
 The first version of this document (2026-10-21) was written before the redesign of 1.10.0–1.12.0
 and described an app that no longer exists; it is in git history. What it got right is kept below
 and marked as such.
