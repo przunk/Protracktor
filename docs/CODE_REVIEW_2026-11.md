@@ -540,6 +540,16 @@ None found.
   replaces nothing), failing with the empty-rollback removed; `LibraryDownloadsTest` and
   `AmpCatalogueStoreTest`. Partially checked: the memory saving follows from the code (no string of
   the whole list, no list of all entries); not measured on a phone.
+- **Fixed on `fix/review-2026-11b`, 2026-11-22:** **2/2, AMP:** `Amp.parseIndexInto` hands each
+  module on as the JSON is read, and AMP downloads take the streamed path too; the list of 177,000
+  entries is gone. AMP's module numbers still need every path at once to be written sorted, so the
+  pairs (a path and a number) are collected as the rows stream and written inside the same
+  transaction -- a table that cannot be written leaves the old index. Smaller than the entries, but
+  still a list: written down rather than hidden. A broken map now throws instead of reading as
+  empty, so the transaction replaces nothing. Checked: `StreamedIndexTest` (5,000 modules handed on
+  one by one; a map cut short throws, and the list form still answers empty), failing with the throw
+  swallowed; `LibraryDownloadsTest`, `AmpTest`, `AmpCatalogueStoreTest`, `AmpModuleIdsTest`. Not
+  checked: the phone.
 
 ### RV-B013 — AMP's number lookup shares one read buffer between threads
 - Severity: Medium · Likelihood: rare · Evidence: unverified (reading)

@@ -181,6 +181,7 @@ internal class LibraryDownloads(
                 // **Parsed and stored together, row by row** (RV-B012): the list is never held whole.
                 // A body that is not an index stores no row and replaces nothing (RV-B007).
                 val counts = sources.replaceIndexFrom(catalogue, bytes)
+                if (catalogue == Amp && !Amp.access.allows(ampTicket!!)) return null
                 if (counts == null || counts.listed == 0) {
                     return Fetched(false, text.message(DownloadNotice.IndexDownloadFailed(catalogue.displayName)))
                 }

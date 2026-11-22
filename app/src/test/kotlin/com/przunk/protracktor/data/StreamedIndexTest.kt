@@ -63,4 +63,26 @@ class StreamedIndexTest {
         assertEquals(CatalogueStore.IndexCounts(0, 0), counts)
         assertEquals(rows, store.countMatches("tune", setOf(Modland.id)))
     }
+
+    // --- AMP (RV-B012 2/2) ---------------------------------------------------------------------------
+
+    private fun ampMap(count: Int) = buildString {
+        append("{\"generated_at\":\"x\",\"modules\":[")
+        for (i in 1..count) {
+            if (i > 1) append(',')
+            append("{\"module_id\":$i,\"file_name\":\"MOD.tune$i.gz\",\"file_size\":100,\"path\":\"A/Author ${i % 50}/MOD.tune$i.gz\"}")
+        }
+        append("]}")
+    }.toByteArray()
+
+    @Test fun `AMP's map is handed on module by module, and a map that breaks off throws`() {
+        var seen = 0
+        com.przunk.protracktor.net.Amp.parseIndexInto(ampMap(5_000)) { seen++ }
+        assertEquals(5_000, seen)
+        val broken = ampMap(10).copyOf(200)
+        val thrown = runCatching { com.przunk.protracktor.net.Amp.parseIndexInto(broken) { } }.exceptionOrNull()
+        org.junit.Assert.assertNotNull("a broken map must not look like a short one", thrown)
+        // The list form still answers empty for it, as before.
+        assertEquals(0, com.przunk.protracktor.net.Amp.parseIndex(broken).size)
+    }
 }

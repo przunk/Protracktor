@@ -56,23 +56,31 @@ object Amp : Catalogue(
      * name without `.gz` as title, so the format prefix still decides the decoder -- and a path seen
      * twice (AMP lists 112 files under two numbers) keeps its first number.
      */
-    override fun parseIndex(bytes: ByteArray): List<CatalogueEntry> = runCatching {
+    override fun parseIndex(bytes: ByteArray): List<CatalogueEntry> =
+        runCatching { buildList { parseIndexInto(bytes) { add(it) } } }.getOrDefault(emptyList())
+
+    override val streamsIndex: Boolean get() = true
+
+    /**
+     * Each module handed on as it is read (RV-B012): it was read as a stream and then collected
+     * into one list of 177,000 entries, handed on whole. Throws on a map it cannot read; the
+     * caller's transaction then replaces nothing.
+     */
+    override fun parseIndexInto(bytes: ByteArray, sink: (CatalogueEntry) -> Unit) {
         val seen = HashSet<String>()
-        buildList {
-            android.util.JsonReader(java.io.InputStreamReader(bytes.inputStream(), Charsets.UTF_8)).use { reader ->
-                reader.beginObject()
+        android.util.JsonReader(java.io.InputStreamReader(bytes.inputStream(), Charsets.UTF_8)).use { reader ->
+            reader.beginObject()
+            while (reader.hasNext()) {
+                if (reader.nextName() != "modules") { reader.skipValue(); continue }
+                reader.beginArray()
                 while (reader.hasNext()) {
-                    if (reader.nextName() != "modules") { reader.skipValue(); continue }
-                    reader.beginArray()
-                    while (reader.hasNext()) {
-                        moduleEntry(reader)?.takeIf { seen.add(it.path) }?.let(::add)
-                    }
-                    reader.endArray()
+                    moduleEntry(reader)?.takeIf { seen.add(it.path) }?.let(sink)
                 }
-                reader.endObject()
+                reader.endArray()
             }
+            reader.endObject()
         }
-    }.getOrDefault(emptyList())
+    }
 
     private fun moduleEntry(reader: android.util.JsonReader): CatalogueEntry? {
         var id = 0L; var path = ""; var fileName = ""; var size = -1L
