@@ -31,6 +31,11 @@ internal class LibraryDownloads(
         suspend fun fetchIndex(url: String): ByteArray?
         suspend fun storeArchive(id: String, bytes: ByteArray): Boolean
         suspend fun replaceIndex(catalogue: Catalogue, entries: List<CatalogueEntry>): Int
+        /**
+         * Parses [bytes] and stores the rows as they are read (RV-B012); null when the body could
+         * not be parsed, zero counts when it held no row -- and then nothing is replaced.
+         */
+        suspend fun replaceIndexFrom(catalogue: Catalogue, bytes: ByteArray): com.przunk.protracktor.data.CatalogueStore.IndexCounts?
         suspend fun replaceSongLengths(entries: List<SongLengths.Entry>)
         suspend fun replaceTrackMetadata(bytes: ByteArray): Int
         suspend fun replaceSongDbLengths(bytes: ByteArray): Int
@@ -170,41 +175,54 @@ internal class LibraryDownloads(
                 finish()
                 return Fetched(false, text.message(DownloadNotice.IndexDownloadFailed(catalogue.displayName)))
             }
-            val entries = withContext(Dispatchers.Default) {
-                // **Everything the archive lists, and nothing decided here**
-                // (`docs/ROADMAP_FORMATS.md` step 0). What this build can play is written beside
-                // each row as it is stored and re-decided locally when the format list changes, so
-                // the index is no longer a function of the decoders — and adding a format no longer
-                // costs every user the whole 40 MB again.
-                //
-                // **Parsed before anything is stored, and a body that is not an index is a failed
-                // download** (RV-B007): a corrupt zip throws, a maintenance page answered with 200
-                // parses to nothing. Either used to erase the index -- or for an archive the archive
-                // itself -- and stamp the catalogue complete with nothing in it; the exception ended
-                // the app.
-                try {
-                    catalogue.parseIndex(bytes)
-                } catch (cancelled: CancellationException) {
-                    throw cancelled
-                } catch (_: Exception) {
-                    emptyList()
+            val listed: Int
+            val playable: Int
+            if (catalogue.streamsIndex) {
+                // **Parsed and stored together, row by row** (RV-B012): the list is never held whole.
+                // A body that is not an index stores no row and replaces nothing (RV-B007).
+                val counts = sources.replaceIndexFrom(catalogue, bytes)
+                if (counts == null || counts.listed == 0) {
+                    return Fetched(false, text.message(DownloadNotice.IndexDownloadFailed(catalogue.displayName)))
                 }
+                listed = counts.listed
+                playable = counts.playable
+            } else {
+                val entries = withContext(Dispatchers.Default) {
+                    // **Everything the archive lists, and nothing decided here**
+                    // (`docs/ROADMAP_FORMATS.md` step 0). What this build can play is written beside
+                    // each row as it is stored and re-decided locally when the format list changes, so
+                    // the index is no longer a function of the decoders — and adding a format no longer
+                    // costs every user the whole 40 MB again.
+                    //
+                    // **Parsed before anything is stored, and a body that is not an index is a failed
+                    // download** (RV-B007): a corrupt zip throws, a maintenance page answered with 200
+                    // parses to nothing. Either used to erase the index -- or for an archive the archive
+                    // itself -- and stamp the catalogue complete with nothing in it; the exception ended
+                    // the app.
+                    try {
+                        catalogue.parseIndex(bytes)
+                    } catch (cancelled: CancellationException) {
+                        throw cancelled
+                    } catch (_: Exception) {
+                        emptyList()
+                    }
+                }
+                if (catalogue == Amp && !Amp.access.allows(ampTicket!!)) return null
+                if (entries.isEmpty()) {
+                    return Fetched(false, text.message(DownloadNotice.IndexDownloadFailed(catalogue.displayName)))
+                }
+                // An archive catalogue's "index" IS the archive, so it is kept rather than parsed and
+                // discarded -- afterwards both browsing and playing work with no network at all.
+                if (catalogue.isArchive && !sources.storeArchive(catalogue.id, bytes)) {
+                    finish()
+                    return Fetched(
+                        false,
+                        text.message(DownloadNotice.ArchiveStoreFailed(catalogue.displayName)),
+                    )
+                }
+                playable = sources.replaceIndex(catalogue, entries)
+                listed = entries.size
             }
-            if (catalogue == Amp && !Amp.access.allows(ampTicket!!)) return null
-            if (entries.isEmpty()) {
-                return Fetched(false, text.message(DownloadNotice.IndexDownloadFailed(catalogue.displayName)))
-            }
-            // An archive catalogue's "index" IS the archive, so it is kept rather than parsed and
-            // discarded -- afterwards both browsing and playing work with no network at all.
-            if (catalogue.isArchive && !sources.storeArchive(catalogue.id, bytes)) {
-                finish()
-                return Fetched(
-                    false,
-                    text.message(DownloadNotice.ArchiveStoreFailed(catalogue.displayName)),
-                )
-            }
-            val playable =
-                sources.replaceIndex(catalogue, entries)
             // Kept only once the index is stored, and as the sum of what was stored, so a map that
             // failed to land is fetched again next time.
             if (catalogue == Amp && playable > 0) {
@@ -218,7 +236,7 @@ internal class LibraryDownloads(
             // snackbar saying 500,000-odd over a row saying 341,842.
             return Fetched(
                 true,
-                text.message(DownloadNotice.Indexed(catalogue.displayName, entries.size, playable)),
+                text.message(DownloadNotice.Indexed(catalogue.displayName, listed, playable)),
             )
         } catch (cancelled: CancellationException) {
             if (catalogue != Amp || ampTicket == null || Amp.access.allows(ampTicket)) throw cancelled

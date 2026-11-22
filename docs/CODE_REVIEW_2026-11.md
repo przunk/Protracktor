@@ -531,6 +531,15 @@ None found.
 - Direction: read lines from the zip stream straight into the insert statement, as the metadata
   table does.
 - Already known: no.
+- **Fixed on `fix/review-2026-11b`, 2026-11-22:** **1/2, Modland:** `Modland.parseIndexInto` reads
+  the zip line by line and hands each row on, and `CatalogueStore.replaceIndexFrom` stores rows as
+  they come, in one transaction, rolling back when none came (RV-B007's rule kept); the download
+  path uses both for a catalogue that `streamsIndex`. `replaceIndex` with a list now goes through
+  the same function, so the row rule is in one place. Checked: `StreamedIndexTest` on a real
+  database (30,000 generated rows handed on one by one and stored whole; a body with no rows
+  replaces nothing), failing with the empty-rollback removed; `LibraryDownloadsTest` and
+  `AmpCatalogueStoreTest`. Partially checked: the memory saving follows from the code (no string of
+  the whole list, no list of all entries); not measured on a phone.
 
 ### RV-B013 — AMP's number lookup shares one read buffer between threads
 - Severity: Medium · Likelihood: rare · Evidence: unverified (reading)

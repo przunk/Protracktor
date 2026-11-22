@@ -210,7 +210,23 @@ class CatalogueStore(context: Context) {
         entries: List<CatalogueEntry>,
         backends: String,
         ampTicket: Long? = if (catalogue == Amp) Amp.access.capture() else null,
-    ): Int =
+    ): Int = replaceIndexFrom(catalogue, backends, ampTicket) { sink -> entries.forEach(sink) }.playable
+
+    /** What an index replacement stored: every row the archive listed, and those this build can open. */
+    data class IndexCounts(val listed: Int, val playable: Int)
+
+    /**
+     * Replaces [catalogue]'s index with the rows [produce] hands over, **as they come** (RV-B012):
+     * a parser streaming its download into the insert statement, so the whole index is never in
+     * memory at once. **No rows replaces nothing** (RV-B007): the delete is rolled back and the
+     * counts are zero. What [produce] throws rolls everything back and is thrown on.
+     */
+    suspend fun replaceIndexFrom(
+        catalogue: Catalogue,
+        backends: String,
+        ampTicket: Long? = if (catalogue == Amp) Amp.access.capture() else null,
+        produce: ((CatalogueEntry) -> Unit) -> Unit,
+    ): IndexCounts =
         withContext(Dispatchers.IO) {
             fun ensureAmpAvailable() {
                 if (catalogue == Amp && (ampTicket == null || !Amp.access.allows(ampTicket))) {
@@ -220,7 +236,8 @@ class CatalogueStore(context: Context) {
             ensureAmpAvailable()
             val db = helper.writableDatabase
             var playableCount = 0
-            db.transaction {
+            var listed = 0
+            try { db.transaction {
                 ensureAmpAvailable()
                 insertWithOnConflict(
                     "catalogues", null,
@@ -241,7 +258,7 @@ class CatalogueStore(context: Context) {
                         // Written by a build that keeps every row, so no format added later can
                         // find this index short of anything.
                         put("complete", 1)
-                        put("archive_count", entries.size)
+                        put("archive_count", 0) // counted as the rows arrive, written below
                     },
                     android.database.sqlite.SQLiteDatabase.CONFLICT_REPLACE,
                 )
@@ -253,8 +270,9 @@ class CatalogueStore(context: Context) {
                         "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)"
                 )
                 insert.use { statement ->
-                    entries.forEach { entry ->
+                    produce { entry ->
                         ensureAmpAvailable()
+                        listed++
                         // **Every row, whether this build can play it or not.** The two halves of
                         // the name go in beside it, and the verdict is `playable` -- which one
                         // `UPDATE` re-decides when the format list changes, instead of a download
@@ -284,15 +302,24 @@ class CatalogueStore(context: Context) {
                         statement.executeInsert()
                     }
                 }
+                if (listed == 0) throw NothingListed()
                 update(
                     "catalogues",
-                    ContentValues().apply { put("track_count", playableCount) },
+                    ContentValues().apply {
+                        put("track_count", playableCount)
+                        put("archive_count", listed)
+                    },
                     "id = ?", arrayOf(catalogue.id),
                 )
                 ensureAmpAvailable()
+            } } catch (_: NothingListed) {
+                return@withContext IndexCounts(0, 0)
             }
-            playableCount
+            IndexCounts(listed, playableCount)
         }
+
+    /** Thrown inside the transaction to roll it back when no row came: nothing is replaced. */
+    private class NothingListed : RuntimeException()
 
     /**
      * Records that these indexes were judged by the current format list.

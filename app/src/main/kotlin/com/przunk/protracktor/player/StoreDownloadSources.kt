@@ -35,6 +35,17 @@ internal class StoreDownloadSources(
         return catalogues.replaceIndex(catalogue, entries, NativeEngine.backendsFingerprint())
     }
 
+    override suspend fun replaceIndexFrom(catalogue: Catalogue, bytes: ByteArray) =
+        try {
+            catalogues.replaceIndexFrom(catalogue, NativeEngine.backendsFingerprint()) { sink ->
+                catalogue.parseIndexInto(bytes, sink)
+            }
+        } catch (cancelled: kotlinx.coroutines.CancellationException) {
+            throw cancelled
+        } catch (_: Exception) {
+            null // a body that does not parse: rolled back, nothing replaced
+        }
+
     override suspend fun replaceSongLengths(entries: List<SongLengths.Entry>) {
         songLengths.replaceAll(entries)
     }
