@@ -713,6 +713,12 @@ None found.
   is search's "playlists" source).
 - Impact: a tune taken out of a playlist, or left behind by a deleted one, is still offered as the
   phone's own. Whether `tracks` is meant to be a library that outlives playlists is question 2.
+- **Fixed on `fix/review-2026-11b`, 2026-11-22:** variant b, decided 2026-11-22: Search's
+  "playlists" source reads the new `LibraryStore.tracksInPlaylists`, the tracks with at least one
+  playlist membership; nothing is deleted, and `allTracks` keeps its meaning for the import, which
+  matches an imported list against every known row. Checked: `SearchPlaylistTracksTest` on a real
+  database (out of one playlist but in another: still offered; out of its last: not offered, its row
+  still stored), failing with the membership condition removed. Not checked: the phone.
 
 ### RV-B023 — Folder and file grants are never given back
 - Severity: Low · Likelihood: rare · Evidence: unverified
