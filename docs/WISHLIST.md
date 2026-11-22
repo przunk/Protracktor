@@ -30,6 +30,20 @@ Both, and AMP on the website, point to the same piece of work: reading AMP's API
 before any of it: what access the API allows an app (keys, limits), whether UADE or libopenmpt can be
 told to use VBL timing for one file, and whether the per-module details can be fetched in bulk.
 
+**2026-11-22, what the code says and what I asked Ben for.** The data first: AMP's daily map
+(177,875 modules, read on 2026-11-19) already has an `authors` list per module, which the app
+ignores in favour of the folder; 5,393 modules name several authors, and in 51,969 the folder is
+not among them. But the names carry no ids, and different people share a name -- the modules in
+`Powerslave(UK)` and `Powerslave(S)` both list only "Powerslave" -- so grouping by name would merge
+composers. The timing: ProTracker modules are played by libopenmpt, which guesses VBL only for
+M.K./M!K! modules that would last eight minutes or more under CIA, and offers no public switch to
+force it for one file (a small patch in `native/patches` would); UADE, our last resort, has a
+per-file `vblank` option. Neither can know which modules need VBL. I wrote to Ben on 2026-11-22
+asking for two additions to the daily map: an id for each author, and the replay timing of the
+modules that need VBL; and, if he prefers the API, its terms for an app. **Waiting for his answer.**
+The claim that libopenmpt's guess misses Komeplipop rests on Ben's report, not on a test here.
+
+
 ## B69. Now Playing's actions in one scrolling row — merged into develop 2026-11-15
 
 Raised 2026-11-14 before new store screenshots: the actions in Now Playing were too large for the
