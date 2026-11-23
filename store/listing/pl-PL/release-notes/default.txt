@@ -1,5 +1,3 @@
-Poziomo: odtwarzacz startuje zwinięty, więc lista ma miejsce.
-Linki: link wskazujący serwer spoza znanych katalogów pyta przed pobraniem.
-Komunikaty, nazwy pobrań i godziny w Historii są w języku aplikacji.
-Każda akcja w Przeglądaj i w Miejscu na tym telefonie ma ikonę i nazwę.
-Poprawki: awarie przy niedziałającym aparacie, niedostępnym folderze, błędnym adresie Modlandu i pełnej pamięci; podutwór wybrany w pauzie gra; suwak nadąża za palcem.
+Nowe: ekran powitalny dla nowej instalacji i jednorazowe podpowiedzi do gestów (przesunięcie do kolejki, odtwarzacz, kolejka, kostka, przytrzymanie do usunięcia). Ustawienia → O aplikacji pokażą je znowu.
+Czytelniej: shuffle, repeat, zakres wyszukiwania i filtry pokazują „włączone” kształtem, nie samym kolorem.
+Poprawki: wyszukiwanie nie podaje utworów usuniętych ze wszystkich playlist; zmiana podutworu przy długim przewijaniu nie zawiesza aplikacji; duże katalogi pobierają się oszczędniej.
