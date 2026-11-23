@@ -1310,7 +1310,7 @@ Application code, release versions and deployment are unchanged.
 implementation scope, with the [explicit exclusions and deferred integrations](WEB_ANDROID_PARITY_2026-10-26.md#scope-selected-after-the-inventory--2026-10-26).
 The local ignored GOAL.md now defines separate feature commits on `feature/web-feature-parity`,
 mandatory comparison with Android code/tests for each scope, regression gates and a final WEB
-bundle. Its previous contents are preserved under ignored `user/goals/`. At that plan-only
+bundle. Its previous contents are preserved under ignored `user/notes/goals/`. At that plan-only
 checkpoint (`3183eee`), implementation had not started and no task branch, application build,
 merge or deployment had been performed; subsequent execution is recorded above.
 
@@ -1365,7 +1365,7 @@ User B from C122 reports incorrect colours in light mode on the fresh installati
 the exact build and MIUI settings remain unknown. The agent inspected the two supplied
 screenshots on 2026-10-27: near-white titles, action
 captions and dock text appear on light backgrounds while several icons and the playlist header
-remain dark. Source images remain ignored under `user/bug/`. MIUI forced darkening is a
+remain dark. Source images remain ignored under `user/media/bugs/`. MIUI forced darkening is a
 source-supported hypothesis strengthened by this configuration, requiring a device comparison,
 not an established cause. A Pixel 7 on stock Android 16 with English labels looks correct in
 reported use; those multiple differences do not isolate a cause. See
@@ -1462,7 +1462,7 @@ It names tester engagement and testing/feedback practices as possible reasons, w
 a confirmed app-specific cause or defect. No testing-window start/end dates are stated.
 
 Both messages and their evidence limits are retained in ignored
-`user/play-console/2026-10-27-production-access-refused.md`; the submission record now reflects
+`user/notes/play-console/2026-10-27-production-access-refused.md`; the submission record now reflects
 the refusal. The agent recorded the supplied messages without accessing either service.
 The previously selected fallback is Google Group recruitment and relevant-community invitations;
 no tester configuration or public communication was changed for this record. The existing
@@ -1503,7 +1503,7 @@ the agent did not submit the form or inspect Play Console. Version **1.4.0** was
 the current closed-test release. Receipt does not establish production access or public rollout.
 
 The complete internal application record is retained in ignored
-`user/play-console/2026-10-26-production-access-application.md`: all ten questions, eight prepared
+`user/notes/play-console/2026-10-26-production-access-application.md`: all ten questions, eight prepared
 text answers and the confirmation. Both selections were confirmed after submission: neutral
 recruitment difficulty and **0–10,000 expected first-year installs**. No completed-form export
 was supplied, so the text answers remain recorded as prepared wording rather than a verified
@@ -7188,3 +7188,8 @@ generation is repeatable; a headless full-generation fixture matched all 26 curr
 These are host/configuration checks, not SystemUI/touch/typography checks. Full combined gate/lint
 and a replacement minified release APK follow on the approved stacked B46 branch. No develop/master
 merge, push, store release or phone acceptance is implied.
+
+---
+
+*Evidence folders under `user/` that this document names were removed on 2026-11-24, when `user/`
+was cleaned up; the record above is what remains of them.*
