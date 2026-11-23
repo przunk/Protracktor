@@ -1523,8 +1523,10 @@ private fun Selectable(
             }
             else -> {
                 // Said above the list rather than at its end, because the end is 2,000 rows away and
-                // the point of the line is to stop the scrolling, not to reward it.
-                if (browse.searchMatches > browse.tracks.size) {
+                // the point of the line is to stop the scrolling, not to reward it. **Search's line
+                // only** (C146): the count stays in the state after a search, and a catalogue folder
+                // with fewer rows showed "1 of about 450,000" under its one tune.
+                if (browse.domain == BrowseDomain.SEARCH && browse.searchMatches > browse.tracks.size) {
                     Text(
                         text = stringResource(
                             R.string.browse_search_capped,
