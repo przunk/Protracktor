@@ -148,10 +148,25 @@ class LibraryStore(context: Context) {
         }
     }
 
-    /** Every track known to the library, whichever playlist it belongs to. For searching. */
-    suspend fun allTracks(): List<TrackRef> = withContext(Dispatchers.IO) {
+    /**
+     * Every track known to the library, a playlist's or not -- rows stay when their last playlist
+     * lets go of them. For matching an imported list to what is already known.
+     */
+    suspend fun allTracks(): List<TrackRef> = readTracks("SELECT id, title, subtitle, size, file_name, author FROM tracks ORDER BY title")
+
+    /**
+     * **The tracks in at least one playlist**: Search's "playlists" source (RV-B022, variant b
+     * decided 2026-11-22). A tune taken out of every playlist stays in `tracks` -- nothing is
+     * deleted -- but is no longer offered as one of the phone's own.
+     */
+    suspend fun tracksInPlaylists(): List<TrackRef> = readTracks(
+        "SELECT id, title, subtitle, size, file_name, author FROM tracks t " +
+            "WHERE EXISTS (SELECT 1 FROM playlist_tracks pt WHERE pt.track_id = t.id) ORDER BY title"
+    )
+
+    private suspend fun readTracks(sql: String): List<TrackRef> = withContext(Dispatchers.IO) {
         helper.readableDatabase
-            .rawQuery("SELECT id, title, subtitle, size, file_name, author FROM tracks ORDER BY title", null)
+            .rawQuery(sql, null)
             .use { row ->
                 buildList {
                     while (row.moveToNext()) {

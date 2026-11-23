@@ -23,6 +23,11 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.border
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
@@ -112,9 +117,14 @@ private fun ScopeTile(
     modifier: Modifier = Modifier,
     onClick: () -> Unit,
 ) {
+    // **The choice is told by more than colour** (RV-B037, chosen 2026-11-22): the accent outline on
+    // the chosen tile, and the state said to TalkBack, which it was not. No check in the corner
+    // (decided 2026-11-23 on the phone: it looked odd); the outline is the shape that differs.
     Card(
         onClick = onClick,
-        modifier = modifier.height(if (compact) ICON_ROW_HEIGHT else TILE_HEIGHT),
+        modifier = modifier.height(if (compact) ICON_ROW_HEIGHT else TILE_HEIGHT)
+            .semantics { this.selected = selected }
+            .then(if (selected) Modifier.border(2.dp, MaterialTheme.colorScheme.primary, CardDefaults.shape) else Modifier),
         colors = CardDefaults.cardColors(
             containerColor = if (selected) MaterialTheme.colorScheme.secondaryContainer
             else MaterialTheme.colorScheme.surfaceVariant,
@@ -122,6 +132,7 @@ private fun ScopeTile(
             else MaterialTheme.colorScheme.onSurfaceVariant,
         ),
     ) {
+        Box(Modifier.fillMaxSize()) {
         Column(
             modifier = Modifier.fillMaxSize().padding(8.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
@@ -147,6 +158,7 @@ private fun ScopeTile(
                 )
             }
         }
+    }
     }
 }
 
@@ -191,7 +203,7 @@ private fun CatalogueChips(
     }
     ChipRow {
         indexed.forEach { catalogue ->
-            FilterChip(
+            StateChip(
                 selected = catalogue.id in scope.catalogueIds,
                 onClick = { onToggle(catalogue.id) },
                 label = { Text(catalogue.displayName) },
@@ -217,12 +229,11 @@ private fun PlatformChips(
     ChipRow {
         Platforms.all.forEach { platform ->
             val held = browse.platformCounts[platform.id] ?: 0
-            FilterChip(
+            StateChip(
                 selected = platform.id in scope.platformIds,
                 enabled = held > 0,
                 onClick = { onToggle(platform.id) },
                 label = { Text(platform.name) },
-                colors = FilterChipDefaults.filterChipColors(),
             )
         }
     }

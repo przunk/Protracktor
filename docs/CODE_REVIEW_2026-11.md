@@ -480,6 +480,16 @@ None found.
 - Direction: switches go to the same worker a seek uses; a newer request abandons the older, as
   seeks already do among themselves.
 - Already known: no.
+- **Fixed on `fix/review-2026-11b`, 2026-11-22:** narrower than the review's direction, taken in my
+  absence for a lower risk of regression: the switch counts itself as a newer request than any seek
+  in flight before it takes the decoder lock, so a running seek gives up at its next chunk -- as for
+  a newer seek and, since RV-B011, for `restart` -- instead of holding the main thread for the rest
+  of its run. The switch itself still runs where it did; moving it, and the stream restart it may
+  need, to the worker would touch the stream off the main thread, which races pause. Checked: a new
+  check in `scripts/audio-host-test/player_test.cpp` on the real player (a switch during a slow
+  seek: no overlap inside the decoder, the switch lands, and it returns in well under a second),
+  failing with the request count removed. Not checked: the phone (a long seek on a SID, then a
+  subsong tap before it lands).
 
 ### RV-B011 — `restart` rewinds the decoder without the lock a seek holds
 - Severity: Medium · Likelihood: rare · Evidence: unverified (reading)
@@ -521,6 +531,25 @@ None found.
 - Direction: read lines from the zip stream straight into the insert statement, as the metadata
   table does.
 - Already known: no.
+- **Fixed on `fix/review-2026-11b`, 2026-11-22:** **1/2, Modland:** `Modland.parseIndexInto` reads
+  the zip line by line and hands each row on, and `CatalogueStore.replaceIndexFrom` stores rows as
+  they come, in one transaction, rolling back when none came (RV-B007's rule kept); the download
+  path uses both for a catalogue that `streamsIndex`. `replaceIndex` with a list now goes through
+  the same function, so the row rule is in one place. Checked: `StreamedIndexTest` on a real
+  database (30,000 generated rows handed on one by one and stored whole; a body with no rows
+  replaces nothing), failing with the empty-rollback removed; `LibraryDownloadsTest` and
+  `AmpCatalogueStoreTest`. Partially checked: the memory saving follows from the code (no string of
+  the whole list, no list of all entries); not measured on a phone.
+- **Fixed on `fix/review-2026-11b`, 2026-11-22:** **2/2, AMP:** `Amp.parseIndexInto` hands each
+  module on as the JSON is read, and AMP downloads take the streamed path too; the list of 177,000
+  entries is gone. AMP's module numbers still need every path at once to be written sorted, so the
+  pairs (a path and a number) are collected as the rows stream and written inside the same
+  transaction -- a table that cannot be written leaves the old index. Smaller than the entries, but
+  still a list: written down rather than hidden. A broken map now throws instead of reading as
+  empty, so the transaction replaces nothing. Checked: `StreamedIndexTest` (5,000 modules handed on
+  one by one; a map cut short throws, and the list form still answers empty), failing with the throw
+  swallowed; `LibraryDownloadsTest`, `AmpTest`, `AmpCatalogueStoreTest`, `AmpModuleIdsTest`. Not
+  checked: the phone.
 
 ### RV-B013 — AMP's number lookup shares one read buffer between threads
 - Severity: Medium · Likelihood: rare · Evidence: unverified (reading)
@@ -633,6 +662,16 @@ None found.
   again.
 - Impact: the app shows playing and is silent until pause and play.
 - Direction: a seek on a finished player restarts output, as a subsong switch does.
+- **Fixed on `fix/review-2026-11b`, 2026-11-22:** not as the review directed (restarting output from
+  the seek's worker would race pause on the main thread) but from the 200 ms poll, on the main
+  thread: `recoverOutput`, which the poll already calls while the app says playing, now opens the
+  output again when the stream exists, is stopped and the tune is not finished. Confirmed in the
+  code that this state has no other cause -- pause closes the stream, and the end of a tune is the
+  callback's only Stop -- which is why it was safe to do. Checked: a new check in
+  `scripts/audio-host-test/player_test.cpp` on the real `player_oboe.cpp` (end, then a seek before
+  the poll: output opened again at the sought place, not rewound; a live stream left alone), failing
+  with the restart removed; the 56 other host checks still pass, the natural-end one included. Not
+  checked: the phone; the 200 ms window is hard to hit by hand.
 
 ### RV-B016 — sc68's replay path is read once, and only one of five open paths waits for it
 - Severity: Low · Likelihood: rare · Evidence: unverified
@@ -713,6 +752,12 @@ None found.
   is search's "playlists" source).
 - Impact: a tune taken out of a playlist, or left behind by a deleted one, is still offered as the
   phone's own. Whether `tracks` is meant to be a library that outlives playlists is question 2.
+- **Fixed on `fix/review-2026-11b`, 2026-11-22:** variant b, decided 2026-11-22: Search's
+  "playlists" source reads the new `LibraryStore.tracksInPlaylists`, the tracks with at least one
+  playlist membership; nothing is deleted, and `allTracks` keeps its meaning for the import, which
+  matches an imported list against every known row. Checked: `SearchPlaylistTracksTest` on a real
+  database (out of one playlist but in another: still offered; out of its last: not offered, its row
+  still stored), failing with the membership condition removed. Not checked: the phone.
 
 ### RV-B023 — Folder and file grants are never given back
 - Severity: Low · Likelihood: rare · Evidence: unverified
@@ -853,7 +898,18 @@ None found.
 - Impact: somebody who cannot tell the accent colour from grey cannot see whether shuffle is on,
   or which search scope is chosen. Screen readers are told, except for the scope tiles.
 - Direction: a filled or ticked form for "on" (RV-S017).
-
+- **Fixed on `fix/review-2026-11b`, 2026-11-22, revised 2026-11-23:** as chosen from the mock-ups
+  on 2026-11-22 (`dist/evidence/rv-b037-mockups/`): the dock's shuffle and repeat, when on, have a
+  filled round background behind the icon; the chosen search scope tile and every chosen filter
+  chip -- search's catalogues and platforms, Random's scope, all through one `StateChip` -- have a
+  2 dp accent outline, a difference of shape against the thin grey outline of one not chosen; and
+  the tiles now say "selected" to TalkBack, which they did not. The checks of the first version
+  were dropped after my check on the phone on 2026-11-23: on the tiles a check looked odd, and on a
+  chip it widened the chip and pushed its neighbours along. Checked: `StateMarksTest` (no
+  background off, one per control on; the chosen tile selected for TalkBack; a chip keeps its
+  width when chosen and says it is selected), each rule broken once to see its test fail --
+  putting the chip's check back breaks the width test. Not checked: how the outline reads beside
+  the real dynamic colours (the rest was checked on my phone on 2026-11-23).
 ### RV-B038 — Actions drawn as an icon without a name
 - Severity: Low · Likelihood: common · Evidence: unverified
 - Where: `ui/BrowseScreen.kt:1644-1655` (add the selection to another playlist — an icon between

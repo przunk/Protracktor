@@ -131,6 +131,11 @@ public:
         // way risked a stalled stream and a frozen app.
         const bool wasRunning = running();
         {
+            // **A newer request than any seek in flight** (RV-B010). A seek through a SID or a UADE
+            // tune holds this lock for seconds, and this runs on the main thread: the switch waited
+            // out the whole seek with the interface frozen. Counted first, the running seek gives
+            // up at its next chunk, as it does for a newer seek and for `restart` (RV-B011).
+            seekRequests_.fetch_add(1, std::memory_order_acq_rel);
             const std::lock_guard<std::mutex> held(decoderGuard_);
             if (!backend_->selectSubsong(index)) return;
             normalizer_.reset();
@@ -390,7 +395,18 @@ public:
     int recoverOutput() {
         if (!stream_ || isFinished()) return 0;
         const oboe::Result error = outputError();
-        if (error == oboe::Result::OK) return 0;
+        if (error == oboe::Result::OK) {
+            // **A tune that ended, then was sought, is started again here** (RV-B015). The callback
+            // stops the stream at the end and marks the tune finished; a seek in the moment before
+            // this poll notices clears the mark, and nothing called the callback again -- the app
+            // said playing, in silence, until pause and play. A stream stopped but not finished has
+            // no other way to arise: pause closes the stream, and the end is the callback's only
+            // Stop. On this control thread, as pause and play are, so nothing races the stream.
+            const auto state = stream_->getState();
+            if (state != oboe::StreamState::Stopping && state != oboe::StreamState::Stopped) return 0;
+            stop();
+            return openOutput() ? 1 : -1;
+        }
         LOGE("Audio output interrupted: %s", oboe::convertToText(error));
         stop();
         // Only an output-route disconnection is recoverable automatically. Other errors surface

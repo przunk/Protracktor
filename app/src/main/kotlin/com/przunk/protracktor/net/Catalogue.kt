@@ -99,6 +99,15 @@ sealed class Catalogue(
      */
     abstract fun parseIndex(bytes: ByteArray): List<CatalogueEntry>
 
+    /**
+     * [parseIndex], handing each row to [sink] as it is read instead of collecting them (RV-B012).
+     * A catalogue whose index is large reads it as a stream here; the rest pass their list through.
+     */
+    open fun parseIndexInto(bytes: ByteArray, sink: (CatalogueEntry) -> Unit) = parseIndex(bytes).forEach(sink)
+
+    /** Whether a download of this index is parsed and stored as a stream ([parseIndexInto]). */
+    open val streamsIndex: Boolean get() = false
+
     companion object {
         /**
          * **`by lazy` is load-bearing, not style.**
@@ -206,17 +215,29 @@ object Modland : Catalogue(
             null
         }
 
-    override fun parseIndex(bytes: ByteArray): List<CatalogueEntry> {
-        val text = java.util.zip.ZipInputStream(bytes.inputStream()).use { zip ->
-            zip.nextEntry ?: return emptyList()
-            zip.readBytes().toString(Charsets.UTF_8)
-        }
+    override fun parseIndex(bytes: ByteArray): List<CatalogueEntry> =
+        buildList { parseIndexInto(bytes) { add(it) } }
 
-        val entries = ArrayList<CatalogueEntry>(200_000)
-        text.lineSequence().forEach { line ->
+    override val streamsIndex: Boolean get() = true
+
+    /**
+     * **Line by line from the zip** (RV-B012). The 40 MB list used to be unzipped into one string --
+     * two bytes a character -- and then into half a million entries, all alive at once: about
+     * 200 MB of heap at the peak by the review's arithmetic, an out-of-memory crash on a phone whose
+     * limit is lower. Read as a stream and handed on row by row, nothing but the current line is held.
+     */
+    override fun parseIndexInto(bytes: ByteArray, sink: (CatalogueEntry) -> Unit) {
+        java.util.zip.ZipInputStream(bytes.inputStream()).use { zip ->
+            zip.nextEntry ?: return
+            zip.bufferedReader(Charsets.UTF_8).lineSequence().forEach { line -> modlandRow(line)?.let(sink) }
+        }
+    }
+
+    private fun modlandRow(line: String): CatalogueEntry? {
+        run {
             val tab = line.indexOf('\t')
-            if (tab <= 0) return@forEach
-            val size = line.substring(0, tab).toLongOrNull() ?: return@forEach
+            if (tab <= 0) return null
+            val size = line.substring(0, tab).toLongOrNull() ?: return null
             val path = line.substring(tab + 1)
 
             val title = path.substringAfterLast('/')
@@ -230,9 +251,8 @@ object Modland : Catalogue(
                 parts.size >= 3 -> parts.subList(1, parts.size - 1).joinToString("/")
                 else -> ""
             }
-            entries += CatalogueEntry(path, format, author, title, size)
+            return CatalogueEntry(path, format, author, title, size)
         }
-        return entries
     }
 }
 

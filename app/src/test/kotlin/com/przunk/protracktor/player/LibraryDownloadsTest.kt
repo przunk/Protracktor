@@ -196,6 +196,17 @@ class LibraryDownloadsTest {
             indexed[catalogue.id] = entries
             return playable
         }
+        /** As the real source: parsed as a stream, stored only when a row came (RV-B007, RV-B012). */
+        override suspend fun replaceIndexFrom(catalogue: Catalogue, bytes: ByteArray): com.przunk.protracktor.data.CatalogueStore.IndexCounts? {
+            assertSame(payloads[catalogue.indexUrl], bytes)
+            val rows = mutableListOf<CatalogueEntry>()
+            try { catalogue.parseIndexInto(bytes) { rows += it } } catch (_: Exception) { return null }
+            if (rows.isEmpty()) return com.przunk.protracktor.data.CatalogueStore.IndexCounts(0, 0)
+            beforeReplace(catalogue)
+            events += "index:${catalogue.id}"
+            indexed[catalogue.id] = rows
+            return com.przunk.protracktor.data.CatalogueStore.IndexCounts(rows.size, playable)
+        }
         override suspend fun replaceSongLengths(entries: List<SongLengths.Entry>) {
             events += "lengths"
             savedLengths = entries

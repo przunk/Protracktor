@@ -35,6 +35,30 @@ internal class StoreDownloadSources(
         return catalogues.replaceIndex(catalogue, entries, NativeEngine.backendsFingerprint())
     }
 
+    override suspend fun replaceIndexFrom(catalogue: Catalogue, bytes: ByteArray) =
+        try {
+            catalogues.replaceIndexFrom(catalogue, NativeEngine.backendsFingerprint()) { sink ->
+                if (catalogue != com.przunk.protracktor.net.Amp) {
+                    catalogue.parseIndexInto(bytes, sink)
+                } else {
+                    // AMP's numbers ride along: a path and a number per module, far less than the
+                    // entries, written once every row is in -- inside the same transaction, so a
+                    // table that cannot be written leaves the old index (an index whose files
+                    // cannot be reached would only list failures).
+                    val ids = ArrayList<Pair<String, Long>>()
+                    catalogue.parseIndexInto(bytes) { entry ->
+                        entry.remoteId?.let { ids += entry.path to it }
+                        sink(entry)
+                    }
+                    if (ids.isNotEmpty() && !remoteFiles.ampModuleIds.write(ids)) error("AMP's module numbers could not be written")
+                }
+            }
+        } catch (cancelled: kotlinx.coroutines.CancellationException) {
+            throw cancelled
+        } catch (_: Exception) {
+            null // a body that does not parse: rolled back, nothing replaced
+        }
+
     override suspend fun replaceSongLengths(entries: List<SongLengths.Entry>) {
         songLengths.replaceAll(entries)
     }

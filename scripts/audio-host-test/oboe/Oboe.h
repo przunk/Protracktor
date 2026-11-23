@@ -18,7 +18,7 @@ enum class ChannelCount { Stereo };
 enum class Usage { Media };
 enum class ContentType { Music };
 enum class SampleRateConversionQuality { Medium };
-enum class StreamState { Open, Started, Stopped, Disconnected, Closed };
+enum class StreamState { Open, Started, Stopping, Stopped, Disconnected, Closed };
 inline const char *convertToText(Result r) { return r == Result::OK ? "OK" : "fake device error"; }
 
 class AudioStream;

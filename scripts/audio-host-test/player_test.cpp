@@ -202,6 +202,22 @@ int main() {
         require(f.player.recoverOutput() == 0, "finished tune recovered");
         require(oboe::TestDevice::streams.size() == 1, "finished tune reopened");
     });
+    check("a seek after a natural ending restarts output from the poll, at the sought place (RV-B015)", [] {
+        Fixture f;
+        f.player.start();
+        f.decoder->ended = true;
+        f.stream()->render();
+        require(f.player.isFinished(), "natural ending lost");
+        // The seek lands before the poll noticed the end: the mark is cleared, the stream stays stopped.
+        f.decoder->ended = false;
+        f.player.seek(42.0);
+        require(!f.player.isFinished(), "seek did not clear the end");
+        require(f.player.recoverOutput() == 1, "stopped stream left silent");
+        require(oboe::TestDevice::streams.size() == 2, "output not opened again");
+        require(f.decoder->position == 42.0 && f.decoder->rewinds == 0, "restart lost the sought place");
+        // And once playing again, the poll leaves it alone.
+        require(f.player.recoverOutput() == 0 && oboe::TestDevice::streams.size() == 2, "a live stream was reopened");
+    });
     check("non route errors close output and fail instead of advancing or automatically reopening", [] {
         Fixture f;
         f.player.start();
@@ -525,6 +541,31 @@ int main() {
         require(!slow->overlapped, "rewind ran inside the decoder beside a seek");
         require(slow->rewinds==1, "restart did not rewind");
         require(waited<std::chrono::seconds(1), "restart waited for the whole seek instead of abandoning it");
+    });
+    check("a subsong switch during a slow seek does not wait it out, nor run beside it (RV-B010)", [] {
+        struct SlowSeek: Decoder {
+            std::atomic<int> inside{0}; std::atomic<bool> overlapped{false}; std::promise<void> entered;
+            void seek(double) override {
+                ++inside; entered.set_value();
+                for (int i=0; i<500 && !(seekAbandoned && seekAbandoned()); ++i)
+                    std::this_thread::sleep_for(std::chrono::milliseconds(10));
+                --inside;
+            }
+            bool selectSubsong(int index) override {
+                if (inside.load()!=0) overlapped=true;
+                return Decoder::selectSubsong(index);
+            }
+        };
+        auto backend=std::make_unique<SlowSeek>(); auto* slow=backend.get(); Fixture f(std::move(backend));
+        f.player.start(); auto seeking=std::async(std::launch::async,[&]{ f.player.seek(20); });
+        slow->entered.get_future().wait();
+        const auto began=std::chrono::steady_clock::now();
+        f.player.requestSubsong(3);
+        const auto waited=std::chrono::steady_clock::now()-began;
+        seeking.get();
+        require(!slow->overlapped, "the switch ran inside the decoder beside a seek");
+        require(slow->subsong==3, "the switch did not land");
+        require(waited<std::chrono::seconds(1), "the switch waited for the whole seek");
     });
     check("published Android metadata identifies the actual default subsong even without a backend text field", [] {
         Fixture f;

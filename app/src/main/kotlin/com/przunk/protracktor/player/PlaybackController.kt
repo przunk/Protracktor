@@ -533,7 +533,7 @@ class PlaybackController private constructor(private val context: Context) {
         override suspend fun searchLocal(query: String, limit: Int, platforms: Set<String>) =
             libraryIndex.search(query, limit, platforms)
 
-        override suspend fun playlistTracks() = store.allTracks().filter {
+        override suspend fun playlistTracks() = store.tracksInPlaylists().filter {
             Amp.access.enabled || !it.id.startsWith("amp://")
         }
 
