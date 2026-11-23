@@ -129,3 +129,8 @@ candidate; no additional gate or APK build is claimed for the integration.
 
 Practical phone playback is accepted, but individual outcomes for every scenario above were not
 separately supplied. Keep them for regression and longer-term verification.
+
+---
+
+*Evidence folders under `user/` that this document names were removed on 2026-11-24, when `user/`
+was cleaned up; the record above is what remains of them.*

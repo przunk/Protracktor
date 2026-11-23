@@ -122,3 +122,8 @@ from phone handoff, a Mod Archive filename fragment and audio export where the b
 AAC encoding. Existing playlists and indexes should be retained throughout the update.
 For an installed PWA, close its windows and reopen after updating the files so the new worker
 can activate; preserve the browser's existing app data.
+
+---
+
+*Evidence folders under `user/` that this document names were removed on 2026-11-24, when `user/`
+was cleaned up; the record above is what remains of them.*

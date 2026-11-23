@@ -188,3 +188,8 @@ On 2026-10-18 the owner confirmed sending the AMP permission request. A reply an
 permission remain pending. The local draft is retained in ignored
 `docs/letters/2026-10-18-amp-permission-draft.md`; the final sent wording was not supplied.
 Do not publish local correspondence or infer permission from HTTP 200.
+
+---
+
+*Evidence folders under `user/` that this document names were removed on 2026-11-24, when `user/`
+was cleaned up; the record above is what remains of them.*

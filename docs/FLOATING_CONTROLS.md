@@ -327,3 +327,8 @@ rotation/cutouts, screen lock and permission revocation timing on a phone. Use t
 - [Window contexts and display configuration](https://developer.android.com/reference/android/content/Context#createWindowContext(int,android.os.Bundle)).
 - [Android 12 touch-through restrictions](https://developer.android.com/about/versions/12/behavior-changes-all#untrusted-touch-events).
 - [Applications can suppress overlays](https://developer.android.com/reference/android/view/Window#setHideOverlayWindows(boolean)).
+
+---
+
+*Evidence folders under `user/` that this document names were removed on 2026-11-24, when `user/`
+was cleaned up; the record above is what remains of them.*

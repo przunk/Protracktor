@@ -128,3 +128,8 @@ integration approval. The only conflict was the Status summary; both C118 and C1
 were retained. All **840** frozen application/check inputs equal tested source `5a0b4a6`.
 This is a source comparison, not another full test run or APK build. The supplied APK keeps its
 original identity. No push, master/tag change, AAB or store publication was performed.
+
+---
+
+*Evidence folders under `user/` that this document names were removed on 2026-11-24, when `user/`
+was cleaned up; the record above is what remains of them.*

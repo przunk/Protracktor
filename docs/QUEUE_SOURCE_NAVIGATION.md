@@ -120,3 +120,8 @@ lint or APK was rerun for unchanged sources; the accepted artifact retains its o
 Detailed individual checklist, enlarged-text and TalkBack outcomes remain unreported. No push,
 new tag or store release; master/tag remain d456fa7 and AMP is untouched. Retain the
 [phone checklist](TESTING.md#queue-return-to-source--trial) for regression.
+
+---
+
+*Evidence folders under `user/` that this document names were removed on 2026-11-24, when `user/`
+was cleaned up; the record above is what remains of them.*

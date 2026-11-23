@@ -43,7 +43,7 @@ Both software version and retained data differ; the successful fresh installatio
 an Android-version effect. A stack trace cannot currently be obtained; its absence does not
 establish any hypothesis.
 
-The agent inspected both supplied 738 × 1600 screenshots under ignored `user/bug/`:
+The agent inspected both supplied 738 × 1600 screenshots under ignored `user/media/bugs/`:
 `IMG-20261027-WA0001.jpg` shows Playlist; `IMG-20261027-WA0002.jpg` shows Random. Near-white titles,
 captions and dock text have inadequate contrast on light surfaces. Several icons and the Playlist
 selector remain dark. This is direct visual evidence of C123, not a reproduction on a test device.
@@ -286,3 +286,8 @@ all 282 recorded application/build input hashes still match. Private logs, JUnit
 are under ignored `user/system-bars-verification/`. This supersedes build 1339 for the clock fix.
 Android 16 and actual OS rendering remain unchecked. Integration after the build is authorized;
 merge does not close the outstanding device checks.
+
+---
+
+*Evidence folders under `user/` that this document names were removed on 2026-11-24, when `user/`
+was cleaned up; the record above is what remains of them.*

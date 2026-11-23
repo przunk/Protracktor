@@ -165,3 +165,8 @@ Push both the source and Pages branches from the project root:
 establish that GitHub Pages has updated. After the push, compare public source metadata/served
 bytes with this preparation and perform the Firefox listening trial. No master/tag, release
 version, APK/AAB or engine rebuild is part of this publication preparation.
+
+---
+
+*Evidence folders under `user/` that this document names were removed on 2026-11-24, when `user/`
+was cleaned up; the record above is what remains of them.*

@@ -244,3 +244,8 @@ Test the absence of an AMP switch, normal AMP playback/cache/queue and the indep
 controls opt-in. After acceptance, merge this combined candidate, then use the interactive
 release procedure and publication workflow above. A false build requires a new application
 update; it cannot remotely alter installed copies or erase their saved data.
+
+---
+
+*Evidence folders under `user/` that this document names were removed on 2026-11-24, when `user/`
+was cleaned up; the record above is what remains of them.*

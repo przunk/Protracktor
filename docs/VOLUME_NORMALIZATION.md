@@ -329,3 +329,8 @@ logs and mutation evidence remain under ignored `user/volume-normalization-verif
 interaction, UI/accessibility and power cost. No merge, push or quality acceptance. VersionName
 1.3.0 and schema 23 are unchanged; develop remains 9c44fc9 and master/tag remain d456fa7.
 The original APK 1295/source above is historical evidence, not a build of these review fixes.
+
+---
+
+*Evidence folders under `user/` that this document names were removed on 2026-11-24, when `user/`
+was cleaned up; the record above is what remains of them.*

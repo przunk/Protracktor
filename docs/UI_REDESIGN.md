@@ -126,7 +126,7 @@ Changed on `ui/e5-feedback`:
 - **No grip.** Dragging the dock down to make it smaller is expected without being drawn, and the
   grip cost a row of room. Drag down on the full dock collapses it, drag up on the collapsed dock
   (or a tap on its tune) expands it; TalkBack has both as an action on the dock.
-- **The collapsed dock after my sketch** (`user/Screenshot_20261111-212205.png`): the seek bar along
+- **The collapsed dock after my sketch** (`user/media/phone/Screenshot_20261111-212205.png`): the seek bar along
   its top, thin, with a 32 dp band to take; under it the tune and the author, **scrolling when they
   do not fit**, as on the full dock; + when the tune is not in the playlist; a smaller Play/Pause;
   Queue as its icon alone (my choice for this form, an exception to the icon-and-label rule, named
