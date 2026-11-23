@@ -6,6 +6,26 @@ obligation in `gpl-and-notices.md` rests on.
 
 Record a build here **before** uploading it, and never edit a section afterwards.
 
+## 1.13.0 — versionCode 1673
+
+Closed testing. Notes as uploaded: `store/listing/*/release-notes/default.txt` at `v1.13.0`.
+
+| | |
+| --- | --- |
+| Artifact | `dist/protracktor-1.13.0-1673.aab` |
+| Size | 23057590 bytes |
+| SHA-256 | `ebfa4192d59a934d39a04af83c72afabfcf9cbc0cdc53c1466faa16f80619007` |
+| versionCode | 1673 — `git rev-list --count HEAD`, not written by hand |
+| versionName | 1.13.0 |
+| Commit | `aa8fd4fe` |
+| Tag | `v1.13.0` |
+| Built | 2026-11-23 |
+
+**Signer**, read from the bundle by `release.sh`: `E2:02:EF:AD:A7:48:70:F0:8D:A3:63:28:D4:E0:74:00:04:93:EC:9E:FF:AA:43:39:95:84:13:60:D9:CC:A9:9D`.
+
+**What changed since v1.12.0**: `git log --oneline v1.12.0..v1.13.0`, and
+`docs/STATUS.md` for the defects by number.
+
 ## 1.12.0 — versionCode 1645
 
 Closed testing. Notes as uploaded: `store/listing/*/release-notes/default.txt` at `v1.12.0`.
