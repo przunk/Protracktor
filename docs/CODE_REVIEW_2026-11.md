@@ -226,8 +226,14 @@ notices and their text; settings; feature switches; length knowledge; store skel
 B002, B003, B004, B005, B006, B007, B008, B009, B011, B013, B014, B017, B020, B021, B027, B028,
 B029, B030, B032, B035, B036, B038, B039, B040; RV-B034 was merged on 2026-11-18. I checked most of
 them on the phone with APK 1634 (`8efd8294`) and accepted all as fixed; one that misbehaves is
-reopened by its number. Each entry's "Fixed" line says what the agent's tests covered. Still open:
-RV-B010, B012, B015, B016, B018, B019, B022, B023, B024, B025, B026, B031, B033, B037.
+reopened by its number. Each entry's "Fixed" line says what the agent's tests covered.
+
+**Second round merged into `develop` on 2026-11-23** (`fix/review-2026-11b`, merge `dbb5f304`):
+RV-B022, B015, B010, B012 (Modland and AMP) and B037, each its own commit, each reverted alone on
+trial with the rest still compiling and passing. I checked them on the phone with APK 1669
+(`e60c0f93`): B037's marks, B022's search, B010's switch during a seek, B012's downloads of Modland
+and AMP all as described; **RV-B015 was not tried** -- its window is 200 ms. Still open: RV-B016,
+B018, B019, B023, B024, B025, B026, B031, B033.
 
 ### 4.1 Critical
 

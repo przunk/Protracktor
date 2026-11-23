@@ -19,6 +19,16 @@ versionCode is the source commit count; later documentation commits do not relab
 Production-access reapplication submitted 2026-10-26 at 21:06; reviewed 2026-10-27 at 23:08, as displayed by Play Console. Google requires an additional 14 days of closed testing with real testers before applying again.
 Historical dated checks below describe their own builds; they are not current test counts.
 
+## C146 After a search, a folder says "showing 1 of about 450k matches" — open, found 2026-11-23
+
+Found on my phone on 2026-11-23: after a search with a very large number of matches, Browse → AMP →
+FST → Swan(Poland) showed, under its one tune, "showing 1 of about 450k matches" -- the search's
+caption, which is not true there. **Mechanism, from the code:** the caption is drawn wherever the
+last search's match count exceeds the rows on screen (`ui/BrowseScreen.kt`, the `searchMatches >
+tracks.size` test), in any domain; nothing resets that count when Browse moves to a catalogue
+folder, so any level with fewer rows inherits it. **Proposed fix:** draw it only in Search's
+results, with a test that follows this path. Not yet fixed.
+
 ## C145 A web page check failed once: an obsolete refusal and a newer Browse visit — open, seen 2026-11-20
 
 In the full suite run after `clean` on `fix/recent-search-test-signature`, the page check "an obsolete
