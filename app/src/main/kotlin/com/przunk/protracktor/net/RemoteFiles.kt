@@ -102,6 +102,9 @@ class RemoteFiles(
     /** AMP's module numbers by path, written with its index (C134). */
     internal val ampModuleIds = AmpModuleIds(File(archiveDir, "amp-module-ids.tsv"))
 
+    /** The AMP modules AMP says play with VBlank timing, written with its index (B70). */
+    internal val ampVblank = AmpVblank(File(archiveDir, "amp-vblank.txt"))
+
     /** Stores a downloaded archive whole, so its contents can be read without the network again. */
     suspend fun storeArchive(catalogueId: String, bytes: ByteArray): Boolean = withContext(Dispatchers.IO) {
         AtomicFileWrite.write(archiveFile(catalogueId), bytes)

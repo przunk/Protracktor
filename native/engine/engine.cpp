@@ -211,9 +211,17 @@ void seekByRendering(Backend &backend, double target, int sampleRate) {
 }
 
 class OpenmptBackend : public Backend {
+    // `load.mod_vblank_timing` is ours (native/patches/libopenmpt/0002): set before the length is
+    // measured, so a VBlank module's duration is its VBlank one. Asked for only when the caller
+    // knows -- libopenmpt's own guess (M.K. modules lasting 8 minutes or more) still applies.
+    static std::map<std::string, std::string> ctls(bool vblank) {
+        if (!vblank) return {};
+        return {{"load.mod_vblank_timing", "1"}};
+    }
+
 public:
-    explicit OpenmptBackend(const std::vector<char> &bytes)
-        : module_(std::make_unique<openmpt::module>(bytes.data(), bytes.size())) {}
+    explicit OpenmptBackend(const std::vector<char> &bytes, bool vblank = false)
+        : module_(std::make_unique<openmpt::module>(bytes.data(), bytes.size(), std::clog, ctls(vblank))) {}
 
     std::size_t render(int sampleRate, std::size_t frames, float *out) override {
         return module_->read_interleaved_stereo(sampleRate, frames, out);
@@ -2823,7 +2831,8 @@ void setUadePaths(const std::string &coreFile, const std::string &baseDir,
 }
 
 std::unique_ptr<Backend> openBackend(std::vector<char> bytes, const std::string &name,
-                                     std::string &error, std::vector<Companion> companions) {
+                                     std::string &error, std::vector<Companion> companions,
+                                     OpenHints hints) {
     error.clear();
 
     // **The first refusal is the one kept, and every `error =` below says so.**
@@ -2917,7 +2926,7 @@ std::unique_ptr<Backend> openBackend(std::vector<char> bytes, const std::string 
         }
     }
     try {
-        return std::make_unique<OpenmptBackend>(bytes);
+        return std::make_unique<OpenmptBackend>(bytes, hints.vblank);
     } catch (const std::exception &e) {
         LOGE("libopenmpt refused: %s", e.what());
 

@@ -164,7 +164,7 @@ internal class LibraryDownloads(
             if (catalogue == Amp) {
                 val remote = sources.fetchIndex(AmpMapSum.URL)?.let(AmpMapSum::parse)
                 if (!Amp.access.allows(ampTicket!!)) return null
-                if (remote != null && remote == sources.storedIndexSum(Amp.id) && sources.indexCurrent(Amp.id)) {
+                if (remote != null && AmpMapSum.kept(remote) == sources.storedIndexSum(Amp.id) && sources.indexCurrent(Amp.id)) {
                     finish()
                     return Fetched(true, text.message(DownloadNotice.IndexUpToDate(catalogue.displayName)))
                 }
@@ -227,7 +227,7 @@ internal class LibraryDownloads(
             // Kept only once the index is stored, and as the sum of what was stored, so a map that
             // failed to land is fetched again next time.
             if (catalogue == Amp && playable > 0) {
-                sources.rememberIndexSum(Amp.id, withContext(Dispatchers.Default) { AmpMapSum.of(bytes) })
+                sources.rememberIndexSum(Amp.id, AmpMapSum.kept(withContext(Dispatchers.Default) { AmpMapSum.of(bytes) }))
             }
             finish()
             ui.catalogueStored()

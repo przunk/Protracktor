@@ -137,9 +137,19 @@ struct Companion {
  *
  * [companions] are the other files of a multifile song, and are ignored by every backend but UADE.
  */
+/**
+ * What the file's source knows about playing it that the file cannot say (B70). Only libopenmpt
+ * reads it: [vblank] plays a ProTracker module with VBlank timing instead of CIA, the way AMP
+ * measured it was written.
+ */
+struct OpenHints {
+    bool vblank = false;
+};
+
 std::unique_ptr<Backend> openBackend(std::vector<char> bytes, const std::string &name,
                                      std::string &error,
-                                     std::vector<Companion> companions = {});
+                                     std::vector<Companion> companions = {},
+                                     OpenHints hints = {});
 
 /**
  * Which decoders this build carries, and at which versions.

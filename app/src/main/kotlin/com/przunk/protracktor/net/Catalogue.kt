@@ -12,6 +12,8 @@ data class CatalogueEntry(
     val size: Long,
     /** The archive's own number for the file, where downloads need one (AMP's `/module/<id>`); not stored as identity. */
     val remoteId: Long? = null,
+    /** A ProTracker module the archive says was written for VBlank timing (AMP, B70); CIA otherwise. */
+    val vblank: Boolean = false,
 )
 
 /**

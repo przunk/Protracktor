@@ -58,7 +58,7 @@ internal object AlarmMusicPreparer {
             check(AlarmSourcePolicy.current.allows(catalogue?.id)) { "This catalogue is unavailable" }
             val input = load()
             currentCoroutineContext().ensureActive()
-            val (decoder, reason) = NativeEngine.openRendering(input.bytes, ref.fileNameOrTitle, input.companions)
+            val (decoder, reason) = NativeEngine.openRendering(input.bytes, ref.fileNameOrTitle, input.companions, input.vblank)
             checkNotNull(decoder) { reason }
             decoder.use { rendering ->
                 if (subsong != null && subsong != rendering.currentSubsong()) check(rendering.selectSubsong(subsong)) { "This tune is unavailable" }

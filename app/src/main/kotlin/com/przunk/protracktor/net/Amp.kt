@@ -52,9 +52,10 @@ object Amp : Catalogue(
 
     /**
      * The daily map, read as a stream: 45 MB of JSON is parsed field by field rather than built into
-     * objects. Browsing keeps the shape the old index had -- the folder as author, the stored file
-     * name without `.gz` as title, so the format prefix still decides the decoder -- and a path seen
-     * twice (AMP lists 112 files under two numbers) keeps its first number.
+     * objects. Browsing keeps the shape the old index had -- the stored file name without `.gz` as
+     * title, so the format prefix still decides the decoder -- and a path seen twice (AMP lists 112
+     * files under two numbers) keeps its first number. The author is AMP's own composers since B70
+     * ([AmpComposers]); the folder only for a map that names none.
      */
     override fun parseIndex(bytes: ByteArray): List<CatalogueEntry> =
         runCatching { buildList { parseIndexInto(bytes) { add(it) } } }.getOrDefault(emptyList())
@@ -67,23 +68,71 @@ object Amp : Catalogue(
      * caller's transaction then replaces nothing.
      */
     override fun parseIndexInto(bytes: ByteArray, sink: (CatalogueEntry) -> Unit) {
+        // **Two passes** (B70): who is who needs every module first -- a name shared by two people
+        // is told apart by the folders each one's modules sit in -- and holding 177,000 entries until
+        // then is what RV-B012 removed. The first pass keeps only names and folder counts.
+        val composers = AmpComposers.Builder()
+        eachModule(bytes) { reader -> composersOf(reader, composers) }
+        val labels = composers.build()
         val seen = HashSet<String>()
+        eachModule(bytes) { reader -> moduleEntry(reader, labels)?.takeIf { seen.add(it.path) }?.let(sink) }
+    }
+
+    private fun eachModule(bytes: ByteArray, read: (android.util.JsonReader) -> Unit) {
         android.util.JsonReader(java.io.InputStreamReader(bytes.inputStream(), Charsets.UTF_8)).use { reader ->
             reader.beginObject()
             while (reader.hasNext()) {
                 if (reader.nextName() != "modules") { reader.skipValue(); continue }
                 reader.beginArray()
-                while (reader.hasNext()) {
-                    moduleEntry(reader)?.takeIf { seen.add(it.path) }?.let(sink)
-                }
+                while (reader.hasNext()) read(reader)
                 reader.endArray()
             }
             reader.endObject()
         }
     }
 
-    private fun moduleEntry(reader: android.util.JsonReader): CatalogueEntry? {
+    private fun composersOf(reader: android.util.JsonReader, into: AmpComposers.Builder) {
+        var path = ""; var composers: List<Pair<Long, String>> = emptyList()
+        reader.beginObject()
+        while (reader.hasNext()) {
+            when (reader.nextName()) {
+                "path" -> path = reader.nextString()
+                "authors" -> composers = authors(reader)
+                else -> reader.skipValue()
+            }
+        }
+        reader.endObject()
+        if (composers.isNotEmpty() && validPath(path)) into.add(composers, folderOf(path))
+    }
+
+    /** `[{"id": 5886, "name": "Powerslave"}, ...]`; null or anything without an id gives nothing. */
+    private fun authors(reader: android.util.JsonReader): List<Pair<Long, String>> {
+        if (reader.peek() != android.util.JsonToken.BEGIN_ARRAY) { reader.skipValue(); return emptyList() }
+        val out = ArrayList<Pair<Long, String>>(1)
+        reader.beginArray()
+        while (reader.hasNext()) {
+            if (reader.peek() != android.util.JsonToken.BEGIN_OBJECT) { reader.skipValue(); continue }
+            var id = 0L; var name = ""
+            reader.beginObject()
+            while (reader.hasNext()) {
+                when (reader.nextName()) {
+                    "id" -> if (reader.peek() == android.util.JsonToken.NUMBER) id = reader.nextLong() else reader.skipValue()
+                    "name" -> if (reader.peek() == android.util.JsonToken.STRING) name = reader.nextString().trim() else reader.skipValue()
+                    else -> reader.skipValue()
+                }
+            }
+            reader.endObject()
+            if (id > 0 && name.isNotEmpty()) out += id to name
+        }
+        reader.endArray()
+        return out
+    }
+
+    private fun folderOf(path: String) = path.substringAfter('/').substringBefore('/')
+
+    private fun moduleEntry(reader: android.util.JsonReader, composers: AmpComposers): CatalogueEntry? {
         var id = 0L; var path = ""; var fileName = ""; var size = -1L
+        var authorIds: List<Long> = emptyList(); var vblank = false
         reader.beginObject()
         while (reader.hasNext()) {
             when (reader.nextName()) {
@@ -91,6 +140,11 @@ object Amp : Catalogue(
                 "path" -> path = reader.nextString()
                 "file_name" -> fileName = reader.nextString()
                 "file_size" -> size = reader.nextLong()
+                "authors" -> authorIds = authors(reader).map { it.first }
+                // AMP's measured replay (B70): "CIA", "VBL" or null for not measured, which is CIA.
+                "replay_timing" ->
+                    if (reader.peek() == android.util.JsonToken.STRING) vblank = reader.nextString().equals("VBL", ignoreCase = true)
+                    else reader.skipValue()
                 else -> reader.skipValue()
             }
         }
@@ -103,10 +157,12 @@ object Amp : Catalogue(
             path = path,
             // FTM also means FamiTracker; on AMP, an Amiga archive, it is always Face The Music.
             format = if (prefix == "FTM") "Face The Music" else prefix,
-            author = path.substringAfter('/').substringBefore('/'),
+            // AMP's own composers (B70); the folder only for a map without them.
+            author = composers.labelOf(authorIds) ?: folderOf(path),
             title = title,
             size = size,
             remoteId = id,
+            vblank = vblank,
         )
     }
 
@@ -153,4 +209,15 @@ internal object AmpMapSum {
     /** The sum of the map as downloaded, in the same form. */
     fun of(bytes: ByteArray): String =
         java.security.MessageDigest.getInstance("MD5").digest(bytes).joinToString("") { "%02x".format(it) }
+
+    /**
+     * **How the stored index read the map**, kept with its sum. An unchanged map is not read again,
+     * so a build that reads more of it -- the composers and timings of B70 -- would show the old
+     * reading until AMP next changed the map. A sum kept by an older reading no longer matches, and
+     * the map is read once more.
+     */
+    private const val READING = "composers-by-id"
+
+    /** The form a sum is kept in, and compared in: [sum] with the reading that stored it. */
+    fun kept(sum: String): String = "$sum $READING"
 }
