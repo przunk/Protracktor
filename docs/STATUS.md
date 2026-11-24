@@ -16,7 +16,7 @@ Previous integration summary, 2026-11-02 — AMP build-gate correction verified 
 Version 1.4.0 is available in Google Play closed testing, reported 2026-10-26; Google declined production access again on 2026-10-27.
 GitHub tags v1.1.0/v1.2.0 were verified remotely on 2026-10-16.
 versionCode is the source commit count; later documentation commits do not relabel the AAB.
-Production-access application submitted again on 2026-11-24, with 1.13.0 in closed testing and 26 testers opted in; the Dashboard showed every requirement met. Awaiting Google's review. The prepared answers are kept in ignored `user/notes/play-console/2026-11-24-production-access-application.md`.
+Production-access application submitted again on 2026-11-24, with 1.13.0 in closed testing and 26 testers opted in; the Dashboard showed every requirement met. **Google granted production access**; its notice reached me by 2026-11-24 (the time it was sent is not recorded). Nothing has been released to production yet. The prepared answers are kept in ignored `user/notes/play-console/2026-11-24-production-access-application.md`.
 Production-access reapplication submitted 2026-10-26 at 21:06; reviewed 2026-10-27 at 23:08, as displayed by Play Console. Google requires an additional 14 days of closed testing with real testers before applying again.
 Historical dated checks below describe their own builds; they are not current test counts.
 
