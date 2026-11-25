@@ -18,7 +18,7 @@ object NativeEngine {
     /** Worker-only prefix analysis, independent of the audible decoder and audio stream. */
     fun measureLoudness(bytes: ByteArray, name: String, companions: List<Pair<String,ByteArray>>,
         subsong: Int, width: Int): DoubleArray? = nativeMeasureLoudness(bytes,name,
-            companions.map { it.first }.toTypedArray(),companions.map { it.second }.toTypedArray(),subsong,width)
+            companions.map { it.first }.toTypedArray(),companions.map { it.second }.toTypedArray(),false,subsong,width)
 
     init {
         System.loadLibrary("protracktor_engine")
@@ -95,11 +95,15 @@ object NativeEngine {
      * [companions] are the other files of a multifile song — `smpl.name` beside `mdat.name` for
      * TFMX — as (file name, bytes). Only UADE reads them, and only because the emulated program
      * asks for them by name while it plays; every other decoder is handed one file.
+     *
+     * [vblank] plays a ProTracker module with VBlank timing instead of CIA, where the file's source
+     * knows it was written for that and the file cannot say (B70); ignored by other formats' decoders.
      */
     fun open(
         bytes: ByteArray,
         fileName: String,
         companions: List<Pair<String, ByteArray>> = emptyList(),
+        vblank: Boolean = false,
     ): Opened {
         // The reason comes back with the call. It used to sit in a process-wide string that the
         // caller collected afterwards, which was fine while one thread opened files at a time and
@@ -111,6 +115,7 @@ object NativeEngine {
             fileName,
             companions.map { it.first }.toTypedArray(),
             companions.map { it.second }.toTypedArray(),
+            vblank,
             reason,
         )
         return Opened(
@@ -128,12 +133,14 @@ object NativeEngine {
         bytes: ByteArray,
         fileName: String,
         companions: List<Pair<String, ByteArray>> = emptyList(),
+        vblank: Boolean = false,
     ): Pair<Rendering?, String> {
         val reason = arrayOfNulls<String>(1)
         val handle = nativeRenderOpen(
             bytes, fileName,
             companions.map { it.first }.toTypedArray(),
             companions.map { it.second }.toTypedArray(),
+            vblank,
             reason,
         )
         return (if (handle == 0L) null else Rendering(handle)) to reason[0].orEmpty()
@@ -257,11 +264,12 @@ object NativeEngine {
         fileName: String,
         companionNames: Array<String>,
         companionData: Array<ByteArray>,
+        vblank: Boolean,
         errorOut: Array<String?>,
     ): Long
     @JvmStatic private external fun nativeClose(handle: Long)
     @JvmStatic private external fun nativeMeasureLoudness(bytes: ByteArray, name: String,
-        companionNames: Array<String>, companionData: Array<ByteArray>, subsong: Int, width: Int): DoubleArray?
+        companionNames: Array<String>, companionData: Array<ByteArray>, vblank: Boolean, subsong: Int, width: Int): DoubleArray?
     @JvmStatic private external fun nativeLoudnessProfile(handle: Long): DoubleArray?
     @JvmStatic private external fun nativeSetNormalization(handle: Long, enabled: Boolean,
         seconds: Double, lufs: Double, peak: Double, complete: Boolean)
@@ -271,6 +279,7 @@ object NativeEngine {
         fileName: String,
         companionNames: Array<String>,
         companionData: Array<ByteArray>,
+        vblank: Boolean,
         errorOut: Array<String?>,
     ): Long
     @JvmStatic private external fun nativeRenderClose(handle: Long)

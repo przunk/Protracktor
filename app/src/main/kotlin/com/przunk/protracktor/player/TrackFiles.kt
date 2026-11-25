@@ -26,7 +26,17 @@ internal class TrackFiles(
         fun reportMissingMember(archiveUrl: String, member: String)
         /** AMP's current number for a path, or null when it has none (C134). */
         fun ampModuleId(path: String): Long? = null
+        /** Whether AMP says the module at [path] plays with VBlank timing (B70). */
+        fun ampVblank(path: String): Boolean = false
     }
+
+    /**
+     * **How the decoder should play [ref]**, where its source knows better than the file (B70): an
+     * AMP module AMP measured as written for VBlank timing. Asked at every open -- playing,
+     * describing, scanning -- so the length and the tempo agree.
+     */
+    fun vblank(ref: TrackRef): Boolean =
+        Amp.pathFrom(ref.id)?.let { access.ampVblank(it) } ?: false
 
     /** Reads a track's bytes, from wherever it lives. */
     suspend fun read(ref: TrackRef): ByteArray? =

@@ -16,6 +16,7 @@ internal class AndroidTrackFileAccess(
 ) : TrackFiles.Access {
     override suspend fun fetch(url: String) = remoteFiles.fetch(url)
     override fun ampModuleId(path: String) = remoteFiles.ampModuleIds.idFor(path)
+    override fun ampVblank(path: String) = remoteFiles.ampVblank.has(path)
 
     override suspend fun readArchive(catalogueId: String, entry: String) =
         remoteFiles.readFromArchive(catalogueId, entry)

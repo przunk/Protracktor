@@ -1320,7 +1320,7 @@ class PlaybackController private constructor(private val context: Context) {
         nativeReady.await()
         val bytes = trackFiles.read(ref) ?: error("Track cannot be read")
         return com.przunk.protracktor.alarms.api.AlarmMusicInput(bytes, trackFiles.companions(ref), catalogueFormatOf(ref).orEmpty(),
-            trackMetadata.forMd5(Md5.of(bytes)), trackMetadata.sampleCredits())
+            trackMetadata.forMd5(Md5.of(bytes)), trackMetadata.sampleCredits(), vblank = trackFiles.vblank(ref))
     }
 
     /** The one tune being turned into audio; a second press while it runs says so instead. */
@@ -1381,7 +1381,7 @@ class PlaybackController private constructor(private val context: Context) {
         playingSubsong: Int?,
         limitMinutes: Int,
     ): Uri? {
-        val (rendering, reason) = NativeEngine.openRendering(bytes, ref.fileNameOrTitle, companions)
+        val (rendering, reason) = NativeEngine.openRendering(bytes, ref.fileNameOrTitle, companions, trackFiles.vblank(ref))
         if (rendering == null) {
             android.util.Log.w("Protracktor", "share as audio: no decoder for ${ref.id}: $reason")
             return null
@@ -3531,7 +3531,7 @@ class PlaybackController private constructor(private val context: Context) {
             var openingTrack: NativeEngine.Track? = null
             val result = AutoCloseable { openingTrack?.close() }.prepareOrClose {
                 withContext(Dispatchers.IO) {
-                    NativeEngine.open(bytes, ref.fileNameOrTitle, companions).also { openingTrack = it.track }
+                    NativeEngine.open(bytes, ref.fileNameOrTitle, companions, trackFiles.vblank(ref)).also { openingTrack = it.track }
                 }
             }
             val opened = result.track
@@ -3766,7 +3766,7 @@ class PlaybackController private constructor(private val context: Context) {
                 // All of it belongs on the background thread, not just the open.
                 val companions = trackFiles.companions(ref)
                 val described = withContext(backgroundWork) {
-                    val opened = NativeEngine.open(bytes, ref.fileNameOrTitle, companions).track
+                    val opened = NativeEngine.open(bytes, ref.fileNameOrTitle, companions, trackFiles.vblank(ref)).track
                         ?: return@withContext null
                     val text = opened.describe()
                     opened.close()

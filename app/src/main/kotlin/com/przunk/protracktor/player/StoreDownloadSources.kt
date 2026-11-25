@@ -30,8 +30,9 @@ internal class StoreDownloadSources(
     override suspend fun storeArchive(id: String, bytes: ByteArray) = remoteFiles.storeArchive(id, bytes)
     override suspend fun replaceIndex(catalogue: Catalogue, entries: List<CatalogueEntry>): Int {
         // AMP's numbers first: an index whose files cannot be reached would only list failures.
-        if (catalogue == com.przunk.protracktor.net.Amp &&
-            !remoteFiles.ampModuleIds.write(entries.mapNotNull { e -> e.remoteId?.let { e.path to it } })) return 0
+        if (catalogue == com.przunk.protracktor.net.Amp && (
+            !remoteFiles.ampModuleIds.write(entries.mapNotNull { e -> e.remoteId?.let { e.path to it } }) ||
+                !remoteFiles.ampVblank.write(entries.filter { it.vblank }.map { it.path }))) return 0
         return catalogues.replaceIndex(catalogue, entries, NativeEngine.backendsFingerprint())
     }
 
@@ -46,11 +47,16 @@ internal class StoreDownloadSources(
                     // table that cannot be written leaves the old index (an index whose files
                     // cannot be reached would only list failures).
                     val ids = ArrayList<Pair<String, Long>>()
+                    val vblank = ArrayList<String>()
                     catalogue.parseIndexInto(bytes) { entry ->
                         entry.remoteId?.let { ids += entry.path to it }
+                        if (entry.vblank) vblank += entry.path
                         sink(entry)
                     }
                     if (ids.isNotEmpty() && !remoteFiles.ampModuleIds.write(ids)) error("AMP's module numbers could not be written")
+                    // Its timings with it (B70): an empty list is written too, so a module AMP
+                    // stops marking is played with CIA again.
+                    if (ids.isNotEmpty() && !remoteFiles.ampVblank.write(vblank)) error("AMP's replay timings could not be written")
                 }
             }
         } catch (cancelled: kotlinx.coroutines.CancellationException) {

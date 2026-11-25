@@ -84,13 +84,25 @@ class LibraryDownloadsTest {
         val f = Fixture(this)
         val sum = com.przunk.protracktor.net.AmpMapSum.of(ampMap())
         f.amp("$sum  amp_modules.json\n")
-        f.sums[Amp.id] = sum
+        f.sums[Amp.id] = com.przunk.protracktor.net.AmpMapSum.kept(sum)
         f.downloads.indexCatalogue(Amp.id)
         drain()
         assertEquals(listOf(com.przunk.protracktor.net.AmpMapSum.URL), f.fetched())
         assertFalse(Amp.id in f.indexed)
         assertTrue(f.shown.any { it is DownloadNotice.IndexUpToDate })
         assertTrue(f.busy.isEmpty())
+    }
+
+    @Test fun `an unchanged map stored by an older reading is read again (B70)`() = runBlocking {
+        val f = Fixture(this)
+        val sum = com.przunk.protracktor.net.AmpMapSum.of(ampMap())
+        f.amp("$sum  amp_modules.json\n")
+        f.sums[Amp.id] = sum // kept bare, as builds before the composers were read kept it
+        f.downloads.indexCatalogue(Amp.id)
+        drain()
+        assertEquals(listOf(com.przunk.protracktor.net.AmpMapSum.URL, Amp.indexUrl), f.fetched())
+        assertTrue(Amp.id in f.indexed)
+        assertEquals(com.przunk.protracktor.net.AmpMapSum.kept(sum), f.sums[Amp.id])
     }
 
     @Test fun `a changed AMP map is downloaded, stored, and its sum kept`() = runBlocking {
@@ -102,14 +114,14 @@ class LibraryDownloadsTest {
         assertEquals(listOf(com.przunk.protracktor.net.AmpMapSum.URL, Amp.indexUrl), f.fetched())
         assertTrue(Amp.id in f.indexed)
         // The sum of what was stored, not the sum the server announced.
-        assertEquals(com.przunk.protracktor.net.AmpMapSum.of(ampMap()), f.sums[Amp.id])
+        assertEquals(com.przunk.protracktor.net.AmpMapSum.kept(com.przunk.protracktor.net.AmpMapSum.of(ampMap())), f.sums[Amp.id])
     }
 
     @Test fun `without a readable sum the AMP map is downloaded as before`() = runBlocking {
         for (file in listOf(null, "", "not a sum")) {
             val f = Fixture(this)
             f.amp(file)
-            f.sums[Amp.id] = com.przunk.protracktor.net.AmpMapSum.of(ampMap())
+            f.sums[Amp.id] = com.przunk.protracktor.net.AmpMapSum.kept(com.przunk.protracktor.net.AmpMapSum.of(ampMap()))
             f.downloads.indexCatalogue(Amp.id)
             drain()
             assertTrue("map fetched with sum file '$file'", Amp.indexUrl in f.fetched())
@@ -121,7 +133,7 @@ class LibraryDownloadsTest {
         val f = Fixture(this)
         val sum = com.przunk.protracktor.net.AmpMapSum.of(ampMap())
         f.amp(sum)
-        f.sums[Amp.id] = sum
+        f.sums[Amp.id] = com.przunk.protracktor.net.AmpMapSum.kept(sum)
         f.indexCurrent = false
         f.downloads.indexCatalogue(Amp.id)
         drain()

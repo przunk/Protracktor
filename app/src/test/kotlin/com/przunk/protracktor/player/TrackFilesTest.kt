@@ -13,6 +13,7 @@ import kotlinx.coroutines.asCoroutineDispatcher
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withContext
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotSame
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertSame
@@ -64,6 +65,8 @@ class TrackFilesTest {
         var extractThread: Thread? = null
         var ampIds: Map<String, Long> = emptyMap()
         override fun ampModuleId(path: String) = ampIds[path]
+        var vblankPaths: Set<String> = emptySet()
+        override fun ampVblank(path: String) = path in vblankPaths
 
         override suspend fun fetch(url: String): ByteArray? {
             calls += "fetch:$url"
@@ -106,6 +109,17 @@ class TrackFilesTest {
     }
 
     private fun files(access: Access) = TrackFiles(access, Dispatchers.Unconfined) { access.calls += "refreshed" }
+
+    @Test
+    fun `VBlank timing is asked of AMP for AMP's modules only (B70)`() {
+        val access = Access(payload).apply { vblankPaths = setOf("S/Superbee/MOD.komeplipop.gz") }
+        val files = files(access)
+        assertTrue(files.vblank(track("amp://S/Superbee/MOD.komeplipop.gz", "MOD.komeplipop")))
+        assertFalse(files.vblank(track("amp://M/Monty/MOD.komeplipop-5.0.gz", "MOD.komeplipop-5.0")))
+        // The same path anywhere else is not AMP's to time.
+        assertFalse(files.vblank(track("modland://S/Superbee/MOD.komeplipop.gz", "MOD.komeplipop")))
+        assertFalse(files.vblank(track("content://S/Superbee/MOD.komeplipop.gz", "MOD.komeplipop")))
+    }
 
     @Test
     fun `an HTTP read refreshes after success on the caller thread`() = runBlocking {

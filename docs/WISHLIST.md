@@ -10,7 +10,7 @@ been overtaken by work already done, it says so.
 
 ---
 
-## B70. AMP's own knowledge through its API: the right replay timing, and the real authors — open, raised 2026-11-19
+## B70. AMP's own knowledge: the right replay timing, and the real authors — built on a branch 2026-11-24, raised 2026-11-19
 
 Raised by Ben (AMP) on 2026-11-19, with two problems the daily module map cannot solve:
 
@@ -42,6 +42,49 @@ per-file `vblank` option. Neither can know which modules need VBL. I wrote to Be
 asking for two additions to the daily map: an id for each author, and the replay timing of the
 modules that need VBL; and, if he prefers the API, its terms for an app. **Waiting for his answer.**
 The claim that libopenmpt's guess misses Komeplipop rests on Ben's report, not on a test here.
+
+**2026-11-23, Ben's answer: both are in the daily map.** Each module's `authors` is now a list of
+AMP's people with their ids, `{id, name}`, and each has `replay_timing`: `CIA`, `VBL` or null for not
+measured. In the map of 2026-11-23 (177,958 modules): 17,084 composer ids against 15,135 names, 1,180
+names shared by several people; 115,847 modules CIA, 62,106 null, **5 VBL** -- the three Komeplipops
+under S/Superbee and two of Monty's. No API is needed for either.
+
+**2026-11-24, built on `feature/b70-amp-authors-vbl`** (from `fix/c146-search-caption`, so one APK
+carries both):
+
+- **Authors.** Browse files an AMP module under AMP's composers, not its folder (`AmpComposers`). Ids
+  decide who is who. A name nobody else has stays as it is. Namesakes are told apart by the folder
+  AMP itself files each one's own modules under when it extends the name (`Powerslave(UK)`,
+  `Powerslave(S)`, `Mark(NL)`); where no folder tells them apart, by AMP's id (`Ale (AMP 149)`); of
+  namesakes only one without a folder of their own keeps the bare name. A folder label that is
+  another person's real name gives way to the id. Co-authors go under one label, in alphabetical
+  order (`Monty & Superbee`), because AMP lists a pair in either order. A map without composers keeps
+  the folder. On the real map: 18,841 author groups against 16,948 folders, 2,628 of them co-authors,
+  461 told apart by id. Search finds co-authors too, since it searches the author column.
+- **Timing.** A module AMP marks `VBL` is played by libopenmpt with VBlank timing. libopenmpt had no
+  switch for one file, so a second patch (`native/patches/libopenmpt/0002`) adds a load setting,
+  `load.mod_vblank_timing`, applied before the length is measured so the duration is the VBlank one.
+  The marked paths are kept in a small file beside AMP's module numbers (`amp-vblank.txt`), written
+  with the index -- five lines, so no column on 177,000 rows and no database migration. Every open
+  asks it: playing, describing, sharing as audio and the alarm. Not the loudness measurement, which
+  still measures with CIA; the level is the same, only the length differs.
+- **Read once more after the update.** An unchanged map was not read again (B67), so the new reading
+  would have waited for AMP's next map. The stored sum now carries the reading that stored it; one
+  from an older build no longer matches, and the map is read once.
+- **Two passes over the map**, because who is who needs every module first and holding 177,000
+  entries until then is what RV-B012 removed: 5.2 s on the host for both passes over the real map
+  (the single pass before was not timed); on the phone, the time is not measured.
+
+**Checked:** `AmpComposersTest` (composers over folders, co-authors in one order, namesakes by folder
+and by id, the clash, old map shapes, `VBL`/`CIA`/null, the VBlank file), `TrackFilesTest` (only
+AMP's modules ask), `LibraryDownloadsTest` (a sum kept by an older reading is read again); each of
+eight rules broken once to see its test fail. `scripts/check-openmpt-vblank.sh` builds the patched
+libopenmpt on the host: a synthetic M.K. module with `F40` lasts 15.00 s with CIA and 81.92 s with the
+setting; with the patch reverted the setting is ignored and the check fails (15.00 s both ways).
+The real map read through the new parser once (a temporary test, not kept): the five VBL modules
+marked, `Powerslave(UK)`/`Powerslave(S)` and the four Marks apart. **Not checked:** the phone -- the
+labels in Browse and Komeplipop's tempo and length; libopenmpt's VBlank inside the app's own build
+is checked only through the host build of the same patched sources.
 
 
 ## B69. Now Playing's actions in one scrolling row — merged into develop 2026-11-15

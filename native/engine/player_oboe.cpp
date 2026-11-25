@@ -591,7 +591,7 @@ Player *asPlayer(jlong handle) { return reinterpret_cast<Player *>(handle); }
  */
 static std::unique_ptr<Backend> openFromJava(JNIEnv *env, jbyteArray data, jstring fileName,
                                              jobjectArray companionNames, jobjectArray companionData,
-                                             jobjectArray errorOut) {
+                                             jboolean vblank, jobjectArray errorOut) {
     const jsize length = env->GetArrayLength(data);
 
     const char *nameChars = env->GetStringUTFChars(fileName, nullptr);
@@ -640,7 +640,9 @@ static std::unique_ptr<Backend> openFromJava(JNIEnv *env, jbyteArray data, jstri
 
         // No backend recognising the bytes is reported as a handle of 0. The caller says so to the
         // user rather than failing silently.
-        backend = openBackend(std::move(bytes), name, error, std::move(companions));
+        protracktor::OpenHints hints;
+        hints.vblank = vblank == JNI_TRUE;
+        backend = openBackend(std::move(bytes), name, error, std::move(companions), hints);
     } catch (const std::exception &e) {
         LOGE("opening %s threw and was contained: %s", name.c_str(), e.what());
         error = std::string("the decoder failed while opening it: ") + e.what();
@@ -665,9 +667,10 @@ Java_com_przunk_protracktor_engine_NativeEngine_nativeOpen(JNIEnv *env, jclass, 
                                                           jstring fileName,
                                                           jobjectArray companionNames,
                                                           jobjectArray companionData,
+                                                          jboolean vblank,
                                                           jobjectArray errorOut) {
     std::unique_ptr<Backend> backend =
-        openFromJava(env, data, fileName, companionNames, companionData, errorOut);
+        openFromJava(env, data, fileName, companionNames, companionData, vblank, errorOut);
     if (!backend) return 0;
     return guarded<jlong>(
         "starting the player", [&] { return reinterpret_cast<jlong>(new Player(std::move(backend))); },
@@ -685,17 +688,18 @@ Java_com_przunk_protracktor_engine_NativeEngine_nativeRenderOpen(JNIEnv *env, jc
                                                                 jstring fileName,
                                                                 jobjectArray companionNames,
                                                                 jobjectArray companionData,
+                                                                jboolean vblank,
                                                                 jobjectArray errorOut) {
     std::unique_ptr<Backend> backend =
-        openFromJava(env, data, fileName, companionNames, companionData, errorOut);
+        openFromJava(env, data, fileName, companionNames, companionData, vblank, errorOut);
     return reinterpret_cast<jlong>(backend.release());
 }
 
 JNIEXPORT jdoubleArray JNICALL
 Java_com_przunk_protracktor_engine_NativeEngine_nativeMeasureLoudness(JNIEnv *env, jclass, jbyteArray data,
-    jstring fileName, jobjectArray companionNames, jobjectArray companionData, jint subsong, jint width) {
+    jstring fileName, jobjectArray companionNames, jobjectArray companionData, jboolean vblank, jint subsong, jint width) {
     return guarded<jdoubleArray>("measureLoudness", [&]() -> jdoubleArray {
-        auto backend=openFromJava(env,data,fileName,companionNames,companionData,nullptr);
+        auto backend=openFromJava(env,data,fileName,companionNames,companionData,vblank,nullptr);
         if (!backend) return nullptr;
         const int selected=subsong<0?backend->currentSubsong():subsong;
         const auto p=protracktor::analyseLoudness(*backend,selected,width);

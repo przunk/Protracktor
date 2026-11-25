@@ -16,7 +16,9 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.withContext
 
 internal data class AlarmMusicInput(val bytes: ByteArray, val companions: List<Pair<String, ByteArray>>, val format: String,
-    val metadata: SongDbMetadata.Entry? = null, val credits: List<SongDbMetadata.Credit> = emptyList())
+    val metadata: SongDbMetadata.Entry? = null, val credits: List<SongDbMetadata.Credit> = emptyList(),
+    /** AMP's VBlank timing for this module (B70), so the alarm plays it as Now Playing does. */
+    val vblank: Boolean = false)
 
 /** Application boundary: ordinary playback never owns the alarm ledger or Android components. */
 internal sealed interface AlarmPlaybackGate {

@@ -109,7 +109,9 @@ than warning. Downloads are cached in `~/.protracktor/downloads`, so a re-fetch 
 unpack. Each is checked both ways: already applied is fine, applies is applied, and one that does
 neither stops the fetch, because the upstream file moved under it. **A checkout fetched before a
 patch was added needs the script run again** — the version is unchanged, so it will not re-download,
-but it will patch. Today there is one, for libopenmpt's text (`docs/STATUS.md` C79).
+but it will patch. Today there are two, both for libopenmpt: its text (`docs/STATUS.md` C79), and
+a load setting that plays a ProTracker module with VBlank timing for the modules AMP marks so
+(`docs/WISHLIST.md` B70) -- `scripts/check-openmpt-vblank.sh` builds it on the host and checks it.
 
 Run it once before the first build. `build-debug.sh` does not run it for you, because a build that
 silently reaches out to the network is a build that behaves differently depending on whether you
