@@ -10,7 +10,7 @@ been overtaken by work already done, it says so.
 
 ---
 
-## B70. AMP's own knowledge: the right replay timing, and the real authors — built on a branch 2026-11-24, raised 2026-11-19
+## B70. AMP's own knowledge: the right replay timing, and the real authors — merged into develop 2026-11-25, raised 2026-11-19
 
 Raised by Ben (AMP) on 2026-11-19, with two problems the daily module map cannot solve:
 
@@ -82,9 +82,18 @@ eight rules broken once to see its test fail. `scripts/check-openmpt-vblank.sh` 
 libopenmpt on the host: a synthetic M.K. module with `F40` lasts 15.00 s with CIA and 81.92 s with the
 setting; with the patch reverted the setting is ignored and the check fails (15.00 s both ways).
 The real map read through the new parser once (a temporary test, not kept): the five VBL modules
-marked, `Powerslave(UK)`/`Powerslave(S)` and the four Marks apart. **Not checked:** the phone -- the
-labels in Browse and Komeplipop's tempo and length; libopenmpt's VBlank inside the app's own build
-is checked only through the host build of the same patched sources.
+marked, `Powerslave(UK)`/`Powerslave(S)` and the four Marks apart. The release APK's engine carries
+the setting for all three ABIs.
+
+**Checked on the phone** (APK 1679, `4b9b1370`, 2026-11-25): AMP's index downloaded again after the
+update rather than reported up to date; AMP → MOD lists "Monty & Superbee" and two Powerslaves; the
+Komeplipop under Superbee lasts about 6 minutes. Merged into `develop` on 2026-11-25. **Not
+checked:** the time the two passes take on the phone; whether tunes added to playlists before the
+update still show the folder as author.
+
+**Open, to ask Ben:** whether the five VBL modules are the complete list or measuring continues;
+whether null timing means CIA; and whether the order of a module's authors means anything (the
+first being the main author), which would replace the alphabetical order.
 
 
 ## B69. Now Playing's actions in one scrolling row — merged into develop 2026-11-15

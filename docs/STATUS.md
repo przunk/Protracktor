@@ -20,7 +20,7 @@ Production-access application submitted again on 2026-11-24, with 1.13.0 in clos
 Production-access reapplication submitted 2026-10-26 at 21:06; reviewed 2026-10-27 at 23:08, as displayed by Play Console. Google requires an additional 14 days of closed testing with real testers before applying again.
 Historical dated checks below describe their own builds; they are not current test counts.
 
-## C146 After a search, a folder says "showing 1 of about 450k matches" — fixed on a branch 2026-11-24
+## C146 After a search, a folder says "showing 1 of about 450k matches" — fixed 2026-11-24, merged into develop 2026-11-25
 
 Found on my phone on 2026-11-23: after a search with a very large number of matches, Browse → AMP →
 FST → Swan(Poland) showed, under its one tune, "showing 1 of about 450k matches" -- the search's
@@ -33,7 +33,9 @@ results, with a test that follows this path.
 **Fixed on `fix/c146-search-caption`, 2026-11-24:** the line is drawn only in Search's results.
 **Checked:** `SearchCaptionUiTest` through the real shell -- an AMP author's folder with one tune
 and 450,000 matches left in the state showed the line before the fix (the test failed) and does not
-after; Search's results still show it. **Not checked:** the phone.
+after; Search's results still show it. **Checked on the phone** (APK 1679, `4b9b1370`, 2026-11-25): after
+searching for "a", an AMP author's folder no longer shows the line. Merged into `develop` on
+2026-11-25.
 
 ## C145 A web page check failed once: an obsolete refusal and a newer Browse visit — open, seen 2026-11-20
 
