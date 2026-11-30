@@ -15,7 +15,7 @@ import org.robolectric.RobolectricTestRunner
 
 /**
  * B70: AMP's composers by AMP's ids, read from the daily map, and the modules it says play with
- * VBlank timing. The shapes are the map's own, as of 2026-11-23.
+ * VBlank timing. The shapes are the map's own, as of 2026-11-22; the people and modules are made up where a case needs it.
  */
 @RunWith(RobolectricTestRunner::class)
 class AmpComposersTest {
@@ -26,7 +26,7 @@ class AmpComposersTest {
             """"file_size":42,"replay_timing":$timing,"path":"$path"}"""
     private fun person(id: Long, name: String) = """{"id":$id,"name":"$name"}"""
     private fun map(vararg modules: String) =
-        """{"generated_at":"2026-11-23T23:59:31Z","modules":[${modules.joinToString(",")}]}""".toByteArray()
+        """{"generated_at":"2026-11-22T23:59:31Z","modules":[${modules.joinToString(",")}]}""".toByteArray()
     private fun authorsOf(vararg modules: String) = Amp.parseIndex(map(*modules)).associate { it.title to it.author }
 
     @Test fun `a composer is AMP's name, wherever the module is filed, and co-authors go together`() {
