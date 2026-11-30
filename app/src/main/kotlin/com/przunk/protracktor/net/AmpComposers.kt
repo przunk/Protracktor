@@ -7,12 +7,12 @@ package com.przunk.protracktor.net
  *
  * AMP's folders are only where its download routine finds a file: a composer's modules can sit in
  * someone else's folder, one composer can have several folders, and co-authors were never shown.
- * Since 2026-11-23 AMP's daily map names every module's composers with AMP's own ids, at our request.
+ * Since 2026-11-22 AMP's daily map names every module's composers with AMP's own ids, at our request.
  *
  * Ids, not names, decide who is who: 1,180 names belong to more than one person in AMP (two
  * Powerslaves, four Marks). Such a composer is labelled with the folder AMP itself files their
  * modules under when it extends the name -- "Powerslave(UK)", "Mark(NL)" -- and, where no folder
- * tells them apart, with AMP's id: "Ale (AMP 149)". A name nobody else has stays as it is.
+ * tells them apart, with AMP's id: "Brainiac (AMP 789)". A name nobody else has stays as it is.
  * A module by several composers goes under all of their labels together, "Monty & Superbee", the way
  * Modland files a coop -- in alphabetical order, because AMP lists a pair in either order from one
  * module to the next, and each order would have been a group of its own.

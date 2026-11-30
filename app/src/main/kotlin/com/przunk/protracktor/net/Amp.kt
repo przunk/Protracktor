@@ -141,7 +141,8 @@ object Amp : Catalogue(
                 "file_name" -> fileName = reader.nextString()
                 "file_size" -> size = reader.nextLong()
                 "authors" -> authorIds = authors(reader).map { it.first }
-                // AMP's measured replay (B70): "CIA", "VBL" or null for not measured, which is CIA.
+                // AMP's replay (B70): "CIA" or "VBL" on MOD, STK and FST, null on other formats.
+                // Only "VBL" asks for anything; the rest is left to the decoder.
                 "replay_timing" ->
                     if (reader.peek() == android.util.JsonToken.STRING) vblank = reader.nextString().equals("VBL", ignoreCase = true)
                     else reader.skipValue()
