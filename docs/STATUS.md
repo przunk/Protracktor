@@ -54,6 +54,16 @@ after; Search's results still show it. **Checked on the phone** (APK 1679, `4b9b
 searching for "a", an AMP author's folder no longer shows the line. Merged into `develop` on
 2026-11-25.
 
+## C149 A shell test can run out of time while the app starts — open, seen 2026-11-30
+
+`BrowseRootNavigationTest`, *Browse opens root after walking out of an online author*, failed once in the full
+gate on `feature/b71-floating-controls` (`c924abc7`): `PlaybackShellTest.startShell` waits up to 10 s for the
+controller to be restored, and it was not, so the test's own steps never ran. The class passed alone three
+times straight after (8 tests each), and the next full gate passed. The app's code differed from the gate
+passed earlier that evening only in how one caption is aligned. **Mechanism not found.** The machine was
+loaded and the Gradle daemon 2.5 hours old; neither is shown to be the cause. The log is kept as
+`dist/evidence/1.14/browse-root-2026-11-30.log`.
+
 ## C145 A web page check failed once: an obsolete refusal and a newer Browse visit — open, seen 2026-11-20
 
 In the full suite run after `clean` on `fix/recent-search-test-signature`, the page check "an obsolete
@@ -204,6 +214,9 @@ colour `-1515784` before, then `-67585` in every frame from the first -- the fad
 settled colour at once. Log: `dist/evidence/logs/queue-presentation-occurrence-2026-11-21.log`.
 Likely the same cause as C139 under load; **not investigated**.
 
+**Seen again 2026-11-30**, in the full gate on `feature/b71-floating-controls` (`c924abc7`): the same test
+and message, its frames holding a transparent one and two other colours. Passed alone three times. Log:
+`dist/evidence/1.14/c139-2026-11-30.log`.
 
 ## C138 Back after "More from this author" from Random lands on the author again — fixed and merged 2026-11-11
 
