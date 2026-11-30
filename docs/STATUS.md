@@ -1,6 +1,6 @@
 # Status
 
-Updated: 2026-11-30 — 1.13.0 (1673, tag `v1.13.0`, commit `aa8fd4fe`) is prepared by the release script (AAB SHA-256 `ebfa4192…9007`, recorded in `store/play-console/releases.md`), uploaded to Google Play closed testing as I reported on 2026-11-24, and in **open testing** since 2026-11-30: Google accepted it, as I reported, and the agent opened the public store page signed out that day (Install shown, 1.13.0's release notes). Production is inactive. The comparison of Play's SHA-256 is not recorded, and `develop` is not pushed. It adds the welcome screen and one-time tips (B50), "on" and "chosen" shown by shape as well as colour (RV-B037), and fixes RV-B022, RV-B010, RV-B012 and RV-B015. On `develop` and not yet released: C146 (a search's caption left in folders) and B70 (AMP's composers and VBL timing). This entry was missing until today: commit `57b656a5` says it records 1.13.0 but holds only paths and a note.
+Updated: 2026-11-30 — 1.13.0 (1673, tag `v1.13.0`, commit `aa8fd4fe`) is prepared by the release script (AAB SHA-256 `ebfa4192…9007`, recorded in `store/play-console/releases.md`), uploaded to Google Play closed testing as I reported on 2026-11-24, and in **open testing** since 2026-11-30: Google accepted it, as I reported, and the agent opened the public store page signed out that day (Install shown, 1.13.0's release notes). Production is inactive. The comparison of Play's SHA-256 is not recorded. `master`, `develop` (`27e306b3`) and `v1.13.0` are pushed: the remote was read on 2026-11-30. It adds the welcome screen and one-time tips (B50), "on" and "chosen" shown by shape as well as colour (RV-B037), and fixes RV-B022, RV-B010, RV-B012 and RV-B015. On `develop` and not yet released: C146 (a search's caption left in folders) and B70 (AMP's composers and VBL timing). This entry was missing until today: commit `57b656a5` says it records 1.13.0 but holds only paths and a note.
 
 Previously: 2026-11-20 — 1.12.0 (1645, tag `v1.12.0`, commit `d84bd216`) is prepared by the release script (AAB SHA-256 `b7cc2999…46f0`, recorded in `store/play-console/releases.md`) and uploaded to Google Play closed testing, as I reported on 2026-11-20. Its publication there, the comparison of Play's SHA-256 and the push of `master`, `develop` and the tag are not recorded. It adds the fixes from the November code review (RV-B001 to RV-B040 as listed in `docs/CODE_REVIEW_2026-11.md` §4: crashes, links that ask before fetching from unknown servers, notices in the app's language, an icon and a name on every action) and C144 (the dock starts collapsed in landscape).
 
@@ -21,6 +21,21 @@ versionCode is the source commit count; later documentation commits do not relab
 Production-access application submitted again on 2026-11-24, with 1.13.0 in closed testing and 26 testers opted in; the Dashboard showed every requirement met. **Google granted production access**; its notice reached me by 2026-11-24 (the time it was sent is not recorded). Nothing has been released to production yet (2026-11-30: the Production track is inactive). The prepared answers are kept in ignored `user/notes/play-console/2026-11-24-production-access-application.md`.
 Production-access reapplication submitted 2026-10-26 at 21:06; reviewed 2026-10-27 at 23:08, as displayed by Play Console. Google requires an additional 14 days of closed testing with real testers before applying again.
 Historical dated checks below describe their own builds; they are not current test counts.
+
+## C147 B70 breaks bookmarks of AMP authors made before it — open, found 2026-11-30, not in any release
+
+Found by reading the code before 1.14.0; no report. A saved place is kept by catalogue, format and
+author, and B70 (AMP's composers and VBL timing, on `develop`) renames AMP's authors from folders to
+composers. A bookmark of a renamed folder then reads "This exact folder has no playable tracks in
+the current index" and opens nothing; refreshing the index, which the message suggests, does not
+help. The bookmark itself is kept.
+
+**Counted** on the map generated 2026-11-22, with a throwaway test through the app's own parser
+(`dist/evidence/b70/old-places.txt`): of 22,122 format-and-folder places, 4,904 no longer exist (32,581
+of 177,847 modules); in 4,541 of them all modules went to one author label. **Not run:** the app itself.
+**Direction:** an AMP place whose group is gone is looked up by its folder in the paths and opens the
+author most of those modules went to -- at opening, so no migration and no bookmark rewritten.
+Not fixed.
 
 ## C146 After a search, a folder says "showing 1 of about 450k matches" — fixed 2026-11-24, merged into develop 2026-11-25
 

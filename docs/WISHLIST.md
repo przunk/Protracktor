@@ -73,7 +73,8 @@ carries both):
   The marked paths are kept in a small file beside AMP's module numbers (`amp-vblank.txt`), written
   with the index -- five lines, so no column on 177,000 rows and no database migration. Every open
   asks it: playing, describing, sharing as audio and the alarm. Not the loudness measurement, which
-  still measures with CIA; the level is the same, only the length differs.
+  still measures with CIA; that this barely changes the level for the five modules is an
+  assumption, not measured.
 - **Read once more after the update.** An unchanged map was not read again (B67), so the new reading
   would have waited for AMP's next map. The stored sum now carries the reading that stored it; one
   from an older build no longer matches, and the map is read once.
@@ -95,7 +96,9 @@ the setting for all three ABIs.
 update rather than reported up to date; AMP → MOD lists "Monty & Superbee" and two Powerslaves; the
 Komeplipop under Superbee lasts about 6 minutes. Merged into `develop` on 2026-11-25. **Not
 checked:** the time the two passes take on the phone; whether tunes added to playlists before the
-update still show the folder as author.
+update still show the folder as author (from the code, "More from this author" reads the current index,
+so it goes to the composer either way). **Found afterwards, 2026-11-30:** bookmarks of renamed AMP
+authors break (`docs/STATUS.md` C147, AMP bookmarks after B70).
 
 **Open, to ask Ben:** whether the five VBL modules are the complete list or measuring continues;
 and whether the order of a module's authors means anything (the first being the main author), which
