@@ -42,7 +42,17 @@ Raised by me on 2026-11-30 for the floating panel (Previous, Play, Next, Keep). 
   theme: `ProtracktorTheme(DARK, dynamicColour = false)` over a fixed translucent `0xDC101820` with
   white text, for legibility over a busy map. The app's own choice (theme, and wallpaper colours on
   Android 12 and later) can be used instead; the background has to stay opaque enough for the same
-  legibility. **Next step:** pictures of today's panel beside variants, light and dark, over a map.
+  legibility. The **next step** was pictures of
+  today's panel beside variants, light and dark, over a map.
+  **Drawn and built on `feature/b71-floating-controls`, 2026-11-30**, as a commit of its own that can be
+  reverted alone. Pictures of the real panel (`FloatingColoursScreensTest`, in `dist/evidence/1.14/b71/`):
+  today; **A** the app's theme and colours; **B** dark with coloured buttons; **C** dark with only the tune
+  coloured, which cannot be read with the light theme. **A is built**, as the one that follows the app;
+  which stays is my choice after the phone. The panel lets 6% through, the buttons nothing, and it follows
+  a change of theme or wallpaper colours while it shows. **Checked:** text at 4.5:1 or more over black and
+  over white in four schemes (`FloatingPanelColoursTest`), the window following the settings, seven rules
+  broken once each. **Not checked:** the phone, real wallpaper colours, the system's own dark mode changing
+  while the panel shows. The × target for dragging the panel away keeps its colours.
 
 ## B70. AMP's own knowledge: the right replay timing, and the real authors — merged into develop 2026-11-25, raised 2026-11-19
 

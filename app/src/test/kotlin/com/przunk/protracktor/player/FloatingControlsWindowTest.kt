@@ -88,6 +88,22 @@ class FloatingControlsWindowTest {
         frame()
     }
 
+    @Test fun `the panel takes the app's look, and follows a change of it while it shows (B71)`() {
+        com.przunk.protracktor.Appearance.selectTheme(context, com.przunk.protracktor.AppTheme.LIGHT)
+        host.show(); frame()
+        assertEquals(com.przunk.protracktor.AppTheme.LIGHT, host.look.first)
+        com.przunk.protracktor.Appearance.selectTheme(context, com.przunk.protracktor.AppTheme.DARK); frame()
+        assertEquals(com.przunk.protracktor.AppTheme.DARK, host.look.first)
+        assertEquals(com.przunk.protracktor.Appearance.dynamicColour(context), host.look.second)
+        com.przunk.protracktor.Appearance.selectDynamicColour(context, false); frame()
+        assertFalse(host.look.second)
+        host.close()
+        com.przunk.protracktor.Appearance.selectTheme(context, com.przunk.protracktor.AppTheme.SYSTEM); frame()
+        host.show(); frame() // changed while hidden
+        assertEquals(com.przunk.protracktor.AppTheme.SYSTEM, host.look.first)
+        com.przunk.protracktor.Appearance.selectDynamicColour(context, true)
+    }
+
     @Test fun `a panel at the bottom stays on screen when it grows, as the tune's line makes it (B71)`() {
         context.getSharedPreferences("protracktor_floating_controls", Context.MODE_PRIVATE)
             .edit().putFloat("x", 1f).putFloat("y", 1f).commit()

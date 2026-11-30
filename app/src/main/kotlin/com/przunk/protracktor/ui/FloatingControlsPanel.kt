@@ -15,7 +15,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.LocalContentColor
+import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -61,6 +61,7 @@ internal fun FloatingControlsPanel(
     onNextFile: () -> Unit,
     modifier: Modifier = Modifier,
     keep: KeepArm = remember { KeepArm() },
+    colours: FloatingPanelColours = FloatingPanelColours.of(MaterialTheme.colorScheme),
     clock: () -> Long = SystemClock::elapsedRealtime,
 ) {
     val context = LocalContext.current
@@ -119,15 +120,14 @@ internal fun FloatingControlsPanel(
     )
     val hideLabel = stringResource(R.string.floating_hide)
     val dragHint = stringResource(R.string.floating_drag_hint)
-    // Only the background is translucent; labels stay legible over a busy map.
     MaterialTheme(colorScheme = MaterialTheme.colorScheme.copy(
-        secondaryContainer = Color.White.copy(alpha = .08f),
-        onSecondaryContainer = Color.White,
+        secondaryContainer = colours.button,
+        onSecondaryContainer = colours.onButton,
     )) {
         Surface(
             shape = RoundedCornerShape(20.dp),
-            color = Color(0xDC101820),
-            contentColor = Color.White,
+            color = colours.panel,
+            contentColor = colours.onPanel,
             shadowElevation = 4.dp,
             modifier = modifier.testTag("floating-panel").semantics {
                 contentDescription = dragHint
@@ -141,7 +141,7 @@ internal fun FloatingControlsPanel(
                 if (state.tune.isNotBlank()) Text(
                     state.tune,
                     style = MaterialTheme.typography.labelSmall,
-                    color = LocalContentColor.current.copy(alpha = TUNE_ALPHA),
+                    color = colours.tune,
                     textAlign = TextAlign.Start,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
@@ -163,8 +163,28 @@ internal fun FloatingControlsPanel(
     }
 }
 
-/** Quieter than the captions below it. */
-private const val TUNE_ALPHA = .8f
+/**
+ * The panel's colours: the app's own (B71), as chosen in its settings. Only the panel behind the
+ * buttons lets anything through, and little: what it covers may be black or white, and the tune's
+ * line has to read over both (`FloatingPanelColoursTest` measures it).
+ */
+internal data class FloatingPanelColours(
+    val panel: Color,
+    val onPanel: Color,
+    val tune: Color,
+    val button: Color,
+    val onButton: Color,
+) {
+    companion object {
+        fun of(scheme: ColorScheme) = FloatingPanelColours(
+            panel = scheme.surfaceContainerHigh.copy(alpha = .94f),
+            onPanel = scheme.onSurface,
+            tune = scheme.onSurfaceVariant,
+            button = scheme.secondaryContainer,
+            onButton = scheme.onSecondaryContainer,
+        )
+    }
+}
 
 private data class FloatingAction(
     val icon: ImageVector,

@@ -41,7 +41,7 @@ import androidx.savedstate.SavedStateRegistryController
 import androidx.savedstate.SavedStateRegistryOwner
 import androidx.savedstate.setViewTreeSavedStateRegistryOwner
 import com.przunk.protracktor.AppLocale
-import com.przunk.protracktor.AppTheme
+import com.przunk.protracktor.Appearance
 import com.przunk.protracktor.R
 import com.przunk.protracktor.ui.FloatingControlsPanel
 import com.przunk.protracktor.ui.FloatingDismissTarget
@@ -64,6 +64,8 @@ internal class FloatingControlsWindow(
     private var model by mutableStateOf(FloatingControlsState(false, false, false, false, false, null, false, false))
     /** Off at once on a drag, a hide and the screen going off (B71). */
     private val keep = KeepArm()
+    /** The app's theme and whether it takes the wallpaper's colours (B71). */
+    internal var look by mutableStateOf(storedLook())
     private var local by mutableStateOf(AppLocale.wrap(context))
     private var view: FloatingDragContainer? = null
     private var composition: ComposeView? = null
@@ -81,6 +83,7 @@ internal class FloatingControlsWindow(
     private var registered = false
     private val localeListener = SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
         if (key == "app_language") refreshConfiguration()
+        else if (Appearance.decidesLook(key)) look = storedLook()
     }
     private val screen = object : BroadcastReceiver() {
         override fun onReceive(context: Context, intent: Intent) {
@@ -109,6 +112,7 @@ internal class FloatingControlsWindow(
     fun show() {
         if (view != null) return
         position = storedPosition()
+        look = storedLook()
         if (!com.przunk.protracktor.permissions.SystemAccess.allowed(context, com.przunk.protracktor.permissions.AppAccess.OVERLAY) || (!model.hasTrack && !model.loading)) {
             FloatingControls.unavailable(context)
             return
@@ -135,7 +139,7 @@ internal class FloatingControlsWindow(
                 setContent {
                     CompositionLocalProvider(LocalContext provides local,
                         LocalConfiguration provides Configuration(local.resources.configuration)) {
-                        ProtracktorTheme(theme = AppTheme.DARK, dynamicColour = false) {
+                        ProtracktorTheme(theme = look.first, dynamicColour = look.second) {
                             FloatingControlsPanel(model, previous, playPause, next, heart, ::close,
                                 ::moveAccessible, ::snapToEdge, previousFile, nextFile, keep = keep)
                         }
@@ -332,6 +336,8 @@ internal class FloatingControlsWindow(
     private fun rememberPosition() {
         preferences.edit().putFloat("x", position.x).putFloat("y", position.y).apply()
     }
+
+    private fun storedLook() = Appearance.theme(context) to Appearance.dynamicColour(context)
 
     private fun storedPosition() = FloatingPanelPosition(
         preferences.getFloat("x", 1f), preferences.getFloat("y", .55f)).snapped()
