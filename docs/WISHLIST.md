@@ -124,6 +124,15 @@ authors break (`docs/STATUS.md` C147, AMP bookmarks after B70).
 and whether the order of a module's authors means anything (the first being the main author), which
 would replace the alphabetical order: 176 of 2,452 sets of co-authors appear in more than one order.
 
+**Ben's answer, received 2026-11-30.** (1) The five VBL modules are ones he made and knew needed it; AMP has
+an analysis of every module whose length differs much between the two replays, and will listen to each and
+mark it, which will take time. The app reads whatever the map marks at each index refresh, so nothing
+changes here. (2) The order of a module's authors says nothing: it is who was registered first, not who
+started it or did most. He adds that Modland's "x" with "y" makes no sense to AMP. So the alphabetical order
+stays. **Open:** whether that remark is about the order only, or whether a co-authored module should be
+listed under each of its authors instead of under a joint label. He plans a short AMP news item about
+Protracktor in the days after.
+
 
 ## B69. Now Playing's actions in one scrolling row — merged into develop 2026-11-15
 
