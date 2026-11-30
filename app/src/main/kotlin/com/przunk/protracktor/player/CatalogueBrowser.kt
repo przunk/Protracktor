@@ -36,6 +36,7 @@ internal class CatalogueBrowser(
         suspend fun authors(catalogueId: String, format: String): List<CatalogueGroup>
         suspend fun tracks(catalogueId: String, format: String, author: String): List<CatalogueTrack>
         suspend fun hasGroup(catalogueId: String, format: String, author: String): Boolean
+        suspend fun authorsOfAmpFolders(format: String, folders: Set<String>): Map<String, String>
     }
 
     interface Files {
@@ -174,22 +175,42 @@ internal class CatalogueBrowser(
 
     suspend fun savedPlaceRows(places: List<SavedPlace>): List<SavedPlaceRow> {
         val summaries = indexes.summaries().associateBy { it.id }
+        val unavailable = places.associate { it.key to unavailableSource(summaries[it.key.catalogueId]) }
+        val groups = groupsToday(places.map { it.key }.filter { unavailable.getValue(it) == null })
         return places.map { place ->
-            val summary = summaries[place.key.catalogueId]
-            val unavailable = unavailableSource(summary)
-            val status = unavailable ?: if (indexes.hasGroup(place.key.catalogueId, place.key.format, place.key.author)) {
-                SavedPlaceAvailability.AVAILABLE
-            } else SavedPlaceAvailability.GROUP_MISSING
-            SavedPlaceRow(place, status)
+            val group = groups[place.key]
+            val status = unavailable.getValue(place.key)
+                ?: if (group != null) SavedPlaceAvailability.AVAILABLE else SavedPlaceAvailability.GROUP_MISSING
+            SavedPlaceRow(place, status, group ?: place.key)
         }
+    }
+
+    /**
+     * **The group each saved place opens today**; absent when there is none. Its own group while that
+     * exists. An AMP place whose group is gone was saved when AMP's folders were the authors (C147):
+     * it opens the author most of that folder's modules go under. The one rule for the list's state
+     * and for opening, so a row cannot promise what opening then refuses.
+     */
+    private suspend fun groupsToday(keys: List<SavedPlaceKey>): Map<SavedPlaceKey, SavedPlaceKey> {
+        val today = HashMap<SavedPlaceKey, SavedPlaceKey>()
+        val gone = keys.filterNot { key ->
+            indexes.hasGroup(key.catalogueId, key.format, key.author).also { if (it) today[key] = key }
+        }
+        gone.filter { it.catalogueId == Amp.id }.groupBy { it.format }.forEach { (format, inFormat) ->
+            val authors = indexes.authorsOfAmpFolders(format, inFormat.mapTo(HashSet()) { it.author })
+            inFormat.forEach { key -> authors[key.author]?.let { today[key] = key.copy(author = it) } }
+        }
+        return today
     }
 
     suspend fun resolveSavedPlace(key: SavedPlaceKey): SavedPlaceDestination {
         val summary = indexes.summaries().firstOrNull { it.id == key.catalogueId }
         unavailableSource(summary)?.let { return SavedPlaceDestination.Unavailable(it) }
-        val tracks = indexes.tracks(key.catalogueId, key.format, key.author).map(CatalogueTracks::referenceOf)
+        val group = groupsToday(listOf(key))[key]
+            ?: return SavedPlaceDestination.Unavailable(SavedPlaceAvailability.GROUP_MISSING)
+        val tracks = indexes.tracks(group.catalogueId, group.format, group.author).map(CatalogueTracks::referenceOf)
         return if (tracks.isEmpty()) SavedPlaceDestination.Unavailable(SavedPlaceAvailability.GROUP_MISSING)
-        else SavedPlaceDestination.Found(requireNotNull(summary), tracks)
+        else SavedPlaceDestination.Found(requireNotNull(summary), tracks, group)
     }
 
     fun showSavedPlace(key: SavedPlaceKey, destination: SavedPlaceDestination.Found) =

@@ -17,7 +17,7 @@ import org.junit.Test
 class SavedPlacesTest {
     private val key = SavedPlaceKey("modland", "Protracker", "Artist")
     private val place = SavedPlace(key, "Modland", 1)
-    private val destination = SavedPlaceDestination.Found(CatalogueSummary("modland", "Modland", 1, 1), listOf(TrackRef("a", "A")))
+    private val destination = SavedPlaceDestination.Found(CatalogueSummary("modland", "Modland", 1, 1), listOf(TrackRef("a", "A")), key)
 
     private class Store : SavedPlaces.Store {
         val rows = linkedMapOf<SavedPlaceKey, SavedPlace>()
@@ -66,6 +66,39 @@ class SavedPlacesTest {
         gate.complete(Unit); runCurrent()
         assertTrue(opened.isEmpty())
         assertNull(saved.state.value.opening)
+    }
+
+    private fun aliased(store: Store, inList: () -> Boolean, scope: kotlinx.coroutines.CoroutineScope,
+        show: (SavedPlaceKey, SavedPlaceDestination.Found) -> Unit = { _, _ -> error("No navigation") }): SavedPlaces {
+        val today = key.copy(author = "Today")
+        return SavedPlaces(scope, store,
+            { it.map { p -> SavedPlaceRow(p, SavedPlaceAvailability.AVAILABLE, if (p.key == key) today else p.key) } },
+            { destination.copy(opensAs = today) }, show, inList, {})
+    }
+
+    @Test fun `an old bookmark opens today's group, whose page reads as bookmarked (C147)`() = runTest {
+        val opened = mutableListOf<SavedPlaceKey>()
+        val saved = aliased(Store().apply { rows[key] = place }, { true }, backgroundScope) { k, _ -> opened += k }
+        saved.refresh(); runCurrent()
+        saved.open(key); runCurrent()
+        assertEquals(listOf(key.copy(author = "Today")), opened)
+        assertTrue(saved.state.value.contains(key.copy(author = "Today")))
+        assertFalse(saved.state.value.contains(key.copy(author = "Another")))
+    }
+
+    @Test fun `removing from the author's page removes the old bookmark it wears, from the list only the row (C147)`() = runTest {
+        val today = place.copy(key = key.copy(author = "Today"), savedAt = 2)
+        val other = place.copy(key = key.copy(author = "Another"), savedAt = 3)
+        val store = Store().apply { listOf(place, today, other).forEach { rows[it.key] = it } }
+        var inList = true
+        val saved = aliased(store, { inList }, backgroundScope)
+        saved.refresh(); runCurrent()
+        saved.remove(today.key); runCurrent()
+        assertEquals(setOf(place, other), store.rows.values.toSet())
+        inList = false
+        saved.remove(today.key); runCurrent()
+        assertEquals(setOf(other), store.rows.values.toSet())
+        assertFalse(saved.state.value.contains(today.key))
     }
 
     @Test fun `list removal offers a one-shot undo restoring the exact original bookmark after navigation`() = runTest {

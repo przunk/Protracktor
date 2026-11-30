@@ -59,9 +59,14 @@ class SavedPlaces(
 
     fun remove(key: SavedPlaceKey) {
         val offerUndo = isShowingList()
+        // From the list, that row. From an author's page, every bookmark that page wears -- an old one
+        // under AMP's folder name too (C147), or the page would still read as bookmarked.
+        val alsoMarking = if (offerUndo) emptyList()
+        else mutable.value.rows.filter { it.marks(key) && it.place.key != key }.map { it.place.key }
         write {
             val previous = store.list().firstOrNull { it.key == key }
             store.remove(key)
+            alsoMarking.forEach { store.remove(it) }
             var used = false
             val undo: (() -> Unit)? = if (offerUndo && previous != null) {
                 {
@@ -108,7 +113,7 @@ class SavedPlaces(
                 ensureActive()
                 if (!isShowingList()) return@launch
                 when (destination) {
-                    is SavedPlaceDestination.Found -> show(key, destination)
+                    is SavedPlaceDestination.Found -> show(destination.opensAs, destination)
                     is SavedPlaceDestination.Unavailable -> {
                         mutable.update { state -> state.copy(rows = state.rows.map {
                             if (it.place.key == key) it.copy(availability = destination.reason) else it

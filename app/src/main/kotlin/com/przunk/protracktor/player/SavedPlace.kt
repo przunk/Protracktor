@@ -13,7 +13,18 @@ data class SavedPlace(val key: SavedPlaceKey, val catalogueName: String, val sav
 
 enum class SavedPlaceAvailability { AVAILABLE, INDEX_MISSING, GROUP_MISSING, CATALOGUE_UNAVAILABLE }
 
-data class SavedPlaceRow(val place: SavedPlace, val availability: SavedPlaceAvailability)
+/**
+ * @param opensAs the group the place opens today. The place's own, except an AMP author's saved under
+ *   the folder name that B70 replaced with composers (C147); the saved row keeps its own key.
+ */
+data class SavedPlaceRow(
+    val place: SavedPlace,
+    val availability: SavedPlaceAvailability,
+    val opensAs: SavedPlaceKey = place.key,
+) {
+    /** Whether this bookmark is the one shown on the page of [key]. */
+    fun marks(key: SavedPlaceKey) = place.key == key || opensAs == key
+}
 
 data class SavedPlacesState(
     val rows: List<SavedPlaceRow> = emptyList(),
@@ -22,11 +33,16 @@ data class SavedPlacesState(
     val writing: Boolean = false,
     val opening: SavedPlaceKey? = null,
 ) {
-    fun contains(key: SavedPlaceKey) = rows.any { it.place.key == key }
+    fun contains(key: SavedPlaceKey) = rows.any { it.marks(key) }
 }
 
 sealed interface SavedPlaceDestination {
-    data class Found(val summary: CatalogueSummary, val tracks: List<TrackRef>) : SavedPlaceDestination
+    data class Found(
+        val summary: CatalogueSummary,
+        val tracks: List<TrackRef>,
+        /** The group these tunes are in, which Browse opens: see [SavedPlaceRow.opensAs]. */
+        val opensAs: SavedPlaceKey,
+    ) : SavedPlaceDestination
     data class Unavailable(val reason: SavedPlaceAvailability) : SavedPlaceDestination
 }
 

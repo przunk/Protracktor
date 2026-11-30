@@ -442,6 +442,8 @@ class PlaybackController private constructor(private val context: Context) {
                 catalogues.tracks(catalogueId, format, author)
             override suspend fun hasGroup(catalogueId: String, format: String, author: String) =
                 catalogues.hasGroup(catalogueId, format, author)
+            override suspend fun authorsOfAmpFolders(format: String, folders: Set<String>) =
+                catalogues.authorsOfAmpFolders(format, folders)
         },
         files = AndroidCatalogueStorage(context, remoteFiles),
         state = CatalogueBrowseState(_browse),
