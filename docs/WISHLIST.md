@@ -10,7 +10,7 @@ been overtaken by work already done, it says so.
 
 ---
 
-## B71. Floating controls: Keep asks twice, a line with the tune, the app's colours — idea, raised 2026-11-30
+## B71. Floating controls: Keep asks twice, a line with the tune, the app's colours — built on a branch, raised 2026-11-30
 
 Raised by me on 2026-11-30 for the floating panel (Previous, Play, Next, Keep). Nothing built.
 
@@ -20,6 +20,15 @@ Raised by me on 2026-11-30 for the floating panel (Previous, Play, Next, Keep). 
   nothing, so the agent proposes two steps instead: the first tap turns the button into "Tap again"
   for about three seconds, the second saves; a change of tune cancels it. **Decided 2026-11-30:** two steps,
   the first tap arms, the second confirms.
+  **Built on `feature/b71-floating-controls`, 2026-11-30:** the armed button shows a tick, an outline and
+  "Keep?" / "Zapis?"; it lapses after 3 s (10 s with touch exploration, or longer by the phone's own
+  setting) and is taken back by another tune, playlist or membership, another button, a drag, the screen
+  going off and closing. A tune already on the playlist asks too. The notification's heart is unchanged.
+  **Taken in my absence:** "Tap again" / "Jeszcze raz" need 52 and 64 dp where a button has 51, so the
+  captions are the short questions; the whole sentence is said to TalkBack. **Checked:** `KeepConfirmTest`,
+  `FloatingControlsPanelTest`, and the real overlay window in `FloatingControlsWindowTest`, 14 rules broken
+  once each, the caption on Android 10, 13 and 15 at text sizes to 200%. The first version disarmed only
+  once the panel was drawn again; the armed state now lives outside the drawing. **Not checked:** the phone, TalkBack.
 - **One subtle line above the controls with the tune playing**, as low as possible. Feasible from the
   code: the panel is the app's own overlay window drawn in Compose, sized to its content, 288 dp wide;
   its state (`FloatingControlsState`) carries no title yet. One `labelSmall` line, title and author,

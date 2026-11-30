@@ -62,6 +62,8 @@ internal class FloatingControlsWindow(
     private val nextFile: () -> Unit,
 ) {
     private var model by mutableStateOf(FloatingControlsState(false, false, false, false, false, null, false, false))
+    /** Off at once on a drag, a hide and the screen going off (B71). */
+    private val keep = KeepArm()
     private var local by mutableStateOf(AppLocale.wrap(context))
     private var view: FloatingDragContainer? = null
     private var composition: ComposeView? = null
@@ -86,6 +88,7 @@ internal class FloatingControlsWindow(
             else {
                 val hidden = intent.action == Intent.ACTION_SCREEN_OFF || locked()
                 if (hidden) {
+                    keep.disarm()
                     view?.cancelGesture()
                     cancelSnap()
                     hideDismissTarget()
@@ -134,7 +137,7 @@ internal class FloatingControlsWindow(
                         LocalConfiguration provides Configuration(local.resources.configuration)) {
                         ProtracktorTheme(theme = AppTheme.DARK, dynamicColour = false) {
                             FloatingControlsPanel(model, previous, playPause, next, heart, ::close,
-                                ::moveAccessible, ::snapToEdge, previousFile, nextFile)
+                                ::moveAccessible, ::snapToEdge, previousFile, nextFile, keep = keep)
                         }
                     }
                 }
@@ -250,6 +253,7 @@ internal class FloatingControlsWindow(
     }
 
     private fun showDismissTarget() {
+        keep.disarm()
         if (view == null || dismissTarget != null) return
         val wm = manager ?: return
         try {
@@ -333,6 +337,7 @@ internal class FloatingControlsWindow(
         preferences.getFloat("x", 1f), preferences.getFloat("y", .55f)).snapped()
 
     fun close() {
+        keep.disarm()
         cancelSnap()
         hideDismissTarget()
         val root = view

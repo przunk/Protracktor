@@ -337,6 +337,9 @@
     <string name="floating_next">Next</string>
     <string name="floating_stop">Stop</string>
     <string name="floating_keep">Keep</string>
+    <string name="floating_keep_again">Keep?</string>
+    <string name="floating_keep_confirm_add">Tap again to add this tune to %1$s and save it</string>
+    <string name="floating_keep_confirm_member">Tap again to save %1$s</string>
     <string name="floating_saving">Saving…</string>
     <string name="floating_loading">Loading…</string>
     <string name="floating_no_playlist">No playlist</string>
