@@ -1,6 +1,6 @@
 # Status
 
-Updated: 2026-11-30 — 1.13.0 (1673, tag `v1.13.0`, commit `aa8fd4fe`) is prepared by the release script (AAB SHA-256 `ebfa4192…9007`, recorded in `store/play-console/releases.md`), uploaded to Google Play closed testing as I reported on 2026-11-24, and in **open testing** since 2026-11-30: Google accepted it, as I reported, and the agent opened the public store page signed out that day (Install shown, 1.13.0's release notes). Production is inactive. The comparison of Play's SHA-256 is not recorded. `master`, `develop` (`27e306b3`) and `v1.13.0` are pushed: the remote was read on 2026-11-30. It adds the welcome screen and one-time tips (B50), "on" and "chosen" shown by shape as well as colour (RV-B037), and fixes RV-B022, RV-B010, RV-B012 and RV-B015. On `develop` and not yet released: C146 (a search's caption left in folders) and B70 (AMP's composers and VBL timing). This entry was missing until today: commit `57b656a5` says it records 1.13.0 but holds only paths and a note.
+Updated: 2026-11-30 — 1.13.0 (1673, tag `v1.13.0`, commit `aa8fd4fe`) is prepared by the release script (AAB SHA-256 `ebfa4192…9007`, recorded in `store/play-console/releases.md`), uploaded to Google Play closed testing as I reported on 2026-11-24, and in **open testing** since 2026-11-30: Google accepted it, as I reported, and the agent opened the public store page signed out that day (Install shown, 1.13.0's release notes). Production is inactive. The comparison of Play's SHA-256 is not recorded. `master`, `develop` (`27e306b3`) and `v1.13.0` are pushed: the remote was read on 2026-11-30. It adds the welcome screen and one-time tips (B50), "on" and "chosen" shown by shape as well as colour (RV-B037), and fixes RV-B022, RV-B010, RV-B012 and RV-B015. On `develop` and not yet released: C146 (a search's caption left in folders) and B70 (AMP's composers and VBL timing), C147 (AMP bookmarks), RV-B018 (the alarm's letters), RV-B024 (titles read in the background) and B71 (floating controls), the last four merged on 2026-12-01 at my word. On the phone (APK 1697): Keep in two steps, the line, the colours and the alarm. Not yet: the line at the left, AMP's labels, the bookmarks and the background titles (APK 1698, `c924abc7`, whose code is develop's). This entry was missing until today: commit `57b656a5` says it records 1.13.0 but holds only paths and a note.
 
 Previously: 2026-11-20 — 1.12.0 (1645, tag `v1.12.0`, commit `d84bd216`) is prepared by the release script (AAB SHA-256 `b7cc2999…46f0`, recorded in `store/play-console/releases.md`) and uploaded to Google Play closed testing, as I reported on 2026-11-20. Its publication there, the comparison of Play's SHA-256 and the push of `master`, `develop` and the tag are not recorded. It adds the fixes from the November code review (RV-B001 to RV-B040 as listed in `docs/CODE_REVIEW_2026-11.md` §4: crashes, links that ask before fetching from unknown servers, notices in the app's language, an icon and a name on every action) and C144 (the dock starts collapsed in landscape).
 
@@ -33,7 +33,7 @@ libopenmpt plays XM, IT, S3M and MTM, so most of them should play; **not tried**
 whether AMP was meant to be Amiga only. Nothing changed. Adding prefixes changes every index's
 fingerprint and what a local scan claims, so it is its own task.
 
-## C147 B70 breaks bookmarks of AMP authors made before it — fixed on a branch 2026-11-30, not in any release
+## C147 B70 breaks bookmarks of AMP authors made before it — fixed 2026-11-30, merged into develop 2026-12-01, not in any release
 
 Found by reading the code before 1.14.0; no report. A saved place is kept by catalogue, format and
 author, and B70 (AMP's composers and VBL timing, on `develop`) renames AMP's authors from folders to
@@ -47,7 +47,7 @@ of 177,847 modules); in 4,541 of them all modules went to one author label. Thes
 does not offer too (C148, AMP's PC modules); of the 12,088 places it offers, 2,743 no longer exist with the
 labels of 2026-11-30, and 2,552 of those went to one author.
 
-**Fixed on `fix/1.14-amp-and-review`, 2026-11-30.** An AMP place whose group is gone is looked up by its
+**Fixed on `fix/1.14-amp-and-review`, 2026-11-30; merged 2026-12-01 (`71478b08`) before the phone saw it.** An AMP place whose group is gone is looked up by its
 folder in the paths and opens the author most of those modules go under (the alphabetically first of
 equals). One rule (`CatalogueBrowser.groupsToday`) decides the list's state and the opening. No
 migration and no bookmark rewritten. **Taken in my absence:** the list keeps showing the old folder name;

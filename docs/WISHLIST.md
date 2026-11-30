@@ -10,7 +10,7 @@ been overtaken by work already done, it says so.
 
 ---
 
-## B71. Floating controls: Keep asks twice, a line with the tune, the app's colours — built on a branch, raised 2026-11-30
+## B71. Floating controls: Keep asks twice, a line with the tune, the app's colours — merged into develop 2026-12-01, raised 2026-11-30
 
 Raised by me on 2026-11-30 for the floating panel (Previous, Play, Next, Keep). Nothing built.
 
@@ -56,7 +56,8 @@ Raised by me on 2026-11-30 for the floating panel (Previous, Play, Next, Keep). 
 
 **On the phone, 2026-11-30** (APK 1697, `02689aa3`): I reported Keep in two steps working, and the line and
 the colours fine, with the line to start at the left instead of the centre. That is done since and not yet
-seen. Not reported apart: TalkBack, a theme change while the panel shows.
+seen. Not reported apart: TalkBack, a theme change while the panel shows. Merged into `develop` on 2026-12-01
+(`c31520e4`) at my word.
 
 ## B70. AMP's own knowledge: the right replay timing, and the real authors — merged into develop 2026-11-25, raised 2026-11-19
 
@@ -148,7 +149,7 @@ update still show the folder as author (from the code, "More from this author" r
 so it goes to the composer either way). **Found afterwards, 2026-11-30:** bookmarks of renamed AMP
 authors break (`docs/STATUS.md` C147, AMP bookmarks after B70).
 
-**Labels, 2026-11-30, on `fix/1.14-amp-and-review`.** Of namesakes no folder tells apart, the one with
+**Labels, 2026-11-30, merged into `develop` 2026-12-01 before I tried them on the phone.** Of namesakes no folder tells apart, the one with
 more than three times the modules of the next keeps the bare name ("Brainiac" with 177, and
 "Brainiac (AMP 790)" with 4); with nobody so far ahead all keep the id. Co-authored modules count for
 each author. On the map generated 2026-11-22: labels with an id 461 before, 313 after (908 modules).
@@ -166,7 +167,7 @@ changes here. (2) The order of a module's authors says nothing: it is who was re
 started it or did most. He adds that Modland's "x" with "y" makes no sense to AMP. So the alphabetical order
 stays. **Open:** whether that remark is about the order only, or whether a co-authored module should be
 listed under each of its authors instead of under a joint label. He plans a short AMP news item about
-Protracktor in the days after.
+Protracktor in the days after. I answered by mail, as I reported on 2026-12-01; the text as sent is not recorded.
 
 
 ## B69. Now Playing's actions in one scrolling row — merged into develop 2026-11-15
