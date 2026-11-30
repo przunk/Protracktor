@@ -47,6 +47,29 @@ class AmpCatalogueStoreTest {
         assertEquals(entry.path, store.tracks(Amp.id, "MOD", "Artist").single().path)
     }
 
+    @Test fun `an old folder name finds the author most of its modules go under (C147)`() = runBlocking {
+        assumeTrue("an AMP-enabled build; listed in app/src/test/amp-enabled-only.txt", Amp.ENABLED)
+        val store = CatalogueStore(context)
+        var n = 0
+        fun at(folder: String, author: String, format: String = "MOD") =
+            CatalogueEntry("X/$folder/$format.tune${++n}.gz", format, author, "$format.tune$n", 1)
+        val odd = listOf("100%", "a_b", "It's \"me\"", "Zażółć(PL)", "0-9")
+        store.replaceIndex(Amp, listOf(
+            at("Assasin", "The Assassin"), at("Assasin", "The Assassin"), at("Assasin", "Deltex & The Assassin"),
+            at("Tied", "B"), at("Tied", "A"),
+            at("Assasin2", "Wrong"), at("assasin", "Wrong"), at("Assasin", "MED author", "MED"),
+            at("axb", "Wrong"), at("100x", "Wrong"),
+        ) + odd.map { at(it, "author of $it") }, "test")
+        assertEquals(mapOf("Assasin" to "The Assassin", "Tied" to "A"),
+            store.authorsOfAmpFolders("MOD", setOf("Assasin", "Tied", "Gone", "", "X/Assasin")))
+        assertEquals(mapOf("Assasin" to "MED author"), store.authorsOfAmpFolders("MED", setOf("Assasin")))
+        assertEquals(odd.associateWith { "author of $it" }, store.authorsOfAmpFolders("MOD", odd.toSet()))
+        // More names than one statement takes.
+        assertEquals(setOf("Tied"), store.authorsOfAmpFolders("MOD", (1..250).map { "no$it" }.toSet() + "Tied").keys)
+        Amp.access.setEnabled(false)
+        assertTrue(store.authorsOfAmpFolders("MOD", setOf("Tied")).isEmpty())
+    }
+
     @Test fun `turning off and pruning preserves playlists History and bookmarks`() = runBlocking {
         assumeTrue("an AMP-enabled build; listed in app/src/test/amp-enabled-only.txt", Amp.ENABLED)
         val catalogues = CatalogueStore(context)

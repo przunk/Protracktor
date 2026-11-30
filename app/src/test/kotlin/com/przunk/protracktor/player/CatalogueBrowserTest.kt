@@ -111,6 +111,10 @@ class CatalogueBrowserTest {
         }
         override suspend fun hasGroup(catalogueId: String, format: String, author: String): Boolean =
             rows.any { it.catalogueId == catalogueId && it.format == format && it.author == author }
+        var ampFolders: Map<String, String> = emptyMap()
+        override suspend fun authorsOfAmpFolders(format: String, folders: Set<String>): Map<String, String> {
+            read("folders:$format:${folders.sorted()}"); return ampFolders.filterKeys { it in folders }
+        }
         override fun replayCount(): Int { note("replay-count"); return 3 }
         override fun replayBytes(): Long { note("replay-bytes"); return 29 }
         override fun playersPresent(): Boolean { note("players-present"); return true }
@@ -162,6 +166,54 @@ class CatalogueBrowserTest {
         f.summaries = emptyList()
         assertEquals(SavedPlaceDestination.Unavailable(SavedPlaceAvailability.CATALOGUE_UNAVAILABLE), f.browser.resolveSavedPlace(key))
         assertEquals(SavedPlaceAvailability.CATALOGUE_UNAVAILABLE, f.browser.savedPlaceRows(listOf(place)).single().availability)
+    }
+
+    private fun Fixture.withAmp() {
+        summaries = summaries + CatalogueSummary("amp", "AMP", 7, 1L)
+        rows = listOf(CatalogueTrack("amp", "D/DeeJay Jones/MOD.one.gz", "MOD", "Deejay Jones", "MOD.one", 1))
+        ampFolders = mapOf("DeeJay Jones" to "Deejay Jones")
+    }
+
+    @Test fun `an AMP bookmark under an old folder name opens the author its modules went to (C147)`() = runBlocking {
+        val f = Fixture(this); f.withAmp()
+        val old = SavedPlaceKey("amp", "MOD", "DeeJay Jones")
+        val today = old.copy(author = "Deejay Jones")
+        val row = f.browser.savedPlaceRows(listOf(SavedPlace(old, "AMP", 1))).single()
+        assertEquals(SavedPlaceAvailability.AVAILABLE, row.availability)
+        assertEquals(old, row.place.key) // the saved row keeps its own key
+        assertEquals(today, row.opensAs)
+        val found = f.browser.resolveSavedPlace(old) as SavedPlaceDestination.Found
+        assertEquals(today, found.opensAs)
+        assertTrue(f.events.contains("tracks:amp:MOD:Deejay Jones"))
+        f.browser.showSavedPlace(found.opensAs, found)
+        assertEquals(today, f.browse.value.saveablePlace())
+    }
+
+    @Test fun `an AMP group that still exists, and a folder with nothing, are not looked up elsewhere`() = runBlocking {
+        val f = Fixture(this); f.withAmp()
+        f.ampFolders = mapOf("Deejay Jones" to "Someone else")
+        val present = SavedPlaceKey("amp", "MOD", "Deejay Jones")
+        assertEquals(present, f.browser.savedPlaceRows(listOf(SavedPlace(present, "AMP", 1))).single().opensAs)
+        assertFalse(f.events.any { it.startsWith("folders:") })
+        val gone = present.copy(author = "Nobody")
+        assertEquals(SavedPlaceAvailability.GROUP_MISSING,
+            f.browser.savedPlaceRows(listOf(SavedPlace(gone, "AMP", 1))).single().availability)
+        assertEquals(SavedPlaceDestination.Unavailable(SavedPlaceAvailability.GROUP_MISSING), f.browser.resolveSavedPlace(gone))
+    }
+
+    @Test fun `another catalogue's missing group is never looked up by folder`() = runBlocking {
+        val f = Fixture(this); f.withAmp()
+        val key = SavedPlaceKey("modland", "MOD", "DeeJay Jones")
+        assertEquals(SavedPlaceAvailability.GROUP_MISSING,
+            f.browser.savedPlaceRows(listOf(SavedPlace(key, "Modland", 1))).single().availability)
+        assertFalse(f.events.any { it.startsWith("folders:") })
+    }
+
+    @Test fun `missing AMP places are asked for once a format`() = runBlocking {
+        val f = Fixture(this); f.withAmp()
+        f.browser.savedPlaceRows(listOf("MOD" to "A", "MOD" to "B", "XM" to "A").map { (format, author) ->
+            SavedPlace(SavedPlaceKey("amp", format, author), "AMP", 1) })
+        assertEquals(listOf("folders:MOD:[A, B]", "folders:XM:[A]"), f.events.filter { it.startsWith("folders:") }.sorted())
     }
 
     @Test

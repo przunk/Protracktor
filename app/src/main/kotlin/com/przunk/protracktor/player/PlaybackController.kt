@@ -442,6 +442,8 @@ class PlaybackController private constructor(private val context: Context) {
                 catalogues.tracks(catalogueId, format, author)
             override suspend fun hasGroup(catalogueId: String, format: String, author: String) =
                 catalogues.hasGroup(catalogueId, format, author)
+            override suspend fun authorsOfAmpFolders(format: String, folders: Set<String>) =
+                catalogues.authorsOfAmpFolders(format, folders)
         },
         files = AndroidCatalogueStorage(context, remoteFiles),
         state = CatalogueBrowseState(_browse),
@@ -3755,6 +3757,10 @@ class PlaybackController private constructor(private val context: Context) {
                 // Anything the user asked for outranks this, indefinitely.
                 while (track != null || _state.value.loadingTrack) delay(IDLE_CHECK_MS)
                 delay(RESOLVE_GAP_MS)
+
+                // Asked before each, so walking off Wi-Fi stops what has not begun. A row skipped here
+                // keeps its file name and is pending again the next time this pass starts.
+                if (!BackgroundReads.allowed(ref.id, _state.value.cacheAhead, ::networkIsMetered, browseCache::onPhoneOf)) continue
 
                 val startedAt = SystemClock.elapsedRealtime()
                 val bytes = trackFiles.read(ref) ?: continue

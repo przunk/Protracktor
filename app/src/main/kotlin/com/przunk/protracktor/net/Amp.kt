@@ -128,7 +128,8 @@ object Amp : Catalogue(
         return out
     }
 
-    private fun folderOf(path: String) = path.substringAfter('/').substringBefore('/')
+    /** The folder of a valid path: where AMP files a module, and the author Browse showed before B70. */
+    internal fun folderOf(path: String) = path.substringAfter('/').substringBefore('/')
 
     private fun moduleEntry(reader: android.util.JsonReader, composers: AmpComposers): CatalogueEntry? {
         var id = 0L; var path = ""; var fileName = ""; var size = -1L
@@ -217,7 +218,7 @@ internal object AmpMapSum {
      * reading until AMP next changed the map. A sum kept by an older reading no longer matches, and
      * the map is read once more.
      */
-    private const val READING = "composers-by-id"
+    private const val READING = "composers-by-id-2"
 
     /** The form a sum is kept in, and compared in: [sum] with the reading that stored it. */
     fun kept(sum: String): String = "$sum $READING"

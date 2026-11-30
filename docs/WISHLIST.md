@@ -120,6 +120,13 @@ update still show the folder as author (from the code, "More from this author" r
 so it goes to the composer either way). **Found afterwards, 2026-11-30:** bookmarks of renamed AMP
 authors break (`docs/STATUS.md` C147, AMP bookmarks after B70).
 
+**Labels, 2026-11-30, on `fix/1.14-amp-and-review`.** Of namesakes no folder tells apart, the one with
+more than three times the modules of the next keeps the bare name ("Brainiac" with 177, and
+"Brainiac (AMP 790)" with 4); with nobody so far ahead all keep the id. Co-authored modules count for
+each author. On the map generated 2026-11-22: labels with an id 461 before, 313 after (908 modules).
+The map is read once more after the update (`READING`). **Checked:** `AmpComposersTest`, four rules
+broken once each. **Not checked:** the phone. **Known:** a label can change when AMP's counts do.
+
 **Asked Ben on 2026-11-30** (I sent the mail that day; the text as sent is not recorded): whether the five VBL modules are the complete list or measuring continues;
 and whether the order of a module's authors means anything (the first being the main author), which
 would replace the alphabetical order: 176 of 2,452 sets of co-authors appear in more than one order.

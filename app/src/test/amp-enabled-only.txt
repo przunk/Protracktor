@@ -7,6 +7,7 @@
 #
 # One line per test, as Gradle names it: `Class > test name`.
 AmpCatalogueStoreTest > a retired AMP write cannot replace an existing index after an off-on cycle
+AmpCatalogueStoreTest > an old folder name finds the author most of its modules go under (C147)
 AmpCatalogueStoreTest > off excludes retained AMP rows from every query and on restores them without reindexing
 AmpCatalogueStoreTest > turning off and pruning preserves playlists History and bookmarks
 AmpRemoteFilesTest > AMP protection HTML is not retried with a cookie or stored as music

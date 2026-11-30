@@ -11,8 +11,11 @@ package com.przunk.protracktor.net
  *
  * Ids, not names, decide who is who: 1,180 names belong to more than one person in AMP (two
  * Powerslaves, four Marks). Such a composer is labelled with the folder AMP itself files their
- * modules under when it extends the name -- "Powerslave(UK)", "Mark(NL)" -- and, where no folder
- * tells them apart, with AMP's id: "Brainiac (AMP 789)". A name nobody else has stays as it is.
+ * modules under when it extends the name -- "Powerslave(UK)", "Mark(NL)". Where no folder tells them
+ * apart, the one with more than [MAJORITY] times the modules of the next keeps the bare name, because
+ * "Brainiac" with 177 modules should not wear a number for a namesake with four; the others, or all
+ * when nobody stands out so, are told apart by AMP's id: "Brainiac (AMP 790)". A name nobody else
+ * has stays as it is.
  * A module by several composers goes under all of their labels together, "Monty & Superbee", the way
  * Modland files a coop -- in alphabetical order, because AMP lists a pair in either order from one
  * module to the next, and each order would have been a group of its own.
@@ -27,9 +30,10 @@ class AmpComposers private constructor(private val labels: Map<Long, String>) {
     class Builder {
         private val names = HashMap<Long, String>()
         private val soleFolders = HashMap<Long, HashMap<String, Int>>()
+        private val modules = HashMap<Long, Int>()
 
         fun add(composers: List<Pair<Long, String>>, folder: String) {
-            composers.forEach { (id, name) -> names[id] = name }
+            composers.forEach { (id, name) -> names[id] = name; modules.merge(id, 1, Int::plus) }
             if (composers.size == 1) {
                 val counts = soleFolders.getOrPut(composers[0].first) { HashMap() }
                 counts[folder] = (counts[folder] ?: 0) + 1
@@ -44,10 +48,11 @@ class AmpComposers private constructor(private val labels: Map<Long, String>) {
                 val byFolder = ids.associateWith { id -> folderLabel(id, name) }
                 val taken = byFolder.values.filterNotNull().groupingBy { it }.eachCount()
                 val unresolved = ids.filter { id -> byFolder[id].let { it == null || taken.getValue(it) > 1 } }
+                val bare = keepsBareName(unresolved)
                 ids.forEach { id ->
                     labels[id] = when {
                         id !in unresolved -> byFolder.getValue(id)!!
-                        unresolved.size == 1 -> name
+                        id == bare -> name
                         else -> "$name (AMP $id)"
                     }
                 }
@@ -61,8 +66,20 @@ class AmpComposers private constructor(private val labels: Map<Long, String>) {
             return AmpComposers(labels)
         }
 
+        /** Who of [namesakes] goes by the name alone: the only one, or one with a clear majority. */
+        private fun keepsBareName(namesakes: List<Long>): Long? {
+            val most = namesakes.sortedByDescending { modules[it] ?: 0 }
+            val first = most.firstOrNull() ?: return null
+            val next = most.getOrNull(1) ?: return first
+            return first.takeIf { (modules[first] ?: 0) > MAJORITY * (modules[next] ?: 0) }
+        }
+
         private fun folderLabel(id: Long, name: String): String? =
             soleFolders[id]?.entries?.sortedByDescending { it.value }?.map { it.key }
                 ?.firstOrNull { it.length > name.length && it.startsWith(name, ignoreCase = true) }
+    }
+
+    private companion object {
+        const val MAJORITY = 3
     }
 }

@@ -12,7 +12,13 @@
 #include "../../native/engine/player_oboe.cpp"
 
 namespace protracktor {
-std::string describeOf(const Backend &backend) { return backend.describe(); }
+// The engine's way out for a description, which converts a file's bytes to UTF-8. Here one letter,
+// enough to tell a caller that asks it from one that hands out the decoder's own bytes.
+std::string describeOf(const Backend &backend) {
+    std::string out;
+    for (const char c : backend.describe()) if (c == '\xE9') out += "\xC3\xA9"; else out += c;
+    return out;
+}
 }
 
 namespace {
@@ -83,6 +89,18 @@ int main() {
         const auto selected = Java_com_przunk_protracktor_engine_NativeEngine_nativeRenderDescribe(&environment, nullptr, handle);
         require(*reinterpret_cast<std::string *>(selected) == "title\tTune 1", "rendering metadata still describes another tune");
         require(oboe::TestDevice::streams.empty(), "metadata lookup opened audible output");
+        javaStrings.clear();
+    });
+    check("rendering JNI metadata is converted as the player's is (RV-B018)", [] {
+        struct Accented : Decoder {
+            std::string describe() const override { return "title\tCaf\xE9"; }
+        } decoder;
+        JNINativeInterface_ functions{};
+        functions.NewStringUTF = captureJavaString;
+        JNIEnv environment{&functions};
+        const auto text = Java_com_przunk_protracktor_engine_NativeEngine_nativeRenderDescribe(
+            &environment, nullptr, reinterpret_cast<jlong>(static_cast<Backend *>(&decoder)));
+        require(*reinterpret_cast<std::string *>(text) == "title\tCaf\xC3\xA9", "the decoder's raw bytes reached Java");
         javaStrings.clear();
     });
     check("normal start and render use the production Player", [] {

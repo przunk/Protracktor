@@ -13,6 +13,9 @@ import com.przunk.protracktor.player.Platforms
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
+/** Folder names in one statement: well under SQLite's limits on variables and expression depth. */
+private const val FOLDERS_A_QUERY = 100
+
 /** One `catalogues` row as stored, which outgrew being a `Triple` when `complete` arrived. */
 private data class StoredIndex(
     val trackCount: Int = 0,
@@ -402,6 +405,32 @@ class CatalogueStore(context: Context) {
             "SELECT 1 FROM catalogue_tracks WHERE catalogue_id = ? AND format = ? AND author = ? AND playable = 1 LIMIT 1",
             arrayOf(catalogueId, format, author),
         ).use { it.moveToFirst() }
+    }
+
+    /**
+     * Which author each of [folders] goes under today, for AMP (C147): the one most of that folder's
+     * modules of [format] have, the alphabetically first of equals. A folder with no module is absent.
+     *
+     * `instr`, not `LIKE`: folder names hold `%` and `_`. An AMP path has exactly three parts
+     * ([Amp.validPath]), so a name between two slashes is the folder and nothing else.
+     */
+    suspend fun authorsOfAmpFolders(format: String, folders: Set<String>): Map<String, String> = withContext(Dispatchers.IO) {
+        if (Catalogue.byId(Amp.id) == null) return@withContext emptyMap()
+        val counts = HashMap<String, HashMap<String, Int>>()
+        folders.filter { it.isNotEmpty() && '/' !in it }.chunked(FOLDERS_A_QUERY).forEach { chunk ->
+            helper.readableDatabase.rawQuery(
+                "SELECT path, author FROM catalogue_tracks WHERE catalogue_id = ? AND format = ? AND playable = 1 AND (" +
+                    chunk.joinToString(" OR ") { "instr(path, ?) > 0" } + ")",
+                (listOf(Amp.id, format) + chunk.map { "/$it/" }).toTypedArray(),
+            ).use { rows ->
+                while (rows.moveToNext()) {
+                    counts.getOrPut(Amp.folderOf(rows.getString(0))) { HashMap() }.merge(rows.getString(1), 1, Int::plus)
+                }
+            }
+        }
+        counts.mapValues { (_, authors) ->
+            authors.entries.sortedWith(compareByDescending<Map.Entry<String, Int>> { it.value }.thenBy { it.key }).first().key
+        }
     }
 
     suspend fun tracks(catalogueId: String, format: String, author: String): List<CatalogueTrack> =

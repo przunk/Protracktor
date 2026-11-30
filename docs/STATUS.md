@@ -22,7 +22,18 @@ Production-access application submitted again on 2026-11-24, with 1.13.0 in clos
 Production-access reapplication submitted 2026-10-26 at 21:06; reviewed 2026-10-27 at 23:08, as displayed by Play Console. Google requires an additional 14 days of closed testing with real testers before applying again.
 Historical dated checks below describe their own builds; they are not current test counts.
 
-## C147 B70 breaks bookmarks of AMP authors made before it — open, found 2026-11-30, not in any release
+## C148 AMP's XM, IT, S3M and other PC modules are not offered — open, found 2026-11-30
+
+Found while testing C147 (AMP bookmarks after B70). AMP names a module by its format first
+(`XM.Strap-on`), and a catalogue row is offered only when its extension or its prefix is one the app
+claims; `SupportedFormats.prefixes` holds the Amiga ones, not `xm`, `it`, `s3m`, `fst`, `mtm`... On the
+map generated 2026-11-22, **123,671 of 177,847 modules are offered**; not offered: XM 29,006, IT 10,561,
+S3M 9,102, FST 1,863, OSS 939, MTM 638, DMF 536 and smaller ones (`dist/evidence/1.14/c147.txt`).
+libopenmpt plays XM, IT, S3M and MTM, so most of them should play; **not tried**. I have not decided
+whether AMP was meant to be Amiga only. Nothing changed. Adding prefixes changes every index's
+fingerprint and what a local scan claims, so it is its own task.
+
+## C147 B70 breaks bookmarks of AMP authors made before it — fixed on a branch 2026-11-30, not in any release
 
 Found by reading the code before 1.14.0; no report. A saved place is kept by catalogue, format and
 author, and B70 (AMP's composers and VBL timing, on `develop`) renames AMP's authors from folders to
@@ -32,10 +43,21 @@ help. The bookmark itself is kept.
 
 **Counted** on the map generated 2026-11-22, with a throwaway test through the app's own parser
 (`dist/evidence/b70/old-places.txt`): of 22,122 format-and-folder places, 4,904 no longer exist (32,581
-of 177,847 modules); in 4,541 of them all modules went to one author label. **Not run:** the app itself.
-**Direction:** an AMP place whose group is gone is looked up by its folder in the paths and opens the
-author most of those modules went to -- at opening, so no migration and no bookmark rewritten.
-Not fixed.
+of 177,847 modules); in 4,541 of them all modules went to one author label. These count modules Browse
+does not offer too (C148, AMP's PC modules); of the 12,088 places it offers, 2,743 no longer exist with the
+labels of 2026-11-30, and 2,552 of those went to one author.
+
+**Fixed on `fix/1.14-amp-and-review`, 2026-11-30.** An AMP place whose group is gone is looked up by its
+folder in the paths and opens the author most of those modules go under (the alphabetically first of
+equals). One rule (`CatalogueBrowser.groupsToday`) decides the list's state and the opening. No
+migration and no bookmark rewritten. **Taken in my absence:** the list keeps showing the old folder name;
+the author's page it opens reads as bookmarked, and removing the bookmark there removes that old row.
+**Checked:** `CatalogueBrowserTest`, `SavedPlacesTest`, `AmpCatalogueStoreTest` on real SQLite (renamed,
+split, tied and vanished folders; names with `%`, `_`, quotes and Polish letters; 250 at once), eleven
+rules broken once each. On the real map all 2,743 are found; one lookup takes about 50 ms on the host, a
+hundred about 550 ms. **Not checked:** the phone. **Known limits:** an old folder name that is now someone
+else's label opens that person; a bookmark made under a label that later changes, such as
+"Brainiac (AMP 789)" of APK 1679, is not found.
 
 ## C146 After a search, a folder says "showing 1 of about 450k matches" — fixed 2026-11-24, merged into develop 2026-11-25
 
