@@ -177,6 +177,63 @@ class FloatingControlsPanelTest {
         assertEquals(before, bounds())
     }
 
+    private fun panelHeight() = compose.onNodeWithTag("floating-panel").fetchSemanticsNode().size.height
+    private fun tune(text: String) { compose.runOnIdle { model.value = model.value.copy(tune = text) }; compose.waitForIdle() }
+
+    @Test fun `the tune is one quiet line above the buttons, and no line without one (B71)`() {
+        show()
+        val without = panelHeight()
+        compose.onNodeWithTag("floating-tune").assertDoesNotExist()
+        tune("Space Debris \u00b7 Captain")
+        val line = compose.onNodeWithTag("floating-tune").assertIsDisplayed()
+            .assertTextEquals("Space Debris \u00b7 Captain").assertHasNoClickAction().fetchSemanticsNode()
+        for (tag in listOf("previous", "play", "next", "heart")) {
+            val button = compose.onNodeWithTag("floating-$tag").fetchSemanticsNode().boundsInRoot
+            assertTrue(tag, line.boundsInRoot.bottom <= button.top)
+        }
+        compose.onNodeWithTag("floating-tune").performSemanticsAction(
+            androidx.compose.ui.semantics.SemanticsActions.GetTextLayoutResult) { get ->
+            val results = mutableListOf<androidx.compose.ui.text.TextLayoutResult>()
+            assertTrue(get(results))
+            assertTrue("a short title, or this says nothing", results.single().getLineRight(0) < results.single().size.width / 2f + 40)
+            assertEquals("starts at the left", 0f, results.single().getLineLeft(0), .5f)
+        }
+        val added = (panelHeight() - without) / activity.get().resources.displayMetrics.density
+        assertTrue("$added dp", added in 10f..20f)
+        tune("")
+        assertEquals(without, panelHeight())
+    }
+
+    @Test fun `a long, an enlarged and a right-to-left tune keep one line inside the panel`() {
+        val scale = mutableStateOf(1f)
+        show(1f, scale)
+        for (text in listOf("A very long title ".repeat(20), "مقطوعة موسيقية طويلة جدا ".repeat(12)))
+            for (size in listOf(1f, 1.25f, 2f)) {
+                compose.runOnIdle { scale.value = size }
+                tune(text)
+                val panel = compose.onNodeWithTag("floating-panel").fetchSemanticsNode().boundsInRoot
+                val node = compose.onNodeWithTag("floating-tune")
+                val bounds = node.fetchSemanticsNode().boundsInRoot
+                assertTrue(bounds.left >= panel.left && bounds.right <= panel.right)
+                node.performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.GetTextLayoutResult) { get ->
+                    val results = mutableListOf<androidx.compose.ui.text.TextLayoutResult>()
+                    assertTrue(get(results))
+                    assertEquals(1, results.single().lineCount)
+                    assertTrue(results.single().isLineEllipsized(0))
+                }
+            }
+    }
+
+    @Test fun `the tune's line drags the panel and a tap on it does nothing`() {
+        show()
+        tune("Space Debris")
+        gesture("tune")
+        assertTrue(events.isEmpty() && moves.isEmpty())
+        gesture("tune", Offset(40f, 0f))
+        assertTrue(moves.any { it.first != 0 })
+        assertEquals(1, starts)
+    }
+
     private fun armed() = compose.onAllNodesWithText("Keep?").fetchSemanticsNodes().isNotEmpty()
     private fun arm() {
         gesture("heart")

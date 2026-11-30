@@ -23,6 +23,16 @@ class FloatingControlsStateTest {
         assertEquals(PlaylistHeart.of(state), shown.heart)
     }
 
+    @Test fun `the tune's line is the dock's title and author, whatever is known of them (B71)`() {
+        fun line(ref: TrackRef?, change: (PlayerUiState) -> PlayerUiState = { it }) = FloatingControlsState.of(change(
+            state().copy(queue = if (ref == null) PlayQueue(emptyList()) else PlayQueue(listOf(ref)).startAt(0)))).tune
+        assertEquals("Space Debris \u00b7 Captain", line(TrackRef("a", "Space Debris", author = "Captain")))
+        assertEquals("Space Debris", line(TrackRef("a", "Space Debris")))
+        assertEquals("Captain", line(TrackRef("a", "", author = "Captain")))
+        assertEquals("", line(null))
+        assertEquals("Space Debris", line(TrackRef("a", "Space Debris")) { it.copy(loadingTrack = true) })
+    }
+
     @Test fun `progress ticks do not change the panel projection`() {
         val state = state()
         assertEquals(FloatingControlsState.of(state), FloatingControlsState.of(state.copy(positionSeconds = 99.0)))

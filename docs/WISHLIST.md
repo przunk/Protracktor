@@ -33,6 +33,11 @@ Raised by me on 2026-11-30 for the floating panel (Previous, Play, Next, Keep). 
   code: the panel is the app's own overlay window drawn in Compose, sized to its content, 288 dp wide;
   its state (`FloatingControlsState`) carries no title yet. One `labelSmall` line, title and author,
   cut with an ellipsis; it adds about 16 dp at normal text size and grows with enlarged text.
+  **Built on `feature/b71-floating-controls`, 2026-11-30**, so: title and author as the dock names them, a
+  little quieter than the captions, no press of its own (a finger there drags the panel), and no line or gap
+  without a tune. While a tune loads the line names the tune the dock names. **Checked:** the state, the
+  panel (one line for long, enlarged and right-to-left titles, 10-20 dp added) and the window staying on
+  screen when it grows; six rules broken once each. **Not checked:** the phone.
 - **The theme's colours, perhaps.** I want to see it first. Today the panel is dark whatever the app's
   theme: `ProtracktorTheme(DARK, dynamicColour = false)` over a fixed translucent `0xDC101820` with
   white text, for legibility over a busy map. The app's own choice (theme, and wallpaper colours on

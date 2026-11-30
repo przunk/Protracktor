@@ -88,6 +88,25 @@ class FloatingControlsWindowTest {
         frame()
     }
 
+    @Test fun `a panel at the bottom stays on screen when it grows, as the tune's line makes it (B71)`() {
+        context.getSharedPreferences("protracktor_floating_controls", Context.MODE_PRIVATE)
+            .edit().putFloat("x", 1f).putFloat("y", 1f).commit()
+        host = FloatingControlsWindow(context, {}, {}, {}, {}, {}, {})
+        host.update(state)
+        val before = WindowInspector.getGlobalWindowViews().toSet()
+        host.show(); frame()
+        val root = WindowInspector.getGlobalWindowViews().single { it !in before }
+        fun bottom() = (root.layoutParams as WindowManager.LayoutParams).y + root.height
+        val height = root.height
+        val edge = bottom()
+        // A taller child rather than the line itself: Compose draws again only in the first test of a
+        // process here, and this is about the window, whatever made the panel grow.
+        (root as FloatingDragContainer).addView(View(context), android.widget.FrameLayout.LayoutParams(1, height + 40))
+        repeat(5) { frame() }
+        assertTrue("$height -> ${root.height}", root.height > height)
+        assertEquals(edge, bottom())
+    }
+
     @Test fun `Keep saves on the second tap, and a drag or the screen going off takes the first back (B71)`() {
         host.update(state.copy(heart = PlaylistHeart(PlaylistHeart.Request("song", 7), TrackRef("song", "Song"), "My list", false, false)))
         val before = WindowInspector.getGlobalWindowViews().toSet()

@@ -15,8 +15,10 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
@@ -35,6 +37,8 @@ import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.przunk.protracktor.R
 import com.przunk.protracktor.player.FloatingControlsState
@@ -133,6 +137,16 @@ internal fun FloatingControlsPanel(
             },
         ) {
             Column(Modifier.padding(6.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                // Nothing to press: a finger here drags the panel, as anywhere on its background.
+                if (state.tune.isNotBlank()) Text(
+                    state.tune,
+                    style = MaterialTheme.typography.labelSmall,
+                    color = LocalContentColor.current.copy(alpha = TUNE_ALPHA),
+                    textAlign = TextAlign.Start,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp).testTag("floating-tune"),
+                )
                 if (enlarged) {
                     actions.chunked(2).forEach { pair ->
                         Row(Modifier.fillMaxWidth()) {
@@ -148,6 +162,9 @@ internal fun FloatingControlsPanel(
         }
     }
 }
+
+/** Quieter than the captions below it. */
+private const val TUNE_ALPHA = .8f
 
 private data class FloatingAction(
     val icon: ImageVector,

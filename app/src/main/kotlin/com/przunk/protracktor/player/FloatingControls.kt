@@ -52,12 +52,17 @@ internal data class FloatingControlsState(
     val heart: PlaylistHeart?,
     val previousFile: Boolean,
     val nextFile: Boolean,
+    /** The tune, as the dock names it, with its author when known; blank when there is none (B71). */
+    val tune: String = "",
 ) {
     companion object {
         fun of(state: PlayerUiState) = FloatingControlsState(
             state.current != null, state.playing, state.loadingTrack,
             state.canGoPrevious, state.canGoNext, PlaylistHeart.of(state),
-            state.canGoPreviousFile, state.canGoNextFile,
+            state.canGoPreviousFile, state.canGoNextFile, tuneOf(state.current),
         )
+
+        private fun tuneOf(track: TrackRef?): String =
+            listOfNotNull(track?.title, track?.displayAuthor).filter { it.isNotBlank() }.joinToString(" \u00b7 ")
     }
 }
