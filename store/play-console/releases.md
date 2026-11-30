@@ -8,7 +8,9 @@ Record a build here **before** uploading it, and never edit a section afterwards
 
 ## 1.13.0 — versionCode 1673
 
-Closed testing. Notes as uploaded: `store/listing/*/release-notes/default.txt` at `v1.13.0`.
+Closed testing, then open testing from 2026-11-30 (178 countries or regions; the track was first left
+paused, and the public page worked that day). Production: inactive. Notes as uploaded:
+`store/listing/*/release-notes/default.txt` at `v1.13.0`.
 
 | | |
 | --- | --- |
