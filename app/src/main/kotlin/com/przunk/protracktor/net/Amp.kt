@@ -217,7 +217,7 @@ internal object AmpMapSum {
      * reading until AMP next changed the map. A sum kept by an older reading no longer matches, and
      * the map is read once more.
      */
-    private const val READING = "composers-by-id"
+    private const val READING = "composers-by-id-2"
 
     /** The form a sum is kept in, and compared in: [sum] with the reading that stored it. */
     fun kept(sum: String): String = "$sum $READING"

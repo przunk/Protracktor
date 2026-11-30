@@ -73,6 +73,54 @@ class AmpComposersTest {
         assertEquals("Mark", got["MOD.plain"])
     }
 
+    /** [counts] modules of one namesake each, all in one folder, so that no folder tells them apart. */
+    private fun namesakes(vararg counts: Pair<Long, Int>): Map<Long, String> {
+        var n = 0L
+        val by = HashMap<String, Long>()
+        val modules = counts.flatMap { (id, count) ->
+            (1..count).map { k ->
+                by["MOD.$id-$k"] = id
+                module(++n, "B/Brainiac/MOD.$id-$k.gz", "[${person(id, "Brainiac")}]")
+            }
+        }
+        return authorsOf(*modules.toTypedArray()).entries.associate { by.getValue(it.key) to it.value }
+    }
+
+    @Test fun `of namesakes no folder tells apart, a clear majority keeps the bare name`() {
+        assertEquals(mapOf(789L to "Brainiac", 790L to "Brainiac (AMP 790)"), namesakes(789L to 13, 790L to 4))
+        assertEquals(mapOf(1L to "Brainiac (AMP 1)", 2L to "Brainiac", 3L to "Brainiac (AMP 3)"),
+            namesakes(1L to 2, 2L to 7, 3L to 1))
+    }
+
+    @Test fun `three times as many is not yet a clear majority`() {
+        assertEquals(mapOf(789L to "Brainiac (AMP 789)", 790L to "Brainiac (AMP 790)"), namesakes(789L to 12, 790L to 4))
+    }
+
+    @Test fun `co-authored modules count for each of their authors`() {
+        // Alone it is 4 against 1, a majority; the two co-authored ones make it 4 against 3.
+        val got = authorsOf(
+            *(1L..4L).map { module(it, "B/Brainiac/MOD.one-$it.gz", "[${person(789, "Brainiac")}]") }.toTypedArray(),
+            module(5, "B/Brainiac/MOD.two.gz", "[${person(790, "Brainiac")}]"),
+            module(6, "S/Sonet/MOD.both-1.gz", "[${person(790, "Brainiac")},${person(9, "Sonet")}]"),
+            module(7, "S/Sonet/MOD.both-2.gz", "[${person(790, "Brainiac")},${person(9, "Sonet")}]"),
+        )
+        assertEquals("Brainiac (AMP 789)", got["MOD.one-1"])
+        assertEquals("Brainiac (AMP 790)", got["MOD.two"])
+        assertEquals("Brainiac (AMP 790) & Sonet", got["MOD.both-1"])
+    }
+
+    @Test fun `a majority's bare name that is someone's folder label stays theirs, the folder's gives way`() {
+        val got = authorsOf(
+            module(1, "A/Axis(PL)/MOD.folder.gz", "[${person(449, "Axis")}]"),
+            module(2, "A/Axis(F)/MOD.other.gz", "[${person(448, "Axis")}]"),
+            *(3L..7L).map { module(it, "X/Same/MOD.real-$it.gz", "[${person(7000, "Axis(PL)")}]") }.toTypedArray(),
+            module(8, "X/Same/MOD.second.gz", "[${person(7001, "Axis(PL)")}]"),
+        )
+        assertEquals("Axis (AMP 449)", got["MOD.folder"])
+        assertEquals("Axis(PL)", got["MOD.real-3"])
+        assertEquals("Axis(PL) (AMP 7001)", got["MOD.second"])
+    }
+
     @Test fun `a folder label that is someone else's real name gives way to the id`() {
         val got = authorsOf(
             module(1, "A/Axis(PL)/MOD.one.gz", "[${person(449, "Axis")}]"),
