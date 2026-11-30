@@ -18,7 +18,8 @@ Raised by me on 2026-11-30 for the floating panel (Previous, Play, Next, Keep). 
   from the code: it adds the tune to the open playlist and saves the playlist **with every earlier
   unsaved edit**; a tap never removes. A plain double tap would leave the first tap doing and saying
   nothing, so the agent proposes two steps instead: the first tap turns the button into "Tap again"
-  for about three seconds, the second saves; a change of tune cancels it. Not decided.
+  for about three seconds, the second saves; a change of tune cancels it. **Decided 2026-11-30:** two steps,
+  the first tap arms, the second confirms.
 - **One subtle line above the controls with the tune playing**, as low as possible. Feasible from the
   code: the panel is the app's own overlay window drawn in Compose, sized to its content, 288 dp wide;
   its state (`FloatingControlsState`) carries no title yet. One `labelSmall` line, title and author,
@@ -119,7 +120,7 @@ update still show the folder as author (from the code, "More from this author" r
 so it goes to the composer either way). **Found afterwards, 2026-11-30:** bookmarks of renamed AMP
 authors break (`docs/STATUS.md` C147, AMP bookmarks after B70).
 
-**Open, to ask Ben:** whether the five VBL modules are the complete list or measuring continues;
+**Asked Ben on 2026-11-30** (I sent the mail that day; the text as sent is not recorded): whether the five VBL modules are the complete list or measuring continues;
 and whether the order of a module's authors means anything (the first being the main author), which
 would replace the alphabetical order: 176 of 2,452 sets of co-authors appear in more than one order.
 
