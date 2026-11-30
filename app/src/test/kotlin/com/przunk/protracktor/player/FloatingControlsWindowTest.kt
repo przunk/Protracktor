@@ -77,6 +77,82 @@ class FloatingControlsWindowTest {
         it.msg + "\n" + it.throwable?.stackTraceToString()
     }, FloatingControls.visible.value)
 
+    /** The last of the four equal buttons, whatever the panel's height. */
+    private fun tapKeep(root: View) {
+        val location = IntArray(2)
+        root.getLocationOnScreen(location)
+        val x = location[0] + root.width * 7 / 8f
+        val y = location[1] + root.height / 2f
+        send(root, MotionEvent.ACTION_DOWN, x, y)
+        send(root, MotionEvent.ACTION_UP, x, y)
+        frame()
+    }
+
+    @Test fun `the panel takes the app's look, and follows a change of it while it shows (B71)`() {
+        com.przunk.protracktor.Appearance.selectTheme(context, com.przunk.protracktor.AppTheme.LIGHT)
+        host.show(); frame()
+        assertEquals(com.przunk.protracktor.AppTheme.LIGHT, host.look.first)
+        com.przunk.protracktor.Appearance.selectTheme(context, com.przunk.protracktor.AppTheme.DARK); frame()
+        assertEquals(com.przunk.protracktor.AppTheme.DARK, host.look.first)
+        assertEquals(com.przunk.protracktor.Appearance.dynamicColour(context), host.look.second)
+        com.przunk.protracktor.Appearance.selectDynamicColour(context, false); frame()
+        assertFalse(host.look.second)
+        host.close()
+        com.przunk.protracktor.Appearance.selectTheme(context, com.przunk.protracktor.AppTheme.SYSTEM); frame()
+        host.show(); frame() // changed while hidden
+        assertEquals(com.przunk.protracktor.AppTheme.SYSTEM, host.look.first)
+        com.przunk.protracktor.Appearance.selectDynamicColour(context, true)
+    }
+
+    @Test fun `a panel at the bottom stays on screen when it grows, as the tune's line makes it (B71)`() {
+        context.getSharedPreferences("protracktor_floating_controls", Context.MODE_PRIVATE)
+            .edit().putFloat("x", 1f).putFloat("y", 1f).commit()
+        host = FloatingControlsWindow(context, {}, {}, {}, {}, {}, {})
+        host.update(state)
+        val before = WindowInspector.getGlobalWindowViews().toSet()
+        host.show(); frame()
+        val root = WindowInspector.getGlobalWindowViews().single { it !in before }
+        fun bottom() = (root.layoutParams as WindowManager.LayoutParams).y + root.height
+        val height = root.height
+        val edge = bottom()
+        // A taller child rather than the line itself: Compose draws again only in the first test of a
+        // process here, and this is about the window, whatever made the panel grow.
+        (root as FloatingDragContainer).addView(View(context), android.widget.FrameLayout.LayoutParams(1, height + 40))
+        repeat(5) { frame() }
+        assertTrue("$height -> ${root.height}", root.height > height)
+        assertEquals(edge, bottom())
+    }
+
+    @Test fun `Keep saves on the second tap, and a drag or the screen going off takes the first back (B71)`() {
+        host.update(state.copy(heart = PlaylistHeart(PlaylistHeart.Request("song", 7), TrackRef("song", "Song"), "My list", false, false)))
+        val before = WindowInspector.getGlobalWindowViews().toSet()
+        host.show(); frame()
+        val root = WindowInspector.getGlobalWindowViews().single { it !in before }
+        tapKeep(root)
+        assertTrue(calls.isEmpty())
+        tapKeep(root)
+        assertEquals(listOf("heart"), calls)
+
+        calls.clear()
+        tapKeep(root)
+        val (x, y) = beginDrag(root)
+        send(root, MotionEvent.ACTION_UP, x, y); frame()
+        tapKeep(root)
+        assertEquals("a drag", emptyList<String>(), calls)
+
+        host.close(); host.show(); frame() // closing takes it back too
+        val again = WindowInspector.getGlobalWindowViews().single { it !in before }
+        tapKeep(again)
+        assertEquals("a close", emptyList<String>(), calls)
+        context.sendBroadcast(Intent(Intent.ACTION_SCREEN_OFF)); frame()
+        context.sendBroadcast(Intent(Intent.ACTION_USER_PRESENT)); frame()
+        assertEquals(View.VISIBLE, again.visibility)
+        tapKeep(again)
+        assertEquals("the screen going off", emptyList<String>(), calls)
+        tapKeep(again)
+        assertEquals(listOf("heart"), calls)
+    }
+
     @Test fun `production host attaches one bounded non-focusable overlay and close never pauses`() {
         val before = WindowInspector.getGlobalWindowViews().toSet()
         host.show(); frame()

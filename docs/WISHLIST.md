@@ -10,7 +10,7 @@ been overtaken by work already done, it says so.
 
 ---
 
-## B71. Floating controls: Keep asks twice, a line with the tune, the app's colours — idea, raised 2026-11-30
+## B71. Floating controls: Keep asks twice, a line with the tune, the app's colours — built on a branch, raised 2026-11-30
 
 Raised by me on 2026-11-30 for the floating panel (Previous, Play, Next, Keep). Nothing built.
 
@@ -20,15 +20,43 @@ Raised by me on 2026-11-30 for the floating panel (Previous, Play, Next, Keep). 
   nothing, so the agent proposes two steps instead: the first tap turns the button into "Tap again"
   for about three seconds, the second saves; a change of tune cancels it. **Decided 2026-11-30:** two steps,
   the first tap arms, the second confirms.
+  **Built on `feature/b71-floating-controls`, 2026-11-30:** the armed button shows a tick, an outline and
+  "Keep?" / "Zapis?"; it lapses after 3 s (10 s with touch exploration, or longer by the phone's own
+  setting) and is taken back by another tune, playlist or membership, another button, a drag, the screen
+  going off and closing. A tune already on the playlist asks too. The notification's heart is unchanged.
+  **Taken in my absence:** "Tap again" / "Jeszcze raz" need 52 and 64 dp where a button has 51, so the
+  captions are the short questions; the whole sentence is said to TalkBack. **Checked:** `KeepConfirmTest`,
+  `FloatingControlsPanelTest`, and the real overlay window in `FloatingControlsWindowTest`, 14 rules broken
+  once each, the caption on Android 10, 13 and 15 at text sizes to 200%. The first version disarmed only
+  once the panel was drawn again; the armed state now lives outside the drawing. **Not checked:** the phone, TalkBack.
 - **One subtle line above the controls with the tune playing**, as low as possible. Feasible from the
   code: the panel is the app's own overlay window drawn in Compose, sized to its content, 288 dp wide;
   its state (`FloatingControlsState`) carries no title yet. One `labelSmall` line, title and author,
   cut with an ellipsis; it adds about 16 dp at normal text size and grows with enlarged text.
+  **Built on `feature/b71-floating-controls`, 2026-11-30**, so: title and author as the dock names them, a
+  little quieter than the captions, no press of its own (a finger there drags the panel), and no line or gap
+  without a tune. While a tune loads the line names the tune the dock names. **Checked:** the state, the
+  panel (one line for long, enlarged and right-to-left titles, 10-20 dp added) and the window staying on
+  screen when it grows; six rules broken once each. **Not checked:** the phone.
 - **The theme's colours, perhaps.** I want to see it first. Today the panel is dark whatever the app's
   theme: `ProtracktorTheme(DARK, dynamicColour = false)` over a fixed translucent `0xDC101820` with
   white text, for legibility over a busy map. The app's own choice (theme, and wallpaper colours on
   Android 12 and later) can be used instead; the background has to stay opaque enough for the same
-  legibility. **Next step:** pictures of today's panel beside variants, light and dark, over a map.
+  legibility. The **next step** was pictures of
+  today's panel beside variants, light and dark, over a map.
+  **Drawn and built on `feature/b71-floating-controls`, 2026-11-30**, as a commit of its own that can be
+  reverted alone. Pictures of the real panel (`FloatingColoursScreensTest`, in `dist/evidence/1.14/b71/`):
+  today; **A** the app's theme and colours; **B** dark with coloured buttons; **C** dark with only the tune
+  coloured, which cannot be read with the light theme. **A is built**, as the one that follows the app;
+  which stays is my choice after the phone. The panel lets 6% through, the buttons nothing, and it follows
+  a change of theme or wallpaper colours while it shows. **Checked:** text at 4.5:1 or more over black and
+  over white in four schemes (`FloatingPanelColoursTest`), the window following the settings, seven rules
+  broken once each. **Not checked:** the phone, real wallpaper colours, the system's own dark mode changing
+  while the panel shows. The × target for dragging the panel away keeps its colours.
+
+**On the phone, 2026-11-30** (APK 1697, `02689aa3`): I reported Keep in two steps working, and the line and
+the colours fine, with the line to start at the left instead of the centre. That is done since and not yet
+seen. Not reported apart: TalkBack, a theme change while the panel shows.
 
 ## B70. AMP's own knowledge: the right replay timing, and the real authors — merged into develop 2026-11-25, raised 2026-11-19
 

@@ -209,6 +209,9 @@
     <string name="floating_next">Dalej</string>
     <string name="floating_stop">Stop</string>
     <string name="floating_keep">Zapisz</string>
+    <string name="floating_keep_again">Zapis?</string>
+    <string name="floating_keep_confirm_add">Stuknij jeszcze raz, aby dodać utwór do %1$s i zapisać</string>
+    <string name="floating_keep_confirm_member">Stuknij jeszcze raz, aby zapisać %1$s</string>
     <string name="floating_saving">Zapis…</string>
     <string name="floating_loading">Wczytuję…</string>
     <string name="floating_no_playlist">Brak listy</string>

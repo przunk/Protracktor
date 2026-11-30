@@ -3,6 +3,10 @@
 
 package com.przunk.protracktor.ui
 
+import android.content.Context
+import android.os.SystemClock
+import android.view.accessibility.AccessibilityManager
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -11,25 +15,37 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.res.vectorResource
 import androidx.compose.ui.semantics.CustomAccessibilityAction
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.customActions
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.przunk.protracktor.R
 import com.przunk.protracktor.player.FloatingControlsState
+import com.przunk.protracktor.player.KeepArm
+import com.przunk.protracktor.player.KeepConfirm
 import com.przunk.protracktor.player.PlaylistHeart
+import kotlinx.coroutines.delay
 
 @Composable
 internal fun FloatingControlsPanel(
@@ -44,7 +60,17 @@ internal fun FloatingControlsPanel(
     onPreviousFile: () -> Unit,
     onNextFile: () -> Unit,
     modifier: Modifier = Modifier,
+    keep: KeepArm = remember { KeepArm() },
+    colours: FloatingPanelColours = FloatingPanelColours.of(MaterialTheme.colorScheme),
+    clock: () -> Long = SystemClock::elapsedRealtime,
 ) {
+    val context = LocalContext.current
+    val armed = keep.armed?.takeIf { it.holds(state.heart, clock()) }
+    // Forgotten, not just hidden: the same tune coming back must not find itself still armed.
+    LaunchedEffect(state.heart?.request, state.heart?.member, state.heart?.saving, state.loading) { keep.disarm() }
+    LaunchedEffect(keep.armed) {
+        if (keep.armed != null) { delay(keepWindow(context)); keep.disarm() }
+    }
     val enlarged = LocalDensity.current.fontScale > 1.25f
     val keepDescription = when {
         state.heart == null -> stringResource(R.string.floating_keep_unavailable)
@@ -52,28 +78,36 @@ internal fun FloatingControlsPanel(
         state.heart.member -> stringResource(R.string.notification_playlist_member, state.heart.playlistName)
         else -> stringResource(R.string.notification_playlist_add, state.heart.playlistName)
     }
+    val armedDescription = state.heart?.let {
+        stringResource(if (it.member) R.string.floating_keep_confirm_member else R.string.floating_keep_confirm_add, it.playlistName)
+    }
+    /** Another button is another intention: Keep is no longer the next tap's business. */
+    fun disarming(action: () -> Unit): () -> Unit = { keep.disarm(); action() }
     val actions = listOf(
         FloatingAction(PlayerIcons.SkipPrevious, stringResource(R.string.floating_previous), state.previous,
-            "floating-previous", onPrevious, onLongClick = { if (state.previousFile) onPreviousFile() },
+            "floating-previous", disarming(onPrevious), onLongClick = disarming { if (state.previousFile) onPreviousFile() },
             longLabel = stringResource(R.string.a11y_previous_file)),
         FloatingAction(
             when { state.loading -> PlayerIcons.Stop; state.playing -> PlayerIcons.Pause; else -> PlayerIcons.Play },
             stringResource(when { state.loading -> R.string.floating_stop; state.playing -> R.string.a11y_pause; else -> R.string.a11y_play }),
-            state.hasTrack || state.loading, "floating-play", onPlayPause),
+            state.hasTrack || state.loading, "floating-play", disarming(onPlayPause)),
         FloatingAction(PlayerIcons.SkipNext, stringResource(R.string.floating_next), state.next,
-            "floating-next", onNext, onLongClick = { if (state.nextFile) onNextFile() },
+            "floating-next", disarming(onNext), onLongClick = disarming { if (state.nextFile) onNextFile() },
             longLabel = stringResource(R.string.a11y_next_file)),
         FloatingAction(
-            ImageVector.vectorResource(if (state.heart?.member == true)
+            if (armed != null) PlayerIcons.Check
+            else ImageVector.vectorResource(if (state.heart?.member == true)
                 R.drawable.ic_playlist_heart_filled else R.drawable.ic_playlist_heart_outline),
             stringResource(when {
+                armed != null -> R.string.floating_keep_again
                 state.loading -> R.string.floating_loading
                 state.heart == null -> R.string.floating_no_playlist
                 state.heart.saving -> R.string.floating_saving
                 else -> R.string.floating_keep
             }),
             state.heart != null && !state.heart.saving, "floating-heart",
-            { state.heart?.let { onHeart(it.request) } }, keepDescription),
+            { keep.tap(state.heart, clock(), keepWindow(context))?.let(onHeart) },
+            if (armed != null) armedDescription else keepDescription, armed = armed != null),
     )
     val captionHeight = with(LocalDensity.current) { MaterialTheme.typography.labelSmall.lineHeight.toDp() }
     val gridHeight = maxOf(76.dp, captionHeight + 38.dp)
@@ -86,24 +120,33 @@ internal fun FloatingControlsPanel(
     )
     val hideLabel = stringResource(R.string.floating_hide)
     val dragHint = stringResource(R.string.floating_drag_hint)
-    // Only the background is translucent; labels stay legible over a busy map.
     MaterialTheme(colorScheme = MaterialTheme.colorScheme.copy(
-        secondaryContainer = Color.White.copy(alpha = .08f),
-        onSecondaryContainer = Color.White,
+        secondaryContainer = colours.button,
+        onSecondaryContainer = colours.onButton,
     )) {
         Surface(
             shape = RoundedCornerShape(20.dp),
-            color = Color(0xDC101820),
-            contentColor = Color.White,
+            color = colours.panel,
+            contentColor = colours.onPanel,
             shadowElevation = 4.dp,
             modifier = modifier.testTag("floating-panel").semantics {
                 contentDescription = dragHint
                 customActions = directions.map { (label, dx, dy) ->
-                    CustomAccessibilityAction(label) { onMove(dx, dy); onMoveEnd(); true }
+                    CustomAccessibilityAction(label) { keep.disarm(); onMove(dx, dy); onMoveEnd(); true }
                 } + CustomAccessibilityAction(hideLabel) { onHide(); true }
             },
         ) {
             Column(Modifier.padding(6.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                // Nothing to press: a finger here drags the panel, as anywhere on its background.
+                if (state.tune.isNotBlank()) Text(
+                    state.tune,
+                    style = MaterialTheme.typography.labelSmall,
+                    color = colours.tune,
+                    textAlign = TextAlign.Start,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp).testTag("floating-tune"),
+                )
                 if (enlarged) {
                     actions.chunked(2).forEach { pair ->
                         Row(Modifier.fillMaxWidth()) {
@@ -120,6 +163,29 @@ internal fun FloatingControlsPanel(
     }
 }
 
+/**
+ * The panel's colours: the app's own (B71), as chosen in its settings. Only the panel behind the
+ * buttons lets anything through, and little: what it covers may be black or white, and the tune's
+ * line has to read over both (`FloatingPanelColoursTest` measures it).
+ */
+internal data class FloatingPanelColours(
+    val panel: Color,
+    val onPanel: Color,
+    val tune: Color,
+    val button: Color,
+    val onButton: Color,
+) {
+    companion object {
+        fun of(scheme: ColorScheme) = FloatingPanelColours(
+            panel = scheme.surfaceContainerHigh.copy(alpha = .94f),
+            onPanel = scheme.onSurface,
+            tune = scheme.onSurfaceVariant,
+            button = scheme.secondaryContainer,
+            onButton = scheme.onSecondaryContainer,
+        )
+    }
+}
+
 private data class FloatingAction(
     val icon: ImageVector,
     val label: String,
@@ -129,12 +195,28 @@ private data class FloatingAction(
     val description: String? = null,
     val onLongClick: (() -> Unit)? = null,
     val longLabel: String? = null,
+    /** Waiting for the tap that confirms: outlined and said at once, not told by colour alone. */
+    val armed: Boolean = false,
 )
+
+private fun keepWindow(context: Context): Long {
+    val accessibility = context.getSystemService(AccessibilityManager::class.java)
+    val window = if (accessibility.isTouchExplorationEnabled) KeepConfirm.TOUCH_EXPLORATION_WINDOW_MILLIS
+        else KeepConfirm.WINDOW_MILLIS
+    // The phone's own "time to take action" setting can ask for longer.
+    return accessibility.getRecommendedTimeoutMillis(window.toInt(),
+        AccessibilityManager.FLAG_CONTENT_TEXT or AccessibilityManager.FLAG_CONTENT_CONTROLS).toLong()
+}
 
 @Composable
 private fun FloatingActionButton(action: FloatingAction, modifier: Modifier) {
+    val outline = if (action.armed) Modifier.border(2.dp, MaterialTheme.colorScheme.onSecondaryContainer,
+        MaterialTheme.shapes.medium) else Modifier
     LabelledAction(action.icon, action.label, action.onClick,
-        modifier.testTag(action.tag).semantics { action.description?.let { stateDescription = it } },
+        modifier.then(outline).testTag(action.tag).semantics {
+            action.description?.let { stateDescription = it }
+            if (action.armed) liveRegion = LiveRegionMode.Polite
+        },
         enabled = action.enabled, fillLabelWidth = true,
         onLongClick = action.onLongClick, longClickLabel = action.longLabel)
 }

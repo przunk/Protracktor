@@ -48,16 +48,18 @@ class FloatingControlsPanelTest {
     private var starts = 0
     private val cancellations = mutableListOf<Boolean>()
     private lateinit var root: FloatingDragContainer
+    private var now = 1_000L
+    private val keep = com.przunk.protracktor.player.KeepArm()
 
     @Before fun start() { activity = Robolectric.buildActivity(ComponentActivity::class.java).setup().visible() }
     @After fun stop() { root.cancelGesture(notify = false); activity.close() }
 
-    private fun show(scale: Float = 1f) {
-        root = FloatingDragContainer(activity.get(), {}, {}, { starts++ },
+    private fun show(scale: Float = 1f, live: androidx.compose.runtime.State<Float> = mutableStateOf(scale)) {
+        root = FloatingDragContainer(activity.get(), {}, {}, { starts++; keep.disarm() },
             { x, y, _, _ -> moves += x to y }, { cancelled -> ends++; cancellations += cancelled })
         val content = ComposeView(activity.get()).apply { setContent {
             val density = LocalDensity.current
-            CompositionLocalProvider(LocalDensity provides Density(density.density, scale)) {
+            CompositionLocalProvider(LocalDensity provides Density(density.density, live.value)) {
                 MaterialTheme {
                     FloatingControlsPanel(model.value,
                         { events += "previous" }, { events += "play" }, { events += "next" },
@@ -65,7 +67,7 @@ class FloatingControlsPanelTest {
                         { x, y -> moves += x to y }, { ends++ },
                         { events += "previousFile"; model.value = model.value.copy(playing = !model.value.playing) },
                         { events += "nextFile"; model.value = model.value.copy(playing = !model.value.playing) },
-                        Modifier.width(288.dp))
+                        Modifier.width(288.dp), keep = keep, clock = { now })
                 }
             }
         } }
@@ -99,7 +101,7 @@ class FloatingControlsPanelTest {
         for (tag in listOf("previous", "play", "next", "heart")) {
             compose.onNodeWithTag("floating-$tag").assertHeightIsAtLeast(64.dp).assertWidthIsAtLeast(56.dp)
         }
-        for (tag in listOf("previous", "play", "next", "heart")) gesture(tag)
+        for (tag in listOf("previous", "play", "next", "heart", "heart")) gesture(tag)
         assertEquals(listOf("previous", "play", "next", "heart:7:song"), events)
         compose.onNodeWithTag("floating-hide").assertDoesNotExist()
         compose.onNodeWithTag("floating-drag").assertDoesNotExist()
@@ -160,16 +162,160 @@ class FloatingControlsPanelTest {
         val tags = listOf("previous", "play", "next", "heart")
         fun bounds() = tags.map { compose.onNodeWithTag("floating-$it").fetchSemanticsNode().boundsInRoot }
         val before = bounds()
-        compose.onNodeWithTag("floating-heart").performTouchInput { click() }
+        repeat(2) {
+            compose.onNodeWithTag("floating-heart").performTouchInput { click() }
+            compose.waitForIdle()
+            assertEquals(before, bounds()) // armed or not, nothing moves
+        }
         compose.runOnIdle { model.value = model.value.copy(heart = heart.copy(member = true, saving = true)) }
         compose.onNodeWithTag("floating-heart").assertIsNotEnabled().performTouchInput { click() }
         assertEquals(before, bounds())
         assertEquals(listOf("heart:7:song"), events)
         compose.runOnIdle { model.value = model.value.copy(heart = heart.copy(member = true)) }
-        compose.onNodeWithTag("floating-heart").performTouchInput { click() }
+        repeat(2) { compose.onNodeWithTag("floating-heart").performTouchInput { click() }; compose.waitForIdle() }
         assertEquals(listOf("heart:7:song", "heart:7:song"), events)
         assertEquals(before, bounds())
     }
+
+    private fun panelHeight() = compose.onNodeWithTag("floating-panel").fetchSemanticsNode().size.height
+    private fun tune(text: String) { compose.runOnIdle { model.value = model.value.copy(tune = text) }; compose.waitForIdle() }
+
+    @Test fun `the tune is one quiet line above the buttons, and no line without one (B71)`() {
+        show()
+        val without = panelHeight()
+        compose.onNodeWithTag("floating-tune").assertDoesNotExist()
+        tune("Space Debris \u00b7 Captain")
+        val line = compose.onNodeWithTag("floating-tune").assertIsDisplayed()
+            .assertTextEquals("Space Debris \u00b7 Captain").assertHasNoClickAction().fetchSemanticsNode()
+        for (tag in listOf("previous", "play", "next", "heart")) {
+            val button = compose.onNodeWithTag("floating-$tag").fetchSemanticsNode().boundsInRoot
+            assertTrue(tag, line.boundsInRoot.bottom <= button.top)
+        }
+        compose.onNodeWithTag("floating-tune").performSemanticsAction(
+            androidx.compose.ui.semantics.SemanticsActions.GetTextLayoutResult) { get ->
+            val results = mutableListOf<androidx.compose.ui.text.TextLayoutResult>()
+            assertTrue(get(results))
+            assertTrue("a short title, or this says nothing", results.single().getLineRight(0) < results.single().size.width / 2f + 40)
+            assertEquals("starts at the left", 0f, results.single().getLineLeft(0), .5f)
+        }
+        val added = (panelHeight() - without) / activity.get().resources.displayMetrics.density
+        assertTrue("$added dp", added in 10f..20f)
+        tune("")
+        assertEquals(without, panelHeight())
+    }
+
+    @Test fun `a long, an enlarged and a right-to-left tune keep one line inside the panel`() {
+        val scale = mutableStateOf(1f)
+        show(1f, scale)
+        for (text in listOf("A very long title ".repeat(20), "مقطوعة موسيقية طويلة جدا ".repeat(12)))
+            for (size in listOf(1f, 1.25f, 2f)) {
+                compose.runOnIdle { scale.value = size }
+                tune(text)
+                val panel = compose.onNodeWithTag("floating-panel").fetchSemanticsNode().boundsInRoot
+                val node = compose.onNodeWithTag("floating-tune")
+                val bounds = node.fetchSemanticsNode().boundsInRoot
+                assertTrue(bounds.left >= panel.left && bounds.right <= panel.right)
+                node.performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.GetTextLayoutResult) { get ->
+                    val results = mutableListOf<androidx.compose.ui.text.TextLayoutResult>()
+                    assertTrue(get(results))
+                    assertEquals(1, results.single().lineCount)
+                    assertTrue(results.single().isLineEllipsized(0))
+                }
+            }
+    }
+
+    @Test fun `the tune's line drags the panel and a tap on it does nothing`() {
+        show()
+        tune("Space Debris")
+        gesture("tune")
+        assertTrue(events.isEmpty() && moves.isEmpty())
+        gesture("tune", Offset(40f, 0f))
+        assertTrue(moves.any { it.first != 0 })
+        assertEquals(1, starts)
+    }
+
+    private fun armed() = compose.onAllNodesWithText("Keep?").fetchSemanticsNodes().isNotEmpty()
+    private fun arm() {
+        gesture("heart")
+        assertTrue("the first tap must show it is armed", armed())
+        assertTrue(events.isEmpty())
+    }
+
+    @Test fun `Keep arms, says what the second tap does, and lapses after its time`() {
+        show()
+        arm()
+        val node = compose.onNodeWithTag("floating-heart").fetchSemanticsNode()
+        assertEquals("Tap again to add this tune to My list and save it",
+            node.config[androidx.compose.ui.semantics.SemanticsProperties.StateDescription])
+        assertTrue(node.config.contains(androidx.compose.ui.semantics.SemanticsProperties.LiveRegion))
+        compose.mainClock.advanceTimeBy(2_900)
+        assertTrue(armed())
+        compose.mainClock.advanceTimeBy(200)
+        compose.waitForIdle()
+        assertFalse(armed())
+        assertTrue(events.isEmpty())
+        gesture("heart") // after that a tap is a first tap again
+        assertTrue(events.isEmpty())
+        assertTrue(armed())
+    }
+
+    @Test fun `another button, a drag and a hide take the armed Keep back`() {
+        show()
+        for (tag in listOf("previous", "play", "next")) {
+            arm(); gesture(tag); assertFalse(tag, armed()); events.clear()
+        }
+        arm(); gesture("next", holdMillis = 1400); assertFalse("hold", armed()); events.clear()
+        arm(); gesture("play", Offset(40f, 0f)); assertFalse("drag", armed()); assertTrue(events.isEmpty())
+        arm(); compose.runOnIdle { keep.disarm() }; compose.waitForIdle(); assertFalse("hide", armed())
+        arm(); gesture("heart"); assertEquals(listOf("heart:7:song"), events)
+    }
+
+    @Test fun `a tune that changes under an armed Keep is not saved, nor armed when it comes back`() {
+        show()
+        arm()
+        val other = heart.copy(request = PlaylistHeart.Request("other", 7))
+        compose.runOnIdle { model.value = model.value.copy(heart = other) }
+        compose.waitForIdle()
+        assertFalse(armed())
+        compose.runOnIdle { model.value = model.value.copy(heart = heart) }
+        compose.waitForIdle()
+        assertFalse(armed())
+        gesture("heart")
+        assertTrue(events.isEmpty())
+    }
+
+    @Test fun `with touch exploration the armed Keep waits longer`() {
+        val manager = activity.get().getSystemService(android.view.accessibility.AccessibilityManager::class.java)
+        org.robolectric.Shadows.shadowOf(manager).setTouchExplorationEnabled(true)
+        show()
+        arm()
+        compose.mainClock.advanceTimeBy(9_500)
+        assertTrue(armed())
+        compose.mainClock.advanceTimeBy(700)
+        compose.waitForIdle()
+        assertFalse(armed())
+    }
+
+    private fun armedCaptionFits(text: String) {
+        val scale = mutableStateOf(1f)
+        show(scale.value, scale)
+        for (size in listOf(1f, 1.15f, 1.25f, 1.5f, 2f)) {
+            compose.runOnIdle { scale.value = size; keep.disarm() }
+            compose.waitForIdle()
+            gesture("heart")
+            compose.onNodeWithText(text).performSemanticsAction(
+                androidx.compose.ui.semantics.SemanticsActions.GetTextLayoutResult) { get ->
+                val results = mutableListOf<androidx.compose.ui.text.TextLayoutResult>()
+                assertTrue(get(results))
+                val layout = results.single()
+                assertEquals("$size: ${layout.size} needs ${layout.multiParagraph.intrinsics.maxIntrinsicWidth}", 1, layout.lineCount)
+                assertFalse("$size: ${layout.size}", layout.hasVisualOverflow)
+            }
+        }
+    }
+    @Test fun `the armed caption fits its button in English at every text size`() = armedCaptionFits("Keep?")
+    @Test @Config(sdk = [29, 33, 35], qualifiers = "pl-w360dp-h800dp-xhdpi")
+    fun `the armed caption fits its button in Polish at every text size`() = armedCaptionFits("Zapis?")
 
     @Test fun `loading offers Stop and an unavailable heart keeps its place`() {
         show()

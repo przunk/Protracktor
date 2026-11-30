@@ -55,6 +55,9 @@ object Appearance {
     private fun prefs(context: Context) =
         context.getSharedPreferences(PREFERENCES, Context.MODE_PRIVATE)
 
+    /** Whether a change of the preference [key] changes the app's colours. */
+    fun decidesLook(key: String?): Boolean = key == THEME || key == DYNAMIC
+
     fun theme(context: Context): AppTheme = AppTheme.fromStored(prefs(context).getString(THEME, null))
 
     /**

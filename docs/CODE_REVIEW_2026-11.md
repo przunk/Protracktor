@@ -717,7 +717,7 @@ None found.
 - Direction: the renderer uses `describeOf`.
 - **Fixed on `fix/1.14-amp-and-review`, 2026-11-30:** `nativeRenderDescribe` asks `describeOf`, as the
   player does. Checked: the host check of the real `player_oboe.cpp`, with a stand-in conversion,
-  failed before the change. Not checked: the engine's own conversion through the alarm, and the phone.
+  failed before the change. On the phone (APK 1697, 2026-11-30): I reported the alarm fine.
   Alarm music already stored keeps its damaged letters until that tune is added again, which rewrites
   its description (`AlarmCoordinator.refreshMusic`, from the code).
 
