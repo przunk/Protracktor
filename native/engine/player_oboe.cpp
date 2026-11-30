@@ -744,7 +744,8 @@ Java_com_przunk_protracktor_engine_NativeEngine_nativeRenderSelect(JNIEnv *, jcl
 JNIEXPORT jstring JNICALL
 Java_com_przunk_protracktor_engine_NativeEngine_nativeRenderDescribe(JNIEnv *env, jclass, jlong handle) {
     return guarded<jstring>("renderDescribe", [&] {
-        return env->NewStringUTF(reinterpret_cast<Backend *>(handle)->describe().c_str());
+        return env->NewStringUTF(
+            protracktor::describeOf(*reinterpret_cast<Backend *>(handle)).c_str());
     }, env->NewStringUTF(""));
 }
 
