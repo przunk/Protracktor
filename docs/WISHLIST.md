@@ -54,6 +54,10 @@ Raised by me on 2026-11-30 for the floating panel (Previous, Play, Next, Keep). 
   broken once each. **Not checked:** the phone, real wallpaper colours, the system's own dark mode changing
   while the panel shows. The × target for dragging the panel away keeps its colours.
 
+**On the phone, 2026-11-30** (APK 1697, `02689aa3`): I reported Keep in two steps working, and the line and
+the colours fine, with the line to start at the left instead of the centre. That is done since and not yet
+seen. Not reported apart: TalkBack, a theme change while the panel shows.
+
 ## B70. AMP's own knowledge: the right replay timing, and the real authors — merged into develop 2026-11-25, raised 2026-11-19
 
 Raised by Ben (AMP) on 2026-11-19, with two problems the daily module map cannot solve:
