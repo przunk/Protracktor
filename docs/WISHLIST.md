@@ -44,10 +44,16 @@ modules that need VBL; and, if he prefers the API, its terms for an app. **Waiti
 The claim that libopenmpt's guess misses Komeplipop rests on Ben's report, not on a test here.
 
 **2026-11-23, Ben's answer: both are in the daily map.** Each module's `authors` is now a list of
-AMP's people with their ids, `{id, name}`, and each has `replay_timing`: `CIA`, `VBL` or null for not
-measured. In the map of 2026-11-23 (177,958 modules): 17,084 composer ids against 15,135 names, 1,180
+AMP's people with their ids, `{id, name}`, and each has `replay_timing`: `CIA`, `VBL` or null. In the
+map I read (generated 2026-11-22 23:59 UTC, 177,958 modules): 17,084 composer ids against 15,135 names, 1,180
 names shared by several people; 115,847 modules CIA, 62,106 null, **5 VBL** -- the three Komeplipops
 under S/Superbee and two of Monty's. No API is needed for either.
+
+**Corrected 2026-11-30.** This entry dated that map 2026-11-23 and said null means "not measured".
+The map was generated on 2026-11-22, probably before the file Ben announced for 14:00 UTC the next
+day, so its counts may be out of date. And null is on no MOD, STK or FST: all 110,687 MODs, 3,297
+STKs and 1,868 FSTs carry CIA or VBL, and every null is another format (XM, IT, S3M, MED...), so it
+looks like "does not apply". The app was right either way: it asks for VBlank only on `VBL`.
 
 **2026-11-24, built on `feature/b70-amp-authors-vbl`** (from `fix/c146-search-caption`, so one APK
 carries both):
@@ -55,7 +61,7 @@ carries both):
 - **Authors.** Browse files an AMP module under AMP's composers, not its folder (`AmpComposers`). Ids
   decide who is who. A name nobody else has stays as it is. Namesakes are told apart by the folder
   AMP itself files each one's own modules under when it extends the name (`Powerslave(UK)`,
-  `Powerslave(S)`, `Mark(NL)`); where no folder tells them apart, by AMP's id (`Ale (AMP 149)`); of
+  `Powerslave(S)`, `Mark(NL)`); where no folder tells them apart, by AMP's id (`Brainiac (AMP 789)`); of
   namesakes only one without a folder of their own keeps the bare name. A folder label that is
   another person's real name gives way to the id. Co-authors go under one label, in alphabetical
   order (`Monty & Superbee`), because AMP lists a pair in either order. A map without composers keeps
@@ -92,8 +98,8 @@ checked:** the time the two passes take on the phone; whether tunes added to pla
 update still show the folder as author.
 
 **Open, to ask Ben:** whether the five VBL modules are the complete list or measuring continues;
-whether null timing means CIA; and whether the order of a module's authors means anything (the
-first being the main author), which would replace the alphabetical order.
+and whether the order of a module's authors means anything (the first being the main author), which
+would replace the alphabetical order: 176 of 2,452 sets of co-authors appear in more than one order.
 
 
 ## B69. Now Playing's actions in one scrolling row — merged into develop 2026-11-15
