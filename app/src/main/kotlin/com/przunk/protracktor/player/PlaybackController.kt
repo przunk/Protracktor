@@ -3758,6 +3758,10 @@ class PlaybackController private constructor(private val context: Context) {
                 while (track != null || _state.value.loadingTrack) delay(IDLE_CHECK_MS)
                 delay(RESOLVE_GAP_MS)
 
+                // Asked before each, so walking off Wi-Fi stops what has not begun. A row skipped here
+                // keeps its file name and is pending again the next time this pass starts.
+                if (!BackgroundReads.allowed(ref.id, _state.value.cacheAhead, ::networkIsMetered, browseCache::onPhoneOf)) continue
+
                 val startedAt = SystemClock.elapsedRealtime()
                 val bytes = trackFiles.read(ref) ?: continue
                 ensureActive()
