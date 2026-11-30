@@ -10,6 +10,25 @@ been overtaken by work already done, it says so.
 
 ---
 
+## B71. Floating controls: Keep asks twice, a line with the tune, the app's colours — idea, raised 2026-11-30
+
+Raised by me on 2026-11-30 for the floating panel (Previous, Play, Next, Keep). Nothing built.
+
+- **Keep is easy to hit by mistake**, so it should ask for a second tap. What a stray tap does today,
+  from the code: it adds the tune to the open playlist and saves the playlist **with every earlier
+  unsaved edit**; a tap never removes. A plain double tap would leave the first tap doing and saying
+  nothing, so the agent proposes two steps instead: the first tap turns the button into "Tap again"
+  for about three seconds, the second saves; a change of tune cancels it. Not decided.
+- **One subtle line above the controls with the tune playing**, as low as possible. Feasible from the
+  code: the panel is the app's own overlay window drawn in Compose, sized to its content, 288 dp wide;
+  its state (`FloatingControlsState`) carries no title yet. One `labelSmall` line, title and author,
+  cut with an ellipsis; it adds about 16 dp at normal text size and grows with enlarged text.
+- **The theme's colours, perhaps.** I want to see it first. Today the panel is dark whatever the app's
+  theme: `ProtracktorTheme(DARK, dynamicColour = false)` over a fixed translucent `0xDC101820` with
+  white text, for legibility over a busy map. The app's own choice (theme, and wallpaper colours on
+  Android 12 and later) can be used instead; the background has to stay opaque enough for the same
+  legibility. **Next step:** pictures of today's panel beside variants, light and dark, over a map.
+
 ## B70. AMP's own knowledge: the right replay timing, and the real authors — merged into develop 2026-11-25, raised 2026-11-19
 
 Raised by Ben (AMP) on 2026-11-19, with two problems the daily module map cannot solve:
