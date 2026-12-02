@@ -201,6 +201,51 @@ prefix	sndh	sc68	Atari ST
 prefix	mdat	uade	Amiga
 prefix	cust	uade	Amiga
 
+
+# Prefixes for catalogue rows only (`docs/STATUS.md` C148): AMP names a module by its format first,
+# `XM.Strap-on`. Each measured on Modland's files of the format renamed the AMP way. Never a reason to
+# take a local file for a tune: `it.jpg` stays a picture. The page keeps them apart and offers no AMP.
+catalogue-prefix	xm	openmpt	PC
+catalogue-prefix	it	openmpt	PC
+catalogue-prefix	s3m	openmpt	PC
+catalogue-prefix	mtm	openmpt	PC
+catalogue-prefix	dmf	openmpt	PC
+catalogue-prefix	669	openmpt	PC
+catalogue-prefix	ptm	openmpt	PC
+catalogue-prefix	stm	openmpt	PC
+catalogue-prefix	ult	openmpt	PC
+catalogue-prefix	mt2	openmpt	PC
+catalogue-prefix	mptm	openmpt	PC
+catalogue-prefix	far	openmpt	PC
+catalogue-prefix	mdl	openmpt	PC
+catalogue-prefix	dtm	openmpt	PC
+catalogue-prefix	ams	openmpt	PC
+catalogue-prefix	dsm	openmpt	PC
+catalogue-prefix	plm	openmpt	PC
+catalogue-prefix	amf	openmpt	PC
+catalogue-prefix	gt2	openmpt	PC
+catalogue-prefix	oct	openmpt	Atari ST
+catalogue-prefix	gmc	openmpt	Amiga
+catalogue-prefix	st26	openmpt	-
+catalogue-prefix	ftm	openmpt	Nintendo
+catalogue-prefix	tcb	openmpt	Amiga
+catalogue-prefix	fc13	openmpt	Amiga
+catalogue-prefix	mm8	openmpt	Amiga
+catalogue-prefix	sfx2	openmpt	-
+catalogue-prefix	thx	hively	-
+catalogue-prefix	dss	uade	-
+catalogue-prefix	bp	uade	Amiga
+catalogue-prefix	bp3	uade	Amiga
+catalogue-prefix	aon	uade	Amiga
+catalogue-prefix	ml	uade	Amiga
+catalogue-prefix	prt	uade	Amiga
+catalogue-prefix	emod	uade	-
+catalogue-prefix	jam	uade	Amiga
+catalogue-prefix	sa	uade	Amiga
+catalogue-prefix	dmu	uade	Amiga
+catalogue-prefix	dmu2	uade	-
+catalogue-prefix	sid2	uade	Amiga
+
 # Directories whose files nothing here plays, whatever their names say (`docs/STATUS.md` C88).
 #
 # The index decides by name, and these names belong to another format: Deflemask's `.dmf` is read

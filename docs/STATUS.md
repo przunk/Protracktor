@@ -24,7 +24,7 @@ Production-access application submitted again on 2026-11-24, with 1.13.0 in clos
 Production-access reapplication submitted 2026-10-26 at 21:06; reviewed 2026-10-27 at 23:08, as displayed by Play Console. Google requires an additional 14 days of closed testing with real testers before applying again.
 Historical dated checks below describe their own builds; they are not current test counts.
 
-## C148 AMP's XM, IT, S3M and other PC modules are not offered — open, found 2026-11-30
+## C148 AMP's XM, IT, S3M and other PC modules are not offered — fixed on a branch 2026-12-02, found 2026-11-30
 
 Found while testing C147 (AMP bookmarks after B70). AMP names a module by its format first
 (`XM.Strap-on`), and a catalogue row is offered only when its extension or its prefix is one the app
@@ -35,6 +35,26 @@ libopenmpt plays XM, IT, S3M and MTM, so most of them should play; **not tried**
 whether AMP was meant to be Amiga only. Nothing changed. Adding prefixes changes every index's
 fingerprint and what a local scan claims, so it is its own task.
 
+
+**Fixed on `fix/c148-amp-format-prefixes`, 2026-12-02**, as an unattended goal. **Measured first:** for
+each AMP prefix whose format is known, eight files (fewer where Modland has fewer) of the same format
+from Modland, renamed the AMP way (`XM.title`) and played three seconds through the WASM build of the
+app's own engine (`scripts/probe-amp-prefixes.mjs`) and, for the Amiga formats only UADE plays, through
+the native UADE probe. All played: XM, IT, S3M, MTM, DMF, 669, PTM, STM, ULT, MT2, MPTM, FAR, MDL, DTM,
+AMS, DSM, PLM, AMF, GT2, OCT, GMC, ST26, FTM, TCB, FC13, MM8 and SFX2 by libopenmpt, THX by
+HivelyTracker, and DSS, BP, BP3, AON, ML, PRT, EMOD, JAM, SA, DMU, DMU2 and SID2 by UADE; one S3M and one
+GT2 rendered three silent seconds. Results in `dist/evidence/c148/`. SFX2 was tried on SoundFX 1.x
+files; AMP's are 2.0, which libopenmpt reads with MultiMedia Sound's loader, and MM8 played through it.
+**Built:** a list of prefixes for catalogue rows only (`SupportedFormats.cataloguePrefixes`, the
+`catalogue-prefix` rows of `web/src/formats.tsv`), part of the list's fingerprint, so a stored index is
+re-decided at the next start without a download; the rows are labelled by their format; a UADE one
+says the replay routines are needed. **A local file is judged as before**: `it.jpg` stays a picture.
+`oct` joins the Atari ST names (Octalyser). On the real map: **175,017 of 177,847 offered**, 51,346
+more (XM 29,006, IT 10,561, S3M 9,101...), 50,515 of them PC. **Taken in my absence:** FST (1,863), OSS
+(939), ABK (22) and six single files stay hidden: what FST and OSS are on AMP is not known here and no
+file of AMP's could be tried; a question for Ben. **Checked:** `SupportedFormatsTest`,
+`SupportedFormatsFileTest`, `CataloguePlayableTest` on real SQLite, a page check, eight rules broken once
+each. **Not checked:** AMP's own files, which this machine cannot fetch, and the phone.
 ## C147 B70 breaks bookmarks of AMP authors made before it — fixed 2026-11-30, merged into develop 2026-12-01, not in any release
 
 Found by reading the code before 1.14.0; no report. A saved place is kept by catalogue, format and

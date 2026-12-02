@@ -354,9 +354,7 @@ class CatalogueStore(context: Context) {
      * @return how many rows are playable afterwards, so the caller can say what changed.
      */
     suspend fun refreshPlayable(): Int = withContext(Dispatchers.IO) {
-        val (sql, bound) = playableUpdate(
-            SupportedFormats.extensions, SupportedFormats.prefixes, SupportedFormats.refusedDirectories,
-        )
+        val (sql, bound) = playableUpdate()
         helper.writableDatabase.transaction {
             execSQL(sql, bound)
             // And every row's platform, by the same rule a new row is written with (C89).
@@ -672,9 +670,10 @@ internal fun catalogueVisibility(ampEnabled: Boolean): Pair<String, Array<String
  * of it that could drift.
  */
 internal fun playableUpdate(
-    extensions: Collection<String>,
-    prefixes: Collection<String>,
-    refusedDirectories: Collection<String>,
+    extensions: Collection<String> = SupportedFormats.extensions,
+    // A stored row is a catalogue's, so the catalogue-only prefixes count too (C148).
+    prefixes: Collection<String> = SupportedFormats.prefixes + SupportedFormats.cataloguePrefixes,
+    refusedDirectories: Collection<String> = SupportedFormats.refusedDirectories,
 ): Pair<String, Array<String>> {
     val ext = extensions.joinToString(",") { "?" }
     val pre = prefixes.joinToString(",") { "?" }

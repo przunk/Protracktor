@@ -84,7 +84,8 @@ object Platforms {
             "hippel st", "hippel st coso", "special fx st",
         ),
         // The last four are ST replays that UADE runs on its emulated Amiga.
-        names = setOf("sndh", "sc68", "ym", "etx", "soc", "sog", "hst", "doda"),
+        // `oct`: Octalyser, a Falcon and ST tracker, as AMP names its files (C148).
+        names = setOf("sndh", "sc68", "ym", "etx", "soc", "sog", "hst", "doda", "oct"),
     )
 
     val ATARI_8BIT = Platform(

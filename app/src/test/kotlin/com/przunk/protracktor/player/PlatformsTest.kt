@@ -35,7 +35,8 @@ class PlatformsTest {
     /** And nothing is claimed for a platform that the app does not actually recognise. */
     @Test
     fun `no platform claims a name the app does not`() {
-        val known = SupportedFormats.extensions + SupportedFormats.prefixes
+        // A catalogue-only prefix is a name the app recognises too, in a catalogue's rows (C148: `oct`).
+        val known = SupportedFormats.extensions + SupportedFormats.prefixes + SupportedFormats.cataloguePrefixes
         val invented = Platforms.all.flatMap { p -> p.names.map { p.name to it } }
             .filter { it.second !in known }
         assertTrue("names no backend claims: $invented", invented.isEmpty())
