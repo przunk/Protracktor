@@ -1,3 +1,3 @@
-New: a welcome screen for a fresh install, with where to start, and one-time tips for the gestures (swipe to queue, the player, the Queue, the dice, hold to delete). Settings → About shows either again.
-Clearer: shuffle, repeat, the search scope and filter chips show "on" by shape, not by colour alone.
-Fixed: Search no longer offers tunes removed from every playlist; switching subsong during a long seek no longer freezes; big catalogues download with less memory.
+New: AMP files modules under their real composers, co-authors included, and plays the modules it marks as VBL at the right speed.
+Floating controls: Keep asks for a second tap, a line shows the tune, and the panel takes the app's colours.
+Fixed: bookmarked AMP authors open after the change; Search's "showing N of about M" no longer stays in folders; alarm titles keep accented letters; titles are not downloaded in the background on mobile data under "Cache folders ahead: Wi-Fi only".
