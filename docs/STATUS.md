@@ -57,8 +57,8 @@ file of AMP's could be tried; a question for Ben. **Checked:** `SupportedFormats
 each. **Not checked:** AMP's own files, which this machine cannot fetch.
 
 **On the phone, 2026-12-04** (APK 1709, `dd991a08`), as I reported: the index refreshed, XM, IT, S3M and
-the other new folders are there and play, and PC lists AMP's modules; **but there is no MTM folder**
-(C150). The UADE formats without the replay routines, and browsing on mobile data, are left for later.
+the other new folders are there and play, and PC lists AMP's modules; with a folder missing that
+turned out to be an older build on the phone (C150, closed). The UADE formats without the replay routines, and browsing on mobile data, are left for later.
 Merged into `develop` on 2026-12-04 (`6be2c103`) at my word.
 ## C147 B70 breaks bookmarks of AMP authors made before it — fixed 2026-11-30, merged into develop 2026-12-01, not in any release
 
@@ -103,13 +103,16 @@ after; Search's results still show it. **Checked on the phone** (APK 1679, `4b9b
 searching for "a", an AMP author's folder no longer shows the line. Merged into `develop` on
 2026-11-25.
 
-## C150 No MTM folder in AMP on the phone after C148 — open, found 2026-12-04
+## ~~C150 No MTM folder in AMP on the phone after C148~~ — not a defect, closed 2026-12-05, found 2026-12-04
 
 Reported by me on 2026-12-04 from APK 1709: AMP shows the new formats' folders but not MTM. **On the host**
 the same map, stored through the real `CatalogueStore` and listed by `formats` as Browse lists them, has
 `MTM` with 638 modules by 140 authors, its rows offered (`dist/evidence/c148/formats-probe.txt`). So the
 cause is not in the rule as tested. **Not known yet:** what the phone's list shows around MT2 and OCT,
 and whether its map is newer than the one of 2026-11-22.
+
+**Closed 2026-12-05:** the phone was running an older build than APK 1709, as I found in Settings → About;
+with 1709 the folders are there, MTM among them.
 
 ## C149 A shell test can run out of time while the app starts — open, seen 2026-11-30
 
