@@ -313,6 +313,46 @@ int main() {
         const auto samples = f.stream()->render();
         require(samples[0] == 0.75f && samples[1] == 0.25f, "Narrow did not mix 75/25");
     });
+    check("balance to the right through JNI quietens the left and keeps the right (B72)", [] {
+        Fixture f;
+        f.decoder->left = 0.5f;
+        f.decoder->right = 0.5f;
+        Java_com_przunk_protracktor_engine_NativeEngine_nativeSetBalance(
+            nullptr, nullptr, reinterpret_cast<jlong>(&f.player), 40);
+        f.player.start();
+        const auto samples = f.stream()->render();
+        require(std::abs(samples[0] - 0.3f) < 1e-6f && samples[1] == 0.5f, "right 40 is not left at 60%");
+    });
+    check("balance to the left quietens the right; the far ends silence a side", [] {
+        Fixture f;
+        f.decoder->left = 0.5f;
+        f.decoder->right = 0.5f;
+        f.player.setBalance(-150); // clamped to -100
+        f.player.start();
+        const auto samples = f.stream()->render();
+        require(samples[0] == 0.5f && samples[1] == 0.0f, "left 100 did not silence the right");
+    });
+    check("the centre leaves samples untouched, signed zero included", [] {
+        Fixture f;
+        f.decoder->left = -0.0f;
+        f.decoder->right = -0.625f;
+        f.player.setBalance(0);
+        f.player.start();
+        const auto samples = f.stream()->render();
+        require(std::signbit(samples[0]) && samples[0] == 0.0f && samples[1] == -0.625f, "the centre altered PCM");
+    });
+    check("a change while playing ramps instead of jumping", [] {
+        Fixture f;
+        f.decoder->left = 1.0f;
+        f.decoder->right = 1.0f;
+        f.player.start();
+        (void)f.stream()->render();
+        f.player.setBalance(100);
+        const auto samples = f.stream()->render();
+        require(samples[0] > 0.9f && samples[0] < 1.0f, "the first frame after a change already jumped");
+        for (std::size_t i = 2; i < samples.size(); i += 2)
+            require(samples[i - 2] - samples[i] < 0.01f, "the left side fell faster than the ramp");
+    });
     check("Mono sends a left-only signal equally to both ears", [] {
         Fixture f;
         f.decoder->right = 0.0f;

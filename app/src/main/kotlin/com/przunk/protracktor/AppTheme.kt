@@ -44,6 +44,7 @@ object Appearance {
     private const val CACHE_AHEAD = "cache_ahead"
     private const val SHARE_AUDIO_MINUTES = "share_audio_minutes"
     private const val STEREO_MIX = "stereo_mix"
+    private const val BALANCE = "balance"
     private const val VOLUME_NORMALIZATION = "volume_normalization"
     private const val FLOATING_CONTROLS = "floating_controls_enabled"
     private const val DOCK_COLLAPSED = "dock_collapsed"
@@ -228,6 +229,17 @@ object Appearance {
     fun selectVolumeNormalization(context: Context, enabled: Boolean): Boolean {
         if (volumeNormalization(context)==enabled) return false
         prefs(context).edit().putBoolean(VOLUME_NORMALIZATION,enabled).apply()
+        return true
+    }
+
+    /** Left and right volume (B72); the centre when never set. */
+    fun balance(context: Context): Int =
+        com.przunk.protracktor.player.Balance.of(prefs(context).getInt(BALANCE, com.przunk.protracktor.player.Balance.CENTRE))
+
+    fun selectBalance(context: Context, value: Int): Boolean {
+        val balance = com.przunk.protracktor.player.Balance.of(value)
+        if (balance(context) == balance) return false
+        prefs(context).edit().putInt(BALANCE, balance).apply()
         return true
     }
 
