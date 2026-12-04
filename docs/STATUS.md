@@ -24,7 +24,7 @@ Production-access application submitted again on 2026-11-24, with 1.13.0 in clos
 Production-access reapplication submitted 2026-10-26 at 21:06; reviewed 2026-10-27 at 23:08, as displayed by Play Console. Google requires an additional 14 days of closed testing with real testers before applying again.
 Historical dated checks below describe their own builds; they are not current test counts.
 
-## C148 AMP's XM, IT, S3M and other PC modules are not offered — fixed on a branch 2026-12-02, found 2026-11-30
+## C148 AMP's XM, IT, S3M and other PC modules are not offered — fixed 2026-12-02, merged into develop 2026-12-04, found 2026-11-30
 
 Found while testing C147 (AMP bookmarks after B70). AMP names a module by its format first
 (`XM.Strap-on`), and a catalogue row is offered only when its extension or its prefix is one the app
@@ -54,7 +54,12 @@ more (XM 29,006, IT 10,561, S3M 9,101...), 50,515 of them PC. **Taken in my abse
 (939), ABK (22) and six single files stay hidden: what FST and OSS are on AMP is not known here and no
 file of AMP's could be tried; a question for Ben. **Checked:** `SupportedFormatsTest`,
 `SupportedFormatsFileTest`, `CataloguePlayableTest` on real SQLite, a page check, eight rules broken once
-each. **Not checked:** AMP's own files, which this machine cannot fetch, and the phone.
+each. **Not checked:** AMP's own files, which this machine cannot fetch.
+
+**On the phone, 2026-12-04** (APK 1709, `dd991a08`), as I reported: the index refreshed, XM, IT, S3M and
+the other new folders are there and play, and PC lists AMP's modules; **but there is no MTM folder**
+(C150). The UADE formats without the replay routines, and browsing on mobile data, are left for later.
+Merged into `develop` on 2026-12-04 (`6be2c103`) at my word.
 ## C147 B70 breaks bookmarks of AMP authors made before it — fixed 2026-11-30, merged into develop 2026-12-01, not in any release
 
 Found by reading the code before 1.14.0; no report. A saved place is kept by catalogue, format and
@@ -97,6 +102,14 @@ and 450,000 matches left in the state showed the line before the fix (the test f
 after; Search's results still show it. **Checked on the phone** (APK 1679, `4b9b1370`, 2026-11-25): after
 searching for "a", an AMP author's folder no longer shows the line. Merged into `develop` on
 2026-11-25.
+
+## C150 No MTM folder in AMP on the phone after C148 — open, found 2026-12-04
+
+Reported by me on 2026-12-04 from APK 1709: AMP shows the new formats' folders but not MTM. **On the host**
+the same map, stored through the real `CatalogueStore` and listed by `formats` as Browse lists them, has
+`MTM` with 638 modules by 140 authors, its rows offered (`dist/evidence/c148/formats-probe.txt`). So the
+cause is not in the rule as tested. **Not known yet:** what the phone's list shows around MT2 and OCT,
+and whether its map is newer than the one of 2026-11-22.
 
 ## C149 A shell test can run out of time while the app starts — open, seen 2026-11-30
 
