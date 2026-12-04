@@ -1402,6 +1402,9 @@ if (window.__api) {
   const phone = browser.replace(';zxtune:none', '').replace(';uade:none', '');
 
   check(table.extensions.size > 100 && table.prefixes.size > 10, 'the real list is read, extensions and prefixes');
+  // C148: the phone's catalogue-only prefixes are read apart, and make no file a tune on the page.
+  check(table.cataloguePrefixes.has('xm') && !table.prefixes.has('xm') && !table.extensions.has('catalogue-prefix')
+    && !archive.playable(table, new Set())('it.jpg'), 'catalogue-only prefixes are kept apart from the page\'s rules');
   // C88: a directory whose files nothing here plays is not offered, whatever the names say -- and the
   // same name elsewhere still is. The index keeps the rows; only the verdict changes.
   {

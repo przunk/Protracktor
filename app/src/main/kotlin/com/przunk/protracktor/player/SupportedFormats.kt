@@ -50,7 +50,8 @@ object SupportedFormats {
     /** Whether [fileName] is a name nothing but UADE plays. */
     fun needsUade(fileName: String): Boolean {
         val name = fileName.substringAfterLast('/').lowercase()
-        return extensionOf(name) in uadeExtensions || prefixOf(name) in uadePrefixes
+        return extensionOf(name) in uadeExtensions || prefixOf(name) in uadePrefixes ||
+            prefixOf(name) in uadeCataloguePrefixes
     }
 
 
@@ -177,6 +178,29 @@ object SupportedFormats {
     ) + uadePrefixes
 
     /**
+     * **Prefixes for catalogue rows only** (`docs/STATUS.md` C148, 2026-12-02): AMP names every module
+     * by its format first, `XM.Strap-on`, and these are the ones it uses that the app plays -- each
+     * measured on Modland's files of that format renamed the AMP way, through the engine built from
+     * this source and UADE (`scripts/probe-amp-prefixes.mjs`, `dist/evidence/c148/`). 54,000 of AMP's
+     * modules were never offered for want of them.
+     *
+     * Not for a local file: there a first word is no evidence, and `it.jpg` or `far.txt` in a folder
+     * must not become a tune (C135). FST, OSS, ABK and a few single files stay out: what they are on
+     * AMP is not known here, or nothing was there to try.
+     */
+    val cataloguePrefixes: Set<String> get() = libopenmptCataloguePrefixes + uadeCataloguePrefixes + setOf("thx")
+
+    private val libopenmptCataloguePrefixes = setOf(
+        "xm", "it", "s3m", "mtm", "dmf", "669", "ptm", "stm", "ult", "mt2", "mptm", "far", "mdl", "dtm",
+        "ams", "dsm", "plm", "amf", "gt2", "oct", "gmc", "st26", "ftm", "tcb", "fc13", "mm8", "sfx2",
+    )
+
+    /** Of those, the ones only UADE plays: offered, and playing once the replay routines are downloaded. */
+    val uadeCataloguePrefixes: Set<String> = setOf(
+        "dss", "bp", "bp3", "aon", "ml", "prt", "emod", "jam", "sa", "dmu", "dmu2", "sid2",
+    )
+
+    /**
      * A short label for what a file is, for the playlist row.
      *
      * The extension, upper-cased — `SAP`, `MOD`, `SPC`. Crude, and right nearly always: the backend
@@ -188,7 +212,9 @@ object SupportedFormats {
         val extension = name.substringAfterLast('.', "")
         if (extension.isNotEmpty() && extension in extensions) return extension.uppercase()
         val prefix = name.substringBefore('.', "")
-        if (prefix.isNotEmpty() && name.contains('.') && prefix in prefixes) return prefix.uppercase()
+        if (prefix.isNotEmpty() && name.contains('.') && (prefix in prefixes || prefix in cataloguePrefixes)) {
+            return prefix.uppercase()
+        }
         return extension.uppercase()
     }
 
@@ -206,10 +232,18 @@ object SupportedFormats {
      * list differs.
      */
     val fingerprint: String
-        get() = "names:%08x".format(
-            (extensions.sorted() + "|" + prefixes.sorted() + "|" + refusedDirectories.sorted())
-                .joinToString(",").hashCode()
-        )
+        get() = fingerprintOf(extensions, prefixes, refusedDirectories, cataloguePrefixes)
+
+    /** [fingerprint] of any lists: what a stored index is compared with (C148 added the last). */
+    internal fun fingerprintOf(
+        extensions: Collection<String>,
+        prefixes: Collection<String>,
+        refused: Collection<String>,
+        cataloguePrefixes: Collection<String>,
+    ): String = "names:%08x".format(
+        (extensions.sorted() + "|" + prefixes.sorted() + "|" + refused.sorted() + "|" + cataloguePrefixes.sorted())
+            .joinToString(",").hashCode()
+    )
 
     /**
      * Whether a name is one this build claims **anywhere** — a catalogue or a local file.
@@ -236,7 +270,7 @@ object SupportedFormats {
      * stored index is written with and re-decided by -- `CatalogueStore` asks this and nothing else.
      */
     fun offeredInCatalogue(format: String, fileName: String): Boolean =
-        format !in refusedDirectories && inCatalogueIndex(fileName)
+        format !in refusedDirectories && (inCatalogueIndex(fileName) || prefixOf(fileName) in cataloguePrefixes)
 
     /**
      * The two halves a name is judged by, **kept apart from the judging**.
