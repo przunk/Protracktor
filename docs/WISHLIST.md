@@ -10,7 +10,7 @@ been overtaken by work already done, it says so.
 
 ---
 
-## B72. Left and right volume (balance) — built on a branch 2026-12-05, raised 2026-12-04
+## B72. Left and right volume (balance) — merged into develop 2026-12-05, raised 2026-12-04
 
 Raised by me on 2026-12-04: in the car, sitting at the wheel on the left, the left speaker drowns the rest.
 Narrow stereo helped, because Amiga modules put whole instruments on one side; what was left is only the
@@ -28,7 +28,8 @@ leaving samples untouched, the ramp; each broken once), `BalancePreferencesTest`
 `SettingsStereoMixTest`; seven Kotlin rules broken once each. **Not checked:** the two lines that hand it to
 a tune when it opens (no test opens a real tune), the web player (no balance there), and the phone.
 
-**On the phone, 2026-12-05** (APK 1713, `87141aee`): I reported it working. **Not yet:** the car.
+**On the phone, 2026-12-05** (APK 1713, `87141aee`): I reported it working. **Not yet:** the car. Merged into `develop` on
+2026-12-05 at my word, before the car.
 
 ## B71. Floating controls: Keep asks twice, a line with the tune, the app's colours — merged into develop 2026-12-01, raised 2026-11-30
 
