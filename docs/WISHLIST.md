@@ -10,6 +10,26 @@ been overtaken by work already done, it says so.
 
 ---
 
+## B72. Left and right volume (balance) — built on a branch 2026-12-05, raised 2026-12-04
+
+Raised by me on 2026-12-04: in the car, sitting at the wheel on the left, the left speaker drowns the rest.
+Narrow stereo helped, because Amiga modules put whole instruments on one side; what was left is only the
+nearer speaker being louder. Decided 2026-12-05: a balance slider first; remembering the stereo mix and
+balance per audio output (the car's Bluetooth by its name) stays an idea until the slider has been used.
+
+**Built on `feature/b72-balance`, 2026-12-05:** Settings → Balance, under the stereo mix: -100 to 100 in
+steps of 5, heard while dragging, stored as it moves; towards a side, the other side gets quieter and
+this one keeps its level; the far ends silence a side; Centre resets it. The value is said in words, also
+to TalkBack ("Right: left side 30% quieter"). The engine applies it after the loudness normaliser, so
+normalisation still measures the music, with a 10 ms ramp and no work at the centre. Every tune opened
+takes it. **Not applied** to shared audio or to alarms, which are files, not this listening place.
+**Checked:** host audio checks on the real `player_oboe.cpp` through JNI (each side, the clamp, the centre
+leaving samples untouched, the ramp; each broken once), `BalancePreferencesTest`, the Settings slider in
+`SettingsStereoMixTest`; seven Kotlin rules broken once each. **Not checked:** the two lines that hand it to
+a tune when it opens (no test opens a real tune), the web player (no balance there), and the phone.
+
+**On the phone, 2026-12-05** (APK 1713, `87141aee`): I reported it working. **Not yet:** the car.
+
 ## B71. Floating controls: Keep asks twice, a line with the tune, the app's colours — merged into develop 2026-12-01, raised 2026-11-30
 
 Raised by me on 2026-11-30 for the floating panel (Previous, Play, Next, Keep). Nothing built.

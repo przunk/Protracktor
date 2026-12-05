@@ -630,6 +630,8 @@ fun ProtracktorApp(
                         playAllSubsongs = state.playAllSubsongs,
                         stereoMix = state.stereoMix,
                         onStereoMixSelected = viewModel::setStereoMix,
+                        balance = state.balance,
+                        onBalanceChanged = viewModel::setBalance,
                         volumeNormalization = state.volumeNormalization,
                         onVolumeNormalizationChanged = viewModel::setVolumeNormalization,
                         floatingControlsEnabled = state.floatingControlsEnabled,

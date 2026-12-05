@@ -97,6 +97,11 @@
     <string name="settings_playback">Playback</string>
     <string name="settings_stereo_mix">Stereo mix</string>
     <string name="settings_stereo_mix_detail" formatted="false">Original keeps the source stereo. Narrow brings the channels closer (50% width). Mono plays the same channel mix in both ears. Applies immediately to playback, not shared audio.</string>
+    <string name="settings_balance">Balance</string>
+    <string name="settings_balance_detail">Turns one side down, for a seat nearer one speaker, such as the driver\'s in a car: move it away from the side that is too loud. Not applied to shared audio or alarms.</string>
+    <string name="settings_balance_centre">Centre</string>
+    <string name="settings_balance_right">Right: left side %1$,d%% quieter</string>
+    <string name="settings_balance_left">Left: right side %1$,d%% quieter</string>
     <string name="settings_stereo_mix_original">Original</string>
     <string name="settings_stereo_mix_narrow">Narrow</string>
     <string name="settings_stereo_mix_mono">Mono</string>

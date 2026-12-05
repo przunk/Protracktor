@@ -216,6 +216,8 @@ object NativeEngine {
 
         /** Applies playback width without changing the decoder or opening another output. */
         fun setStereoMix(mode: StereoMix) = nativeSetStereoWidth(handle(), mode.widthPercent)
+        /** -100 to 100, the centre 0 (B72). */
+        fun setBalance(percent: Int) = nativeSetBalance(handle(), percent)
 
         fun setNormalization(enabled: Boolean, profile: LoudnessProfile? = null) = nativeSetNormalization(
             handle(),enabled,profile?.seconds ?: 0.0,profile?.lufs ?: -100.0,profile?.peak ?: 0.0,profile?.complete ?: false)
@@ -307,6 +309,7 @@ object NativeEngine {
     @JvmStatic private external fun nativeBackendsFingerprint(): String
     @JvmStatic private external fun nativeSetGain(handle: Long, gain: Float)
     @JvmStatic private external fun nativeSetStereoWidth(handle: Long, percent: Int)
+    @JvmStatic private external fun nativeSetBalance(handle: Long, percent: Int)
     @JvmStatic private external fun nativeDescribe(handle: Long): String
     @JvmStatic private external fun nativePositionSeconds(handle: Long): Double
     @JvmStatic private external fun nativeDurationSeconds(handle: Long): Double
