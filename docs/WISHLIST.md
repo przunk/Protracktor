@@ -28,6 +28,8 @@ leaving samples untouched, the ramp; each broken once), `BalancePreferencesTest`
 `SettingsStereoMixTest`; seven Kotlin rules broken once each. **Not checked:** the two lines that hand it to
 a tune when it opens (no test opens a real tune), the web player (no balance there), and the phone.
 
+**On the phone, 2026-12-05** (APK 1713, `87141aee`): I reported it working. **Not yet:** the car.
+
 ## B71. Floating controls: Keep asks twice, a line with the tune, the app's colours — merged into develop 2026-12-01, raised 2026-11-30
 
 Raised by me on 2026-11-30 for the floating panel (Previous, Play, Next, Keep). Nothing built.
