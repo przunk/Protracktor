@@ -43,6 +43,10 @@ object PlayerIcons {
     val Person: ImageVector by lazy { icon("Person", "M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21v-3c0-3 3.6-5 8-5s8 2 8 5v3z") }
     val Calendar: ImageVector by lazy { icon("Calendar", "M6 2h2v3h8V2h2v3h3v17H3V5h3zM5 10v10h14V10zM7 12h3v3H7zM12 12h3v3h-3z") }
     val Label: ImageVector by lazy { icon("Label", "M2 3h9l11 11-8 8L2 10zM7 5a2 2 0 1 0 0 4 2 2 0 0 0 0-4z") }
+    // Material's volume_mute, volume_up and graphic_eq, for how loud each track plays (B74).
+    val VolumeAsDecoded: ImageVector by lazy { icon("VolumeAsDecoded", "M7 9v6h4l5 5V4l-5 5H7z") }
+    val VolumeMaximised: ImageVector by lazy { icon("VolumeMaximised", "M3 9v6h4l5 5V4L7 9H3zm13.5 3c0-1.77-1.02-3.29-2.5-4.03v8.05c1.48-.73 2.5-2.25 2.5-4.02zM14 3.23v2.06c2.89.86 5 3.54 5 6.71s-2.11 5.85-5 6.71v2.06c4.01-.91 7-4.49 7-8.77s-2.99-7.86-7-8.77z") }
+    val VolumeEven: ImageVector by lazy { icon("VolumeEven", "M7 18h2V6H7v12zm4 4h2V2h-2v20zm-8-8h2v-4H3v4zm12 4h2V6h-2v12zm4-8v4h2v-4h-2z") }
     val Check: ImageVector by lazy { icon("Check", "M9 16.2 4.8 12l-1.4 1.4L9 19 21 7l-1.4-1.4L9 16.2z") }
     val Answer: ImageVector by lazy {
         icon("Answer", "M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm0 2a8 8 0 1 1 0 16 8 8 0 0 1 0-16z", hollow = true)

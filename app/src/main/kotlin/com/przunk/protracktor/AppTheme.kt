@@ -46,6 +46,7 @@ object Appearance {
     private const val STEREO_MIX = "stereo_mix"
     private const val BALANCE = "balance"
     private const val VOLUME_NORMALIZATION = "volume_normalization"
+    private const val TRACK_VOLUME = "track_volume"
     private const val FLOATING_CONTROLS = "floating_controls_enabled"
     private const val DOCK_COLLAPSED = "dock_collapsed"
     private const val HINTS_SEEN = "hints_seen"
@@ -186,7 +187,18 @@ object Appearance {
     fun stereoMix(context: Context): com.przunk.protracktor.player.StereoMix =
         com.przunk.protracktor.player.StereoMix.fromStored(prefs(context).getString(STEREO_MIX, null))
 
-    fun volumeNormalization(context: Context): Boolean = prefs(context).getBoolean(VOLUME_NORMALIZATION,false)
+    /** The switch before B74, read only to carry its choice over. */
+    private fun volumeNormalization(context: Context): Boolean = prefs(context).getBoolean(VOLUME_NORMALIZATION,false)
+
+    fun trackVolume(context: Context): com.przunk.protracktor.player.TrackVolume =
+        com.przunk.protracktor.player.TrackVolume.fromStored(prefs(context).getString(TRACK_VOLUME, null))
+            ?: com.przunk.protracktor.player.TrackVolume.fromOldSwitch(volumeNormalization(context))
+
+    fun selectTrackVolume(context: Context, volume: com.przunk.protracktor.player.TrackVolume): Boolean {
+        if (trackVolume(context) == volume) return false
+        prefs(context).edit().putString(TRACK_VOLUME, volume.stored).apply()
+        return true
+    }
 
     /** Whether the dock is in its smaller form (redesign E2). Expanded until chosen otherwise. */
     fun dockCollapsed(context: Context): Boolean = prefs(context).getBoolean(DOCK_COLLAPSED, false)
@@ -226,11 +238,6 @@ object Appearance {
         return true
     }
 
-    fun selectVolumeNormalization(context: Context, enabled: Boolean): Boolean {
-        if (volumeNormalization(context)==enabled) return false
-        prefs(context).edit().putBoolean(VOLUME_NORMALIZATION,enabled).apply()
-        return true
-    }
 
     /** Left and right volume (B72); the centre when never set. */
     fun balance(context: Context): Int =

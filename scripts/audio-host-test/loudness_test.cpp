@@ -96,6 +96,28 @@ int main() {
         auto b=tone(44100,1,.1f); n.process(b.data(),b.size()/2,44100);
         require(!n.profile(true).complete,"partial rate-change measurement marked complete");
     });
+    test("Maximised takes the measured peak to -1 dBFS with one gain, and no further than 20 dB (B74)",[] {
+        require(std::abs(VolumeNormalizer::maximisedGainFor({20,-30,.25,false})*.25f-VolumeNormalizer::maximisedCeiling)<1e-6f,
+            "the peak did not land on -1 dBFS");
+        require(std::abs(20*std::log10(VolumeNormalizer::maximisedGainFor({20,-60,.0001,true}))-20)<.001,"no 20 dB cap");
+        require(VolumeNormalizer::maximisedGainFor({20,-5,1.6,true})<1.f,"a track over full scale was not turned down");
+        require(VolumeNormalizer::maximisedGainFor({})==1.f,"an unmeasured track was guessed at");
+    });
+    test("Maximised keeps the dynamics: every sample is scaled by the same gain",[] {
+        VolumeNormalizer n; n.configureGain(true,VolumeNormalizer::maximisedGainFor({20,-30,.4,true}),true,true);
+        auto a=tone(48000,1,.4f); const auto raw=a; n.process(a.data(),a.size()/2,48000);
+        const float g=VolumeNormalizer::maximisedCeiling/.4f;
+        for (std::size_t i=0;i<a.size();++i) require(std::abs(a[i]-raw[i]*g)<1e-5f,"the shape of the music changed");
+    });
+    test("Maximised never guesses up from three seconds, and a later peak cannot pass -1 dBFS",[] {
+        VolumeNormalizer n; n.configureGain(true,VolumeNormalizer::maximisedGainFor({}),false,true);
+        auto quiet=tone(48000,4,.1f); n.process(quiet.data(),quiet.size()/2,48000);
+        float peak=0; for (std::size_t i=quiet.size()/2;i<quiet.size();++i) peak=std::max(peak,std::abs(quiet[i]));
+        require(peak<.1001f,"three seconds of quiet were boosted on a guess");
+        VolumeNormalizer m; m.configureGain(true,VolumeNormalizer::maximisedGainFor({20,-30,.1,false}),true,true);
+        auto loud=tone(48000,1,.6f); m.process(loud.data(),loud.size()/2,48000);
+        for(float x:loud) require(std::abs(x)<=VolumeNormalizer::maximisedCeiling+1e-6f,"a later peak went past -1 dBFS");
+    });
     std::cout<<total<<" loudness checks, "<<failures<<" failed\n";
     return failures?1:0;
 }

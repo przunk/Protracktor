@@ -86,7 +86,7 @@ class SettingsStereoMixTest {
                 Surface {
                     SettingsScreen(
                         playAllSubsongs = false, stereoMix = selected.value,
-                        volumeNormalization = false, onVolumeNormalizationChanged = {},
+                        trackVolume = com.przunk.protracktor.player.TrackVolume.MAXIMISED, onTrackVolumeSelected = {},
                         floatingControlsEnabled = false, onFloatingControlsEnabledChanged = {},
                         navSlots = NavSlots.DEFAULT, alarmsAvailable = false, onNavSlotsChanged = {},
                         balance = balance.value,

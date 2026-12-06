@@ -10,6 +10,38 @@ been overtaken by work already done, it says so.
 
 ---
 
+## B74. Track volume: each track maximised — built on a branch 2026-12-06, raised 2026-12-04
+
+Raised by me on 2026-12-04: other apps play louder. A louder normalisation (B73, -14 LUFS with a
+limiter, on `feature/b73-louder-normalization`) was tried first: on the phone a loud SNDH (Jess, Snow
+Leopard Overture, -13.4 LUFS as decoded) played quieter with it than without, and a MOD (Tempest, fjortis
+mpeg) crackled where the limiter, cutting at once on 0.6% of its samples, worked hard. Analysed on
+2026-12-06: the engine leaves only about 3 dB unused (their peaks -2.9 and -3.5 dBFS); what sounds louder
+elsewhere is music with less dynamic range. Decided 2026-12-06: no limiter; each track turned up to its
+own peak instead. B73 stays unmerged.
+
+**Built on `feature/b74-track-volume`, 2026-12-06:** Settings → Track volume, in place of the
+normalisation switch: **Maximised** (the default), each track up until its highest sample reaches
+-1 dBFS, one gain for all of it, up to +20 dB, nothing limited and the dynamics untouched; **Even**, the
+-18 LUFS normalisation as it was; **As decoded**. The switch carries over: On becomes Even, Off or never
+set becomes Maximised. The peak comes from the first twenty seconds before the start, then from the
+whole song, rendered by a second decoder on a worker while the tune plays and kept with the profiles;
+the gain only ever comes down once playing. Decoders that cannot run two at once (UADE, HivelyTracker,
+ZXTune) keep the start's peak, and the normaliser's guard lowers the gain for good at a louder moment.
+**Measured** on the 48 modules of `dist/evidence/loudness-2026-12/` (computed from their peaks): median
+-14.0 LUFS from -17.2, half of them between -15.3 and -12.3; Snow Leopard +1.9 dB, fjortis mpeg +2.5 dB.
+**Checked:** host checks of the real normaliser and player through JNI (the peak to -1 dBFS, the 20 dB
+cap, one gain, no guess from three seconds, a later peak held at -1 dBFS) and of the whole-song
+measurement finding a peak the start misses; Kotlin tests of the setting, its carrying over and the
+whole-song cache; each rule broken once. **Not checked:** the lines in `PlaybackController` that start the
+whole-song measurement and hand its gain over (no test plays a real tune), the page (unchanged), and the
+phone.
+
+## B75. A thin progress line under the floating controls — idea, raised 2026-12-06
+
+Raised by me on 2026-12-06: a minimal line, about 1 px, under the floating panel's buttons, showing how
+far the tune has played. Not started.
+
 ## B72. Left and right volume (balance) — merged into develop 2026-12-05, raised 2026-12-04
 
 Raised by me on 2026-12-04: in the car, sitting at the wheel on the left, the left speaker drowns the rest.

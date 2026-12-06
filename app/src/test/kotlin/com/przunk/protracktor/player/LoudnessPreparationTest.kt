@@ -106,4 +106,21 @@ class LoudnessPreparationTest {
         val base=LoudnessProfiles.contentKey(bytes,"a.mod",emptyList(),"decoder")
         assertNull(cache.read(LoudnessProfiles.key(base,0,100)))
     }
+
+    @Test fun `the whole song is measured once, kept, and a whole-song profile in the cache is used as it is (B74)`() = kotlinx.coroutines.runBlocking {
+        val cache=LoudnessProfiles(temporary.newFolder()); var wholeRuns=0
+        val preparation=LoudnessPreparation(cache,{"decoder"},
+            measureWhole = { _,_,_,_,_ -> wholeRuns++; doubleArrayOf(180.0,-19.0,.6,1.0,2.0) }) { _,_,_,_,_ -> doubleArrayOf(20.0,-20.0,.3,0.0,2.0) }
+        val bytes=byteArrayOf(1,2,3)
+        val first=preparation.whole(bytes,"tune.mod",emptyList(),2,100)
+        assertEquals(.6,first!!.peak,0.0); assertTrue(first.complete)
+        assertEquals(.6,preparation.whole(bytes,"tune.mod",emptyList(),2,100)!!.peak,0.0)
+        assertEquals("measured once, then read back",1,wholeRuns)
+        // A twenty-second profile stored before does not stand in for the whole song.
+        val key=LoudnessProfiles.key(LoudnessProfiles.contentKey(bytes,"other.mod",emptyList(),"decoder"),2,100)
+        cache.write(key,LoudnessProfile(20.0,-20.0,.3,false))
+        assertEquals(.6,preparation.whole(bytes,"other.mod",emptyList(),2,100)!!.peak,0.0)
+        assertEquals(2,wholeRuns)
+        assertNull("an unresolved subsong is not measured",preparation.whole(bytes,"tune.mod",emptyList(),-1,100))
+    }
 }

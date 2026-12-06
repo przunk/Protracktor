@@ -76,6 +76,13 @@ object SupportedFormats {
     /** Whether [fileName] may be opened beside others during a scan. */
     fun scansInParallel(fileName: String): Boolean = extensionOf(fileName.lowercase()) in scanInParallel
 
+    /**
+     * Whether a second decoder may open [fileName] while another plays (B74): the names only
+     * instance-safe decoders claim, by extension or by AMP's and the Amiga's format-first name.
+     */
+    fun safeBesidePlayback(fileName: String): Boolean =
+        scansInParallel(fileName) || prefixOf(fileName.substringAfterLast('/')) in scanInParallel
+
     /** What the backends handle today. Grows as more are added. */
     val extensions: Set<String> = setOf(
         // The mainstream trackers

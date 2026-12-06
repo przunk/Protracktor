@@ -100,8 +100,8 @@ fun SettingsScreen(
     onDeleteIndex: (String) -> Unit,
     onDeleteSongMetadata: () -> Unit,
     onDeleteReplayRoutines: () -> Unit,
-    volumeNormalization: Boolean,
-    onVolumeNormalizationChanged: (Boolean) -> Unit,
+    trackVolume: com.przunk.protracktor.player.TrackVolume,
+    onTrackVolumeSelected: (com.przunk.protracktor.player.TrackVolume) -> Unit,
     floatingControlsEnabled: Boolean,
     onFloatingControlsEnabledChanged: (Boolean) -> Unit,
     navSlots: NavSlots,
@@ -160,26 +160,23 @@ fun SettingsScreen(
         item { BalanceSetting(balance = balance, onChange = onBalanceChanged) }
 
         item {
-            ListItem(
-                headlineContent = { Text(stringResource(R.string.settings_volume_normalization)) },
-                supportingContent = {
-                    Text(
-                        stringResource(R.string.settings_volume_normalization_detail),
-                        style = MaterialTheme.typography.bodySmall,
-                    )
-                },
-                trailingContent = {
-                    Switch(
-                        checked = volumeNormalization,
-                        onCheckedChange = { enabled ->
-                            haptics.toggle(enabled)
-                            onVolumeNormalizationChanged(enabled)
-                        },
-                        modifier = Modifier.semantics {
-                            contentDescription = context.getString(R.string.settings_volume_normalization)
-                        },
-                    )
-                },
+            SettingChoice(
+                label = stringResource(R.string.settings_track_volume),
+                options = com.przunk.protracktor.player.TrackVolume.entries,
+                selected = trackVolume,
+                labelOf = { volume -> stringResource(when (volume) {
+                    com.przunk.protracktor.player.TrackVolume.AS_DECODED -> R.string.settings_track_volume_as_decoded
+                    com.przunk.protracktor.player.TrackVolume.MAXIMISED -> R.string.settings_track_volume_maximised
+                    com.przunk.protracktor.player.TrackVolume.EVEN -> R.string.settings_track_volume_even
+                }) },
+                onSelect = onTrackVolumeSelected,
+                supporting = stringResource(R.string.settings_track_volume_detail),
+                iconOf = { volume -> when (volume) {
+                    com.przunk.protracktor.player.TrackVolume.AS_DECODED -> PlayerIcons.VolumeAsDecoded
+                    com.przunk.protracktor.player.TrackVolume.MAXIMISED -> PlayerIcons.VolumeMaximised
+                    com.przunk.protracktor.player.TrackVolume.EVEN -> PlayerIcons.VolumeEven
+                } },
+                modifier = Modifier.testTag("track-volume"),
             )
         }
 

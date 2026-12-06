@@ -20,9 +20,34 @@ internal suspend fun <T> AutoCloseable.prepareOrClose(prepare: suspend () -> T):
 internal class LoudnessPreparation(
     private val cache: LoudnessProfiles,
     private val revision: () -> String,
+    /** The whole song, for its highest sample (B74); a separate decoder, run beside playback. */
+    private val measureWhole: (ByteArray,String,List<Pair<String,ByteArray>>,Int,Int) -> DoubleArray? = { _,_,_,_,_ -> null },
     private val measure: (ByteArray,String,List<Pair<String,ByteArray>>,Int,Int) -> DoubleArray?,
 ) {
     private val mutex=Mutex()
+    // Its own lock: a whole song takes seconds, and the next tune's twenty-second preparation must not
+    // wait behind it.
+    private val wholeMutex=Mutex()
+
+    /**
+     * **The whole song's profile** for [subsong] (an actual index), cached like a prefix's; a stored one
+     * that already covers the whole song is used as it is. Null when it cannot be measured.
+     */
+    suspend fun whole(bytes: ByteArray, name: String, companions: List<Pair<String,ByteArray>>,
+        subsong: Int, width: Int): LoudnessProfile? {
+        if (subsong<0) return null
+        val base=LoudnessProfiles.contentKey(bytes,name,companions,revision())
+        val key=LoudnessProfiles.key(base,subsong,width)
+        return wholeMutex.withLock {
+            coroutineContext.ensureActive()
+            cache.read(key)?.takeIf { it.complete }?.let { return@withLock it }
+            val values=try { measureWhole(bytes,name,companions,subsong,width) }
+                catch (cancelled: CancellationException) { throw cancelled }
+                catch (_: Exception) { null }
+            coroutineContext.ensureActive()
+            LoudnessProfile.fromNative(values)?.also { cache.write(key,it) }
+        }
+    }
     data class Prepared(val base: String, val profile: LoudnessProfile?)
     /** Worker thread only. A negative subsong means the decoder's actual initial audible tune. */
     suspend fun prepare(bytes: ByteArray, name: String, companions: List<Pair<String,ByteArray>>,

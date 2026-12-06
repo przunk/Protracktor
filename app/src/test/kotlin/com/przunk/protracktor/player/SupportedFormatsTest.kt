@@ -187,4 +187,11 @@ class SupportedFormatsTest {
         assertEquals("Atari ST", Platforms.forCatalogueRow("amp", "OCT", "OCT.groove")?.name)
         assertEquals("Amiga", Platforms.forCatalogueRow("amp", "BP", "BP.Fanfare")?.name)
     }
+
+    @Test fun `a whole song is measured beside playback only by decoders that allow two at once (B74)`() {
+        for (name in listOf("tune.xm", "XM.Strap-on", "mod.chipfunk", "Protracker/Artist/mod.tune"))
+            assertTrue(name, SupportedFormats.safeBesidePlayback(name))
+        for (name in listOf("BP.Fanfare", "mdat.turrican", "tune.bp", "tune.hvl"))
+            assertFalse(name, SupportedFormats.safeBesidePlayback(name))
+    }
 }

@@ -478,7 +478,7 @@ int main() {
     check("normalization JNI applies before independent focus ducking and survives Bluetooth", [] {
         Fixture f; f.decoder->left=.5f; f.decoder->right=.25f;
         Java_com_przunk_protracktor_engine_NativeEngine_nativeSetNormalization(nullptr,nullptr,
-            reinterpret_cast<jlong>(&f.player),JNI_TRUE,20,-6,.5,JNI_TRUE);
+            reinterpret_cast<jlong>(&f.player),JNI_TRUE,20,-6,.5,JNI_TRUE,JNI_FALSE);
         f.player.setGain(.25f); f.player.start();
         const auto first=f.stream()->render();
         require(first[0]<.05f && first[0]>0,"normalization absent or silent");
@@ -489,6 +489,39 @@ int main() {
         f.player.setGain(1); const auto restored=f.stream()->render();
         require(std::abs(restored[0]-first[0]*4)<1e-6,"focus gain replaced normalization");
         require(std::abs(restored[0]/restored[1]-2)<1e-5,"stereo balance changed");
+    });
+    check("the whole-song measurement finds a peak the first twenty seconds miss (B74)", [] {
+        // Quiet for a minute, one loud moment, then the end: the kind of track Maximised must not misjudge.
+        struct LatePeak : Decoder {
+            std::size_t done = 0;
+            std::size_t render(int, std::size_t frames, float *out) override {
+                const std::size_t total = 48000 * 70;
+                if (done >= total) return 0;
+                frames = std::min(frames, total - done);
+                for (std::size_t i = 0; i < frames; ++i, ++done) {
+                    const float v = done == 48000 * 60 ? .9f : .1f * float(((done / 40) % 2) * 2) - .1f;
+                    out[i * 2] = v; out[i * 2 + 1] = v;
+                }
+                return frames;
+            }
+            int preferredSampleRate() const override { return 48000; }
+        };
+        LatePeak start, whole;
+        const auto first = protracktor::analyseLoudness(start, start.currentSubsong(), 100);
+        const auto all = protracktor::analyseWholeSong(whole, whole.currentSubsong(), 100);
+        require(first.peak < .11 && !first.complete, "the prefix was not a prefix");
+        require(std::abs(all.peak - .9) < 1e-6 && all.complete, "the whole song missed its peak or its end");
+        require(protracktor::VolumeNormalizer::maximisedGainFor(all) < protracktor::VolumeNormalizer::maximisedGainFor(first),
+            "the whole song did not lower the gain the start allowed");
+    });
+    check("Maximised through JNI lifts a track to -1 dBFS at its measured peak (B74)", [] {
+        Fixture f; f.decoder->left=.2f; f.decoder->right=.1f;
+        Java_com_przunk_protracktor_engine_NativeEngine_nativeSetNormalization(nullptr,nullptr,
+            reinterpret_cast<jlong>(&f.player),JNI_TRUE,20,-20,.2,JNI_TRUE,JNI_TRUE);
+        f.player.start();
+        const auto first=f.stream()->render();
+        require(std::abs(first[0]-protracktor::VolumeNormalizer::maximisedCeiling)<1e-6f,"peak not taken to -1 dBFS");
+        require(std::abs(first[0]/first[1]-2)<1e-5f,"stereo changed");
     });
     check("a new subsong cannot inherit the previous tune's boost", [] {
         Fixture f; f.decoder->left=.01f; f.decoder->right=.01f;
