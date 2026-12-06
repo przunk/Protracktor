@@ -31,6 +31,9 @@ a tune when it opens (no test opens a real tune), the web player (no balance the
 **On the phone, 2026-12-05** (APK 1713, `87141aee`): I reported it working. **Not yet:** the car. Merged into `develop` on
 2026-12-05 at my word, before the car.
 
+**In the car, 2026-12-06**, as I reported: with the balance 40% to the right the stereo is even from the
+driver's seat. The per-output profile stays an idea; nothing asks for it now.
+
 ## B71. Floating controls: Keep asks twice, a line with the tune, the app's colours — merged into develop 2026-12-01, raised 2026-11-30
 
 Raised by me on 2026-11-30 for the floating panel (Previous, Play, Next, Keep). Nothing built.
