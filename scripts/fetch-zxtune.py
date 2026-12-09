@@ -117,6 +117,39 @@ PATCHES = [
         "    for (const auto* it = str.begin(); it != str.end();)",
         "    for (auto it = str.begin(); it != str.end();)",
     ),
+    # LazyUSF2 normally runs the emulator far enough to fill 4,096 input frames in one call.
+    # On a browser's audio thread those bursts can miss the device callback deadline even when
+    # the average decode rate is many times realtime. Keep the upstream batch on Android.
+    (
+        1,
+        "3rdparty/lazyusf2/usf/usf.c",
+        "const char * usf_render_resampled(void * state, int16_t * buffer, size_t count, int32_t sample_rate)\n{",
+        "const char * usf_render_resampled(void * state, int16_t * buffer, size_t count, int32_t sample_rate)\n"
+        "{\n"
+        "#ifdef __EMSCRIPTEN__\n"
+        "    enum { input_block = 512 };\n"
+        "#else\n"
+        "    enum { input_block = 4096 };\n"
+        "#endif",
+    ),
+    (
+        1,
+        "3rdparty/lazyusf2/usf/usf.c",
+        "USF_STATE->samplebuf2 + 8192 - USF_STATE->samples_in_buffer_2 * 2",
+        "USF_STATE->samplebuf2 + 2 * input_block - USF_STATE->samples_in_buffer_2 * 2",
+    ),
+    (
+        1,
+        "3rdparty/lazyusf2/usf/usf.c",
+        "err = usf_render(state, USF_STATE->samplebuf2, 4096, 0);",
+        "err = usf_render(state, USF_STATE->samplebuf2, input_block, 0);",
+    ),
+    (
+        1,
+        "3rdparty/lazyusf2/usf/usf.c",
+        "USF_STATE->samples_in_buffer_2 = 4096;",
+        "USF_STATE->samples_in_buffer_2 = input_block;",
+    ),
 ]
 
 
@@ -136,7 +169,7 @@ def apply_patches():
             print(f"  ❌ zxtune: {relative} is not in the sparse checkout; PATCHES needs updating")
             return False
         text = path.read_text(encoding="utf-8")
-        if before not in text and text.count(after) >= expected:
+        if text.count(after) == expected and before not in text.replace(after, ""):
             continue  # already applied; --force re-clones, so this is belt and braces
         found = text.count(before)
         if found != expected:
@@ -145,7 +178,7 @@ def apply_patches():
             return False
         path.write_text(text.replace(before, after), encoding="utf-8")
         applied += found
-    print(f"  🩹 {applied} lines patched for the WebAssembly build (Emscripten's libc++ iterators)")
+    print(f"  🩹 {applied} substitutions applied for the WebAssembly build")
     return True
 
 

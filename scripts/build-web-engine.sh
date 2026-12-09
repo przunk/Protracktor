@@ -17,6 +17,8 @@ ROOT="$PWD"
 EMSDK="${PROTRACKTOR_TOOLING:-/mnt/workspace/.tooling}/emsdk"
 
 [[ -f "$EMSDK/emsdk_env.sh" ]] || { echo "❌ no emsdk. Run scripts/fetch-emsdk.sh"; exit 1; }
+# Refresh patches on an existing checkout before compiling its WebAssembly-only code.
+"$ROOT/scripts/fetch-zxtune.py"
 # CMake and Ninja come from the Android SDK's copy, which is the one every other build here uses --
 # there is no system cmake on this machine and adding a second is a second thing to keep in step.
 source "$(dirname "$0")/use-tooling.sh" >/dev/null 2>&1 || true

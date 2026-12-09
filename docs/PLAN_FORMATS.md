@@ -1109,6 +1109,12 @@ WebAssembly engine. Pass a path to a real track followed by its library paths to
 metadata, seeking and loudness. The Modland tracks and libraries used for testing stay outside the
 repository.
 
+WebAssembly refills the LazyUSF2 resampler in blocks of 512 source frames. The original 4,096-frame
+blocks concentrated emulation work into bursts and missed audio buffer deadlines on an Apple M4.
+Across two 16-second excerpts per build in Chrome, the smaller blocks reduced 180 underruns to one
+at track startup.
+The full decoded PCM was identical at 44.1 and 48 kHz for both Modland tracks.
+
 ## Not planned
 
 `.sc68` container files reference external replay binaries we do not ship, so they will not play even
