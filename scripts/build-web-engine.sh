@@ -50,7 +50,7 @@ echo "🔨 backends…"
 # on Android it is pulled in by linking gme::gme into the engine target, and here there is no engine
 # target to pull it. Without this the whole build succeeds and the link fails on `gme_play`, which
 # looks like a missing symbol rather than a library nobody asked to be built.
-cmake --build "$BUILD" -j "$(nproc)" --target all gme_static \
+cmake --build "$BUILD" -j "$(getconf _NPROCESSORS_ONLN)" --target all gme_static \
     >"$BUILD/backends.log" 2>&1 || { tail -40 "$BUILD/backends.log"; exit 1; }
 
 # The engine and its web host are linked here rather than through CMake: the target needs Emscripten

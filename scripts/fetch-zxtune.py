@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
-"""Fetch just enough of ZXTune to build the AY backend.
+"""Fetch ZXTune's AY sources and its portable LazyUSF2 core.
 
 ZXTune has no release tarball and the repository is 182 MB, of which almost none is wanted: the
-`3rdparty` tree alone is 280 MB and only `fmt` is needed, and 60 MB of what is left are HVSC
+`3rdparty` tree alone is 280 MB, and 60 MB of what is left are HVSC
 song-length databases checked in as `.md5` files. So this is a **sparse, blobless clone** rather
 than a download -- the same reason `fetch-sc68-svn.py` exists rather than another `fetch` line in
 `fetch-native-deps.sh`.
@@ -27,7 +27,7 @@ REPO = "https://github.com/vitamin-caig/zxtune.git"
 # Measured against this revision on 2026-09-07: 72 of 72 sampled Modland files played.
 REVISION = "c93e81d"
 
-# What the AY path needs and nothing else. `3rdparty/fmt` is the only third-party component on it;
+# What the AY path and the separate USF backend need.
 # `3rdparty/z80ex` is deliberately absent, being GPL-2-**only** and reachable from one plugin
 # (`ayemul`, for `.ay`) that is not built. See `docs/LICENSES.md`.
 # Non-cone patterns, because the interesting part is the exclusion. `src/core/plugins/players/sid`
@@ -39,6 +39,7 @@ SPARSE = [
     "/include/",
     "/make/",
     "/3rdparty/fmt/",
+    "/3rdparty/lazyusf2/",
     "/LICENSE.md",
     "!/src/core/plugins/players/sid/",
 ]
@@ -154,13 +155,22 @@ def main() -> int:
     args = parser.parse_args()
 
     stamp = DEST / ".protracktor-version"
-    if stamp.is_file() and stamp.read_text().strip() == REVISION and not args.force:
+    has_usf = (DEST / "3rdparty/lazyusf2/usf/usf.c").is_file()
+    if stamp.is_file() and stamp.read_text().strip() == REVISION and has_usf and not args.force:
         print(f"  ✅ zxtune {REVISION} (already present)")
         # **Patched here as well as after a fresh clone**, and the reason is every checkout that
         # already existed when the patches were added: this path returns before the clone, so
         # without this they would never be applied at all and the web build would fail on a machine
         # whose tree is perfectly up to date. `apply_patches` is idempotent, so running it on every
         # invocation costs five file reads.
+        return 0 if apply_patches() else 1
+
+    if not args.force and (DEST / ".git").is_dir() and stamp.is_file() and stamp.read_text().strip() == REVISION:
+        try:
+            run("git", "sparse-checkout", "set", "--no-cone", *SPARSE, cwd=DEST)
+        except subprocess.CalledProcessError:
+            print("  ❌ zxtune sparse checkout could not be expanded for LazyUSF2.")
+            return 1
         return 0 if apply_patches() else 1
 
     if DEST.exists():

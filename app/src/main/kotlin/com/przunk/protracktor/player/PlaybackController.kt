@@ -303,7 +303,7 @@ class PlaybackController private constructor(private val context: Context) {
     private val readAhead = PlaybackReadAhead(scope) { ref ->
         val bytes=trackFiles.read(ref)
         if (bytes != null && _state.value.volumeNormalization) {
-            val companions=trackFiles.companions(ref)
+            val companions=trackFiles.companions(ref, bytes)
             val width=_state.value.stereoMix.widthPercent
             withContext(Dispatchers.IO) { loudnessPreparation.prepare(bytes,ref.fileNameOrTitle,companions,-1,width) }
         }
@@ -1140,9 +1140,13 @@ class PlaybackController private constructor(private val context: Context) {
      * The bytes are read in full because that is what opening a module means -- these formats are
      * not streamed and a header is not enough to know a backend will accept the rest.
      */
-    private fun probe(candidate: MediaScanner.Candidate, folderUri: String): IndexedFile? {
+    private suspend fun probe(candidate: MediaScanner.Candidate, folderUri: String): IndexedFile? {
         val bytes = trackFileAccess.readDocument(candidate.uri) ?: return null
-        val companions = trackFileAccess.readDocumentCompanions(candidate.uri)
+        val companions = if (Companions.isUsf(bytes)) {
+            trackFiles.companions(TrackRef(candidate.uri, candidate.fileName), bytes)
+        } else {
+            trackFileAccess.readDocumentCompanions(candidate.uri)
+        }
         val opened = NativeEngine.open(bytes, candidate.fileName, companions).track ?: return null
         return try {
             val described = opened.describe()
@@ -1321,7 +1325,7 @@ class PlaybackController private constructor(private val context: Context) {
     internal suspend fun alarmMusicInput(ref: TrackRef): com.przunk.protracktor.alarms.api.AlarmMusicInput {
         nativeReady.await()
         val bytes = trackFiles.read(ref) ?: error("Track cannot be read")
-        return com.przunk.protracktor.alarms.api.AlarmMusicInput(bytes, trackFiles.companions(ref), catalogueFormatOf(ref).orEmpty(),
+        return com.przunk.protracktor.alarms.api.AlarmMusicInput(bytes, trackFiles.companions(ref, bytes), catalogueFormatOf(ref).orEmpty(),
             trackMetadata.forMd5(Md5.of(bytes)), trackMetadata.sampleCredits(), vblank = trackFiles.vblank(ref))
     }
 
@@ -1350,7 +1354,7 @@ class PlaybackController private constructor(private val context: Context) {
                 say(Message(localized.getString(R.string.notice_track_unreadable, ref.title)))
                 return@launch
             }
-            val companions = trackFiles.companions(ref)
+            val companions = trackFiles.companions(ref, bytes)
             val snapshot = _state.value
             val playingSubsong = snapshot.subsong.takeIf { snapshot.current?.sameFileAs(ref) == true }
             val minutes = snapshot.shareAudioMinutes
@@ -2569,7 +2573,11 @@ class PlaybackController private constructor(private val context: Context) {
         scope.launch {
             val found = withContext(Dispatchers.IO) { MediaScanner.fromDocuments(context, uris) }
             // Only what can be played (C135); the rest is named rather than added or dropped silently.
-            val (accepted, refused) = PickedFiles.split(found)
+            val (accepted, rejected) = PickedFiles.split(found)
+            val hasUsfTrack = accepted.any { SupportedFormats.extensionOf(it.fileNameOrTitle) in setOf("usf", "miniusf") }
+            val refused = if (hasUsfTrack) {
+                rejected.filterNot { SupportedFormats.extensionOf(it.fileNameOrTitle) == "usflib" }
+            } else rejected
             if (refused.isEmpty()) {
                 appendTracks(accepted, ::describeAdded)
                 return@launch
@@ -3527,7 +3535,7 @@ class PlaybackController private constructor(private val context: Context) {
                 return@launch
             }
 
-            val companions = trackFiles.companions(ref)
+            val companions = trackFiles.companions(ref, bytes)
             // A cancelled dispatcher handoff can discard the result after native allocation.
             // Capture inside the worker so cleanup also owns that not-yet-returned handle.
             var openingTrack: NativeEngine.Track? = null
@@ -3539,8 +3547,12 @@ class PlaybackController private constructor(private val context: Context) {
             val opened = result.track
             if (opened == null) {
                 val arrived = companions.map { it.first.lowercase() }.toSet()
-                val missing = Companions.namesFor(ref.fileNameOrTitle.substringAfterLast('/'))
-                    .filter { it.lowercase() !in arrived }
+                val missing = if (result.error.startsWith(Companions.MISSING_USF_LIBRARY)) {
+                    listOf(result.error.removePrefix(Companions.MISSING_USF_LIBRARY))
+                } else {
+                    Companions.namesFor(ref.fileNameOrTitle.substringAfterLast('/'))
+                        .filter { it.lowercase() !in arrived }
+                }
                 _state.update {
                     it.copy(
                         message = Message(
@@ -3770,7 +3782,7 @@ class PlaybackController private constructor(private val context: Context) {
                 // describe() and close() were on the caller's thread, which is the main one --
                 // close() destroys a decoder, and for sc68 that is an emulator being torn down.
                 // All of it belongs on the background thread, not just the open.
-                val companions = trackFiles.companions(ref)
+                val companions = trackFiles.companions(ref, bytes)
                 val described = withContext(backgroundWork) {
                     val opened = NativeEngine.open(bytes, ref.fileNameOrTitle, companions, trackFiles.vblank(ref)).track
                         ?: return@withContext null

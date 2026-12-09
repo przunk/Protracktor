@@ -243,6 +243,7 @@ export const PL = {
   "Message": "Wiadomość",
   "Modland is half a million tunes; its index is kept in this browser, and browsing is then offline.": "Modland to pół miliona utworów; jego indeks zostaje w tej przeglądarce, a przeglądanie działa potem offline.",
   "Modland lists it as {format}.": "Modland zalicza ten plik do formatu {format}.",
+  "Could not read the required USF library {file}.": "Nie udało się odczytać wymaganej biblioteki USF {file}.",
   "More": "Więcej",
   "More for {name}": "Więcej dla {name}",
   "More from this author": "Więcej tego autora",

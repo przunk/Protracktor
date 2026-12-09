@@ -66,7 +66,8 @@ apply_patches() {
     local name="$1" dest="$VENDOR/$1" patch_file
     for patch_file in "$PROJECT_DIR/native/patches/$name/"*.patch; do
         [ -e "$patch_file" ] || continue
-        if patch -d "$dest" -p1 -R --dry-run --silent < "$patch_file" > /dev/null 2>&1; then
+        # BSD patch may otherwise flip the direction again after detecting a clean source file.
+        if patch -d "$dest" -p1 -f -R --dry-run --silent < "$patch_file" > /dev/null 2>&1; then
             echo "  ✅ $name: $(basename "$patch_file") (already applied)"
         elif patch -d "$dest" -p1 --forward --silent < "$patch_file" > /dev/null; then
             echo "  🩹 $name: $(basename "$patch_file")"

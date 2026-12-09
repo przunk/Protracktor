@@ -10,6 +10,7 @@
 // check is `webCodecsEncoder`, and it is the part that stays unchecked here.
 
 import EngineModule from '../vendor/engine.mjs';
+import { openDecoder } from './decoder-input.js';
 import { fadeGain, shareAudioPlan, SHARE_AUDIO_FADE_SECONDS } from './rules.js';
 import { muxM4a } from './m4a.js';
 
@@ -25,17 +26,10 @@ export const AAC_CONFIG = { codec: 'mp4a.40.2', numberOfChannels: 2, bitrate: 12
  * `encode(interleaved, frames)` and `finish() -> { frames, config }`. Returns the `.m4a` bytes, and
  * what was decided, for the checks.
  */
-export async function exportTune(engine, makeEncoder, { bytes, name, subsong = null, knownLengths = [], limitMinutes }) {
+export async function exportTune(engine, makeEncoder, request) {
+  const { subsong = null, knownLengths = [], limitMinutes } = request;
   const e = engine;
-  const data = new Uint8Array(bytes);
-  const buf = e._malloc(data.length);
-  e.HEAPU8.set(data, buf);
-  const nameBytes = new TextEncoder().encode(`${name ?? ''}\0`);
-  const namePtr = e._malloc(nameBytes.length);
-  e.HEAPU8.set(nameBytes, namePtr);
-  const handle = e._pt_open(buf, data.length, namePtr);
-  e._free(buf);
-  e._free(namePtr);
+  const handle = openDecoder(e, request);
   if (!handle) throw new Error(e.UTF8ToString(e._pt_last_error()) || 'no decoder took the file');
 
   let scratch = 0;

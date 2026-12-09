@@ -11,6 +11,7 @@
 
 #include "engine.h"
 #include "log.h"
+#include "usf_backend.h"
 
 #include <libopenmpt/libopenmpt.hpp>
 
@@ -2801,7 +2802,7 @@ std::string backendsFingerprint() {
                        << LIBSIDPLAYFP_VERSION_LEV
       // minimp3 publishes no version at all -- no macro, no function, no releases. The pin in
       // `scripts/fetch-native-deps.sh` is the version, so that is what this says.
-      << ";minimp3:ea99364";
+      << ";minimp3:ea99364;usf:c93e81d";
 #if !PROTRACKTOR_WITH_ZXTUNE
     // Appended only when the decoder is absent, and that asymmetry is deliberate: this string is
     // what tells a stored index it was built by a different set, so adding anything to the Android
@@ -2834,6 +2835,15 @@ std::unique_ptr<Backend> openBackend(std::vector<char> bytes, const std::string 
                                      std::string &error, std::vector<Companion> companions,
                                      OpenHints hints) {
     error.clear();
+
+    if (recognisesUsf(bytes)) {
+        try {
+            return openUsf(bytes, name, companions);
+        } catch (const std::exception &e) {
+            error = e.what();
+            return nullptr;
+        }
+    }
 
     // **The first refusal is the one kept, and every `error =` below says so.**
     //

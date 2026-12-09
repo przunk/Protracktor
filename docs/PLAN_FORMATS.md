@@ -1090,6 +1090,25 @@ for 879 files that play is the other side of the same bargain.
 Editor* format, which libopenmpt's loader rejects because it wants `MMD` at offset zero. Nothing
 here decodes it and lhasa does not help.
 
+## 9. Nintendo 64 USF
+
+The Android and WebAssembly engines use the portable LazyUSF2 interpreter from the existing ZXTune
+pin, with high-level audio emulation and resampling to the output rate. The native backend checks
+PSF version 0x21, applies ROM and save-state sections in PSF library order, and reads title, artist,
+game, length and fade tags. A track with a stated length can play to its end, rewind or seek by
+advancing the emulator.
+
+Modland's **Ultra64 Sound Format** catalogue offers `.miniusf` and `.usf` tracks. The library tags
+name sibling files, which the app reads through its existing sources and caches. `.usflib` files
+serve as dependencies. On Android, grant the soundtrack folder or pick the track and its libraries
+together from the device's external-storage provider. On the web, choose a track in the Modland
+catalogue or use a playlist containing its URL.
+
+`node scripts/check-usf.mjs` checks dependency resolution and native refusals against the compiled
+WebAssembly engine. Pass a path to a real track followed by its library paths to check audible PCM,
+metadata, seeking and loudness. The Modland tracks and libraries used for testing stay outside the
+repository.
+
 ## Not planned
 
 `.sc68` container files reference external replay binaries we do not ship, so they will not play even

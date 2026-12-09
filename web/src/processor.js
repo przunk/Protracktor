@@ -13,6 +13,7 @@
 // because nothing is on the other side (`docs/PLAN_WEB.md` §5).
 
 import EngineModule from '../vendor/engine.mjs';
+import { openDecoder } from './decoder-input.js';
 
 /**
  * The globals an `AudioWorkletGlobalScope` does not have, and the engine's runtime expects.
@@ -43,26 +44,6 @@ if (typeof crypto === 'undefined') {
       return view;
     },
   };
-}
-
-/**
- * UTF-8 with a terminating zero, by hand.
- *
- * `TextEncoder` does not exist in an `AudioWorkletGlobalScope`. Filenames here are mostly ASCII and
- * occasionally not -- Modland has plenty of accented author names -- so this is a real encoder
- * rather than a `charCodeAt` loop that would corrupt them.
- */
-function utf8(text) {
-  const bytes = [];
-  for (const character of text) {
-    let code = character.codePointAt(0);
-    if (code < 0x80) bytes.push(code);
-    else if (code < 0x800) bytes.push(0xc0 | (code >> 6), 0x80 | (code & 63));
-    else if (code < 0x10000) bytes.push(0xe0 | (code >> 12), 0x80 | ((code >> 6) & 63), 0x80 | (code & 63));
-    else bytes.push(0xf0 | (code >> 18), 0x80 | ((code >> 12) & 63), 0x80 | ((code >> 6) & 63), 0x80 | (code & 63));
-  }
-  bytes.push(0);
-  return Uint8Array.from(bytes);
 }
 
 class ProtracktorProcessor extends AudioWorkletProcessor {
@@ -141,15 +122,7 @@ class ProtracktorProcessor extends AudioWorkletProcessor {
       case 'open': {
         this.close();
         this.requestId = message.requestId;
-        const bytes = new Uint8Array(message.bytes);
-        const buf = e._malloc(bytes.length);
-        e.HEAPU8.set(bytes, buf);
-        const nameBytes = utf8(message.name);
-        const namePtr = e._malloc(nameBytes.length);
-        e.HEAPU8.set(nameBytes, namePtr);
-        this.handle = e._pt_open(buf, bytes.length, namePtr);
-        e._free(buf);
-        e._free(namePtr);
+        this.handle = openDecoder(e, message);
         if (!this.handle) {
           this.reply({ type: 'failed', reason: e.UTF8ToString(e._pt_last_error()) });
           return;
@@ -272,13 +245,7 @@ class ProtracktorProcessor extends AudioWorkletProcessor {
        * 70 MB one would not, and that is the case to watch if this ever glitches.
        */
       case 'describe': {
-        const bytes = new Uint8Array(message.bytes);
-        const buf = e._malloc(bytes.length);
-        e.HEAPU8.set(bytes, buf);
-        const nameBytes = utf8(message.name || '');
-        const namePtr = e._malloc(nameBytes.length);
-        e.HEAPU8.set(nameBytes, namePtr);
-        const handle = e._pt_open(buf, bytes.length, namePtr);
+        const handle = openDecoder(e, message);
         this.port.postMessage({
           type: 'described',
           id: message.id,
@@ -289,8 +256,6 @@ class ProtracktorProcessor extends AudioWorkletProcessor {
           reason: handle ? '' : e.UTF8ToString(e._pt_last_error()),
         });
         if (handle) e._pt_close(handle);
-        e._free(buf);
-        e._free(namePtr);
         break;
       }
     }

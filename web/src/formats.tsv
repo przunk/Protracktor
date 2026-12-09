@@ -118,6 +118,8 @@ extension	vgz	gme	Sega
 extension	hes	gme	PC Engine
 extension	ay	gme	ZX Spectrum
 extension	kss	gme	MSX
+extension	usf	usf	Nintendo
+extension	miniusf	usf	Nintendo
 
 # ZX Spectrum -- the rows the browser build cannot open
 extension	pt3	zxtune	ZX Spectrum

@@ -28,6 +28,7 @@ asap	ASAP	8.0.0	GPL-2.0-or-later	native/vendor/asap/COPYING	app,web
 hively	HivelyTracker	1.9	BSD-3-Clause	native/vendor/hively/LICENSE	app,web
 minimp3	minimp3	ea99364	CC0-1.0	native/vendor/minimp3/LICENSE	app,web
 zxtune	ZXTune	c93e81d	LGPL-3.0	native/vendor/zxtune/LICENSE.md	app,web
+usf	LazyUSF2 (Mupen64Plus and the RSP interpreter)	c93e81d (ZXTune)	GPL-2.0-or-later, CC0-1.0 and BSD-2-Clause	app/notices/lazyusf2.txt,LICENSE	app,web
 fmt	{fmt}, as used by ZXTune	bundled with ZXTune	MIT	native/vendor/zxtune/3rdparty/fmt/LICENSE.rst	app,web
 lhasa	lhasa	0.6.0	ISC	native/vendor/lhasa/COPYING.md,native/vendor/lhasa/AUTHORS	app,web
 uade	UADE	3.05	GPL (UAE) and LGPL (libuade, score)	native/vendor/uade/COPYING,native/vendor/uade/AUTHORS,native/vendor/uade/COPYING.GPL,native/vendor/uade/COPYING.LGPL	app

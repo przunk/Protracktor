@@ -64,6 +64,8 @@ class TrackFilesTest {
         var readThread: Thread? = null
         var extractThread: Thread? = null
         var ampIds: Map<String, Long> = emptyMap()
+        var usfReferences: Map<ByteArray, List<String>> = emptyMap()
+        override fun usfLibraryNames(bytes: ByteArray) = usfReferences[bytes].orEmpty()
         override fun ampModuleId(path: String) = ampIds[path]
         var vblankPaths: Set<String> = emptySet()
         override fun ampVblank(path: String) = path in vblankPaths
@@ -218,6 +220,23 @@ class TrackFilesTest {
         access.fetched = null
         assertTrue(files(access).companions(track("https://example.org/mdat.song")).isEmpty())
         assertEquals(listOf("fetch:https://example.org/smpl.song"), access.calls)
+    }
+
+    @Test
+    fun `USF recursively fetches escaped sibling names once per track`() = runBlocking {
+        val main = ByteArray(16).apply {
+            "PSF!".encodeToByteArray().copyInto(this)
+        }
+        val access = Access(payload).apply {
+            usfReferences = mapOf(main to listOf("Base #1.usflib"), payload to listOf("BASE #1.usflib", "Common.usflib"))
+        }
+        val ref = track("https://example.org/N64%20Game/title.miniusf?track=2", "title.miniusf")
+        val companions = files(access).companions(ref, main)
+        assertEquals(listOf("Base #1.usflib", "Common.usflib"), companions.map { it.first })
+        assertEquals(listOf(
+            "fetch:https://example.org/N64%20Game/Base%20%231.usflib",
+            "fetch:https://example.org/N64%20Game/Common.usflib",
+        ), access.calls)
     }
 
     @Test

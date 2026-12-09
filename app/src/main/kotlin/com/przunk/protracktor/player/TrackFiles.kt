@@ -6,6 +6,8 @@ package com.przunk.protracktor.player
 import com.przunk.protracktor.net.Catalogue
 import com.przunk.protracktor.net.Amp
 import com.przunk.protracktor.net.UnExoticA
+import java.net.URI
+import java.net.URLEncoder
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -21,6 +23,8 @@ internal class TrackFiles(
         suspend fun readArchive(catalogueId: String, entry: String): ByteArray?
         fun readDocument(id: String): ByteArray?
         fun readDocumentCompanions(id: String): List<Pair<String, ByteArray>>
+        fun readDocumentSibling(id: String, name: String): ByteArray? = null
+        fun usfLibraryNames(bytes: ByteArray): List<String> = emptyList()
         fun decodeFileName(name: String): String
         fun extractLha(archive: ByteArray, member: String): ByteArray?
         fun reportMissingMember(archiveUrl: String, member: String)
@@ -73,7 +77,8 @@ internal class TrackFiles(
      * it, and UADE says it does not recognise it, which is the truth; failing before the decoder is
      * asked would hide which half was missing.
      */
-    suspend fun companions(ref: TrackRef): List<Pair<String, ByteArray>> {
+    suspend fun companions(ref: TrackRef, bytes: ByteArray? = null): List<Pair<String, ByteArray>> {
+        if (bytes != null && Companions.isUsf(bytes)) return usfCompanions(ref.id, bytes)
         if (ref.id.startsWith("amp://")) {
             val ticket = Amp.access.capture() ?: return emptyList()
             val path = Amp.pathFrom(ref.id) ?: return emptyList()
@@ -114,6 +119,38 @@ internal class TrackFiles(
             else -> emptyList()
         }
     }
+
+    private suspend fun usfCompanions(id: String, track: ByteArray): List<Pair<String, ByteArray>> =
+        withContext(Dispatchers.IO) {
+            val archive = archiveCatalogueOf(id)
+            val remote = if (id.startsWith("http")) runCatching { URI(id) }.getOrNull() else null
+            val pending = ArrayDeque(access.usfLibraryNames(track))
+            val seen = mutableSetOf<String>()
+            val companions = mutableListOf<Pair<String, ByteArray>>()
+            var total = 0L
+            while (pending.isNotEmpty() && seen.size < Companions.MAX_USF_LIBRARIES) {
+                val name = pending.removeFirst()
+                if (!seen.add(name.lowercase())) continue
+                val bytes = when {
+                    remote != null -> {
+                        val encoded = URLEncoder.encode(name, "UTF-8").replace("+", "%20")
+                        access.fetch(remote.resolve("./$encoded").toString())
+                    }
+                    archive != null -> {
+                        val directory = id.substringAfter("://").substringBeforeLast('/', "")
+                        val entry = if (directory.isEmpty()) name else "$directory/$name"
+                        access.readArchive(archive.id, entry)
+                    }
+                    id.startsWith("content:") -> access.readDocumentSibling(id, name)
+                    else -> null
+                } ?: continue
+                total += bytes.size
+                if (total > MediaScanner.MAX_PROBE_BYTES) break
+                companions += name to bytes
+                pending.addAll(access.usfLibraryNames(bytes))
+            }
+            companions
+        }
 
     private suspend fun loadFromAmp(id: String): ByteArray? {
         val ticket = Amp.access.capture() ?: return null
