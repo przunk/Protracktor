@@ -22,6 +22,7 @@
 
 #include <cstring>
 #include <memory>
+#include <stdexcept>
 #include <string>
 #include <vector>
 
@@ -92,11 +93,35 @@ void guardedVoid(Work &&work) {
 int mixWidth(int percent) { return percent == 0 || percent == 50 ? percent : 100; }
 
 std::unique_ptr<protracktor::Backend> backendFromBytes(const unsigned char *bytes, int length,
-                                                     const char *name) {
+                                                     const char *name, const unsigned char *files,
+                                                     int filesLength) {
     if (!bytes || length <= 0) { lastError = "the file contains no bytes"; return nullptr; }
+    // Repeated { uint32 name size, uint32 file size, UTF-8 name, file bytes }, sizes little-endian.
+    std::vector<protracktor::Companion> companions;
+    while (filesLength > 0) {
+        if (!files || filesLength < 8 || companions.size() == 16) {
+            throw std::runtime_error("invalid companion files");
+        }
+        const auto sizeAt = [](const unsigned char *p) {
+            return uint32_t(p[0]) | (uint32_t(p[1]) << 8) | (uint32_t(p[2]) << 16) | (uint32_t(p[3]) << 24);
+        };
+        const auto nameSize = sizeAt(files);
+        const auto dataSize = sizeAt(files + 4);
+        filesLength -= 8;
+        files += 8;
+        if (nameSize > 255 || nameSize > static_cast<uint32_t>(filesLength)
+            || dataSize > static_cast<uint32_t>(filesLength) - nameSize) {
+            throw std::runtime_error("invalid companion file lengths");
+        }
+        const auto *label = reinterpret_cast<const char *>(files);
+        const auto *data = label + nameSize;
+        companions.push_back({std::string(label, nameSize), std::vector<char>(data, data + dataSize)});
+        files += nameSize + dataSize;
+        filesLength -= static_cast<int>(nameSize + dataSize);
+    }
     std::vector<char> copy(bytes, bytes + length);
     std::string error;
-    auto backend = protracktor::openBackend(std::move(copy), name ? name : "", error);
+    auto backend = protracktor::openBackend(std::move(copy), name ? name : "", error, std::move(companions));
     if (!backend) lastError = error.empty() ? "no decoder claimed the file" : error;
     return backend;
 }
@@ -107,10 +132,11 @@ extern "C" {
 
 /** Opens `bytes`, using `name` where a format is told apart by its extension. Null on failure. */
 EMSCRIPTEN_KEEPALIVE
-Handle *pt_open(const unsigned char *bytes, int length, const char *name) {
+Handle *pt_open(const unsigned char *bytes, int length, const char *name,
+                const unsigned char *files, int filesLength) {
     lastError.clear();
     return guarded<Handle *>([&]() -> Handle * {
-        auto backend = backendFromBytes(bytes, length, name);
+        auto backend = backendFromBytes(bytes, length, name, files, filesLength);
         if (!backend) return nullptr;
         auto handle = std::make_unique<Handle>();
         handle->backend = std::move(backend);
@@ -195,11 +221,11 @@ int pt_loudness_profile(Handle *handle, double *out) {
 /** Worker/control only: its own backend and the exact native prefix budget; never startedPlaying. */
 EMSCRIPTEN_KEEPALIVE
 int pt_measure_loudness(const unsigned char *bytes, int length, const char *name,
-                        int subsong, int width, double *out) {
+                        int subsong, int width, double *out, const unsigned char *files, int filesLength) {
     if (!out) return 0;
     lastError.clear();
     return guarded<int>([&] {
-        auto backend = backendFromBytes(bytes, length, name);
+        auto backend = backendFromBytes(bytes, length, name, files, filesLength);
         if (!backend) return 0;
         const int selected = subsong < 0 ? backend->currentSubsong() : subsong;
         const auto profile = protracktor::analyseLoudness(*backend, selected, mixWidth(width));

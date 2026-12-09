@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
-"""Fetch just enough of ZXTune to build the AY backend.
+"""Fetch ZXTune's AY sources and its portable LazyUSF2 core.
 
 ZXTune has no release tarball and the repository is 182 MB, of which almost none is wanted: the
-`3rdparty` tree alone is 280 MB and only `fmt` is needed, and 60 MB of what is left are HVSC
+`3rdparty` tree alone is 280 MB, and 60 MB of what is left are HVSC
 song-length databases checked in as `.md5` files. So this is a **sparse, blobless clone** rather
 than a download -- the same reason `fetch-sc68-svn.py` exists rather than another `fetch` line in
 `fetch-native-deps.sh`.
@@ -27,7 +27,7 @@ REPO = "https://github.com/vitamin-caig/zxtune.git"
 # Measured against this revision on 2026-09-07: 72 of 72 sampled Modland files played.
 REVISION = "c93e81d"
 
-# What the AY path needs and nothing else. `3rdparty/fmt` is the only third-party component on it;
+# What the AY path and the separate USF backend need.
 # `3rdparty/z80ex` is deliberately absent, being GPL-2-**only** and reachable from one plugin
 # (`ayemul`, for `.ay`) that is not built. See `docs/LICENSES.md`.
 # Non-cone patterns, because the interesting part is the exclusion. `src/core/plugins/players/sid`
@@ -39,6 +39,7 @@ SPARSE = [
     "/include/",
     "/make/",
     "/3rdparty/fmt/",
+    "/3rdparty/lazyusf2/",
     "/LICENSE.md",
     "!/src/core/plugins/players/sid/",
 ]
@@ -116,6 +117,39 @@ PATCHES = [
         "    for (const auto* it = str.begin(); it != str.end();)",
         "    for (auto it = str.begin(); it != str.end();)",
     ),
+    # LazyUSF2 normally runs the emulator far enough to fill 4,096 input frames in one call.
+    # On a browser's audio thread those bursts can miss the device callback deadline even when
+    # the average decode rate is many times realtime. Keep the upstream batch on Android.
+    (
+        1,
+        "3rdparty/lazyusf2/usf/usf.c",
+        "const char * usf_render_resampled(void * state, int16_t * buffer, size_t count, int32_t sample_rate)\n{",
+        "const char * usf_render_resampled(void * state, int16_t * buffer, size_t count, int32_t sample_rate)\n"
+        "{\n"
+        "#ifdef __EMSCRIPTEN__\n"
+        "    enum { input_block = 512 };\n"
+        "#else\n"
+        "    enum { input_block = 4096 };\n"
+        "#endif",
+    ),
+    (
+        1,
+        "3rdparty/lazyusf2/usf/usf.c",
+        "USF_STATE->samplebuf2 + 8192 - USF_STATE->samples_in_buffer_2 * 2",
+        "USF_STATE->samplebuf2 + 2 * input_block - USF_STATE->samples_in_buffer_2 * 2",
+    ),
+    (
+        1,
+        "3rdparty/lazyusf2/usf/usf.c",
+        "err = usf_render(state, USF_STATE->samplebuf2, 4096, 0);",
+        "err = usf_render(state, USF_STATE->samplebuf2, input_block, 0);",
+    ),
+    (
+        1,
+        "3rdparty/lazyusf2/usf/usf.c",
+        "USF_STATE->samples_in_buffer_2 = 4096;",
+        "USF_STATE->samples_in_buffer_2 = input_block;",
+    ),
 ]
 
 
@@ -135,7 +169,7 @@ def apply_patches():
             print(f"  ❌ zxtune: {relative} is not in the sparse checkout; PATCHES needs updating")
             return False
         text = path.read_text(encoding="utf-8")
-        if before not in text and text.count(after) >= expected:
+        if text.count(after) == expected and before not in text.replace(after, ""):
             continue  # already applied; --force re-clones, so this is belt and braces
         found = text.count(before)
         if found != expected:
@@ -144,7 +178,7 @@ def apply_patches():
             return False
         path.write_text(text.replace(before, after), encoding="utf-8")
         applied += found
-    print(f"  🩹 {applied} lines patched for the WebAssembly build (Emscripten's libc++ iterators)")
+    print(f"  🩹 {applied} substitutions applied for the WebAssembly build")
     return True
 
 
@@ -154,13 +188,22 @@ def main() -> int:
     args = parser.parse_args()
 
     stamp = DEST / ".protracktor-version"
-    if stamp.is_file() and stamp.read_text().strip() == REVISION and not args.force:
+    has_usf = (DEST / "3rdparty/lazyusf2/usf/usf.c").is_file()
+    if stamp.is_file() and stamp.read_text().strip() == REVISION and has_usf and not args.force:
         print(f"  ✅ zxtune {REVISION} (already present)")
         # **Patched here as well as after a fresh clone**, and the reason is every checkout that
         # already existed when the patches were added: this path returns before the clone, so
         # without this they would never be applied at all and the web build would fail on a machine
         # whose tree is perfectly up to date. `apply_patches` is idempotent, so running it on every
         # invocation costs five file reads.
+        return 0 if apply_patches() else 1
+
+    if not args.force and (DEST / ".git").is_dir() and stamp.is_file() and stamp.read_text().strip() == REVISION:
+        try:
+            run("git", "sparse-checkout", "set", "--no-cone", *SPARSE, cwd=DEST)
+        except subprocess.CalledProcessError:
+            print("  ❌ zxtune sparse checkout could not be expanded for LazyUSF2.")
+            return 1
         return 0 if apply_patches() else 1
 
     if DEST.exists():

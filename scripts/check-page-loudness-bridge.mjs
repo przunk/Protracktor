@@ -3,6 +3,7 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import vm from 'node:vm';
+import { openDecoder } from '../web/src/decoder-input.js';
 import { Worker } from 'node:worker_threads';
 import EngineModule from '../web/vendor/engine.mjs';
 import { stereoFixture, openFixture, renderPcm } from './fixtures/stereo.mjs';
@@ -54,7 +55,7 @@ export async function prepare({ window }) {
         queueMicrotask(() => bridge.processor.port.onmessage({ data }));
       } };
       const port = this.port;
-      const scope = { EngineModule, performance, sampleRate: 44100,
+      const scope = { EngineModule, openDecoder, performance, sampleRate: 44100,
         AudioWorkletProcessor: class { constructor() {
           this.port = { postMessage: (message) => {
             bridge.replies.push(structuredClone(message));
@@ -62,7 +63,7 @@ export async function prepare({ window }) {
             if (bridge.holdDecoded && message.type === 'decoded') bridge.decoded.push(deliver); else deliver();
           } };
         } }, registerProcessor: (_name, type) => { Processor = type; } };
-      const source = fs.readFileSync('web/src/processor.js', 'utf8').replace("import EngineModule from '../vendor/engine.mjs';", '');
+      const source = fs.readFileSync('web/src/processor.js', 'utf8').replace(/^import .*;$/gm, '');
       vm.runInNewContext(source, scope); bridge.processor = new Processor(options);
     }
     connect() {}

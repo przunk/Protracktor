@@ -74,7 +74,7 @@ async function hash(bytes, crypto) {
   if (!crypto?.subtle) throw new Error('Content hashing is unavailable');
   return hex(new Uint8Array(await crypto.subtle.digest('SHA-256', bytes)));
 }
-/** Native length-prefixed UTF-8 scheme; actual WEB callers supply no decoder companions. */
+/** Native length-prefixed UTF-8 scheme, including any decoder companions. */
 export async function loudnessContentKey(bytes, name, companions, revision, crypto = globalThis.crypto) {
   if (typeof name !== 'string' || typeof revision !== 'string') throw new TypeError('Invalid loudness content identity');
   const encoder = new TextEncoder();

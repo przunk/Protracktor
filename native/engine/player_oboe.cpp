@@ -12,6 +12,7 @@
 #include <bit>
 #include <algorithm>
 #include "engine.h"
+#include "usf_backend.h"
 #include "stereo_mix.h"
 #include "loudness_analysis.h"
 #include "log.h"
@@ -661,6 +662,28 @@ static std::unique_ptr<Backend> openFromJava(JNIEnv *env, jbyteArray data, jstri
 }
 
 extern "C" {
+
+JNIEXPORT jobjectArray JNICALL
+Java_com_przunk_protracktor_engine_NativeEngine_nativeUsfLibraryNames(JNIEnv *env, jclass, jbyteArray data) {
+    return guarded<jobjectArray>("usfLibraryNames", [&] {
+        const auto length = env->GetArrayLength(data);
+        std::vector<char> bytes(static_cast<std::size_t>(length));
+        env->GetByteArrayRegion(data, 0, length, reinterpret_cast<jbyte *>(bytes.data()));
+        const auto names = protracktor::usfLibraryNames(bytes);
+        const auto type = env->FindClass("[B");
+        auto result = env->NewObjectArray(static_cast<jsize>(names.size()), type, nullptr);
+        for (std::size_t i = 0; result && i < names.size(); ++i) {
+            const auto &name = names[i];
+            const auto size = static_cast<jsize>(name.size());
+            auto utf8 = env->NewByteArray(size);
+            if (!utf8) return static_cast<jobjectArray>(nullptr);
+            env->SetByteArrayRegion(utf8, 0, size, reinterpret_cast<const jbyte *>(name.data()));
+            env->SetObjectArrayElement(result, static_cast<jsize>(i), utf8);
+            env->DeleteLocalRef(utf8);
+        }
+        return result;
+    }, nullptr);
+}
 
 JNIEXPORT jlong JNICALL
 Java_com_przunk_protracktor_engine_NativeEngine_nativeOpen(JNIEnv *env, jclass, jbyteArray data,

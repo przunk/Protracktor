@@ -130,7 +130,7 @@ object Platforms {
         // where the path makes it certain. The extension alone cannot be, so it goes with the
         // majority -- and libopenmpt, awkwardly, is the one that plays the minority
         // (`docs/PLAN_FORMATS.md` §0b). A name standing for two formats is the normal case here.
-        names = setOf("spc", "nsf", "nsfe", "gbs", "ftm"),
+        names = setOf("spc", "nsf", "nsfe", "gbs", "ftm", "usf", "miniusf"),
     )
 
     val SEGA = Platform(

@@ -22,6 +22,7 @@
 
 import fs from 'fs';
 import path from 'path';
+import { openDecoder } from '../web/src/decoder-input.js';
 
 // An AudioWorklet defines these; node does not, and the module reads them while loading.
 globalThis.sampleRate ??= 48000;
@@ -588,6 +589,7 @@ const describeOf = (bytes, name) => {
   const replies = [];
   let Processor;
   const sandbox = {
+    openDecoder,
     EngineModule: (options) => import(engineFile).then((module) => module.default(options)),
     AudioWorkletProcessor: class {
       constructor() { this.port = { postMessage: (message) => replies.push(structuredClone(message)) }; }
@@ -595,8 +597,7 @@ const describeOf = (bytes, name) => {
     registerProcessor: (_name, component) => { Processor = component; },
     sampleRate: 44100, performance, crypto: globalThis.crypto,
   };
-  const code = fs.readFileSync('web/src/processor.js', 'utf8')
-    .replace("import EngineModule from '../vendor/engine.mjs';", '');
+  const code = fs.readFileSync('web/src/processor.js', 'utf8').replace(/^import .*;$/gm, '');
   vm.runInNewContext(code, sandbox);
   const processor = new Processor({ processorOptions: { wasmBinary: fs.readFileSync('web/vendor/engine.wasm') } });
   const send = (message) => processor.port.onmessage({ data: message });

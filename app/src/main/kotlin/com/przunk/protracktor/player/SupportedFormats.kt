@@ -115,6 +115,8 @@ object SupportedFormats {
         // supported" is in its source with no build option behind it. Listing the extension only
         // indexed 265 files that cannot open.
         "nsf", "nsfe", "spc", "gbs", "vgm", "vgz", "hes", "ay", "kss",
+        // Nintendo 64, through LazyUSF2. A .usflib is a companion, so it has no playlist row.
+        "usf", "miniusf",
         // ZX Spectrum, through ZXTune. AY-3-8912 trackers: 23,891 Modland files, of which this app
         // played 58 before -- and those 58 only because `.ay` is a name game-music-emu also uses.
         // Measured 2026-09-07: 72 of 72 sampled files played (`docs/PLAN_FORMATS.md` §7).

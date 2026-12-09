@@ -19,6 +19,12 @@ package com.przunk.protracktor.player
  * not, and the sibling is spelled the way its neighbour is.
  */
 object Companions {
+    internal fun isUsf(bytes: ByteArray): Boolean = bytes.size >= 16 &&
+        bytes[0] == 'P'.code.toByte() && bytes[1] == 'S'.code.toByte() &&
+        bytes[2] == 'F'.code.toByte() && bytes[3] == 0x21.toByte()
+
+    internal const val MISSING_USF_LIBRARY = "missing USF library: "
+    internal const val MAX_USF_LIBRARIES = 16
 
     /** The indexed half's prefix → the prefix of the file it needs beside it. */
     private val RULES = mapOf(

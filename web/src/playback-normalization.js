@@ -35,7 +35,7 @@ export class PlaybackNormalization {
     this.#preparation = new LoudnessPreparation({ cache: this.cache, analyser: this.#analyser, crypto: this.crypto,
       revision: () => { if (!revision) throw new Error('The engine identity is unavailable'); return revision; } });
   }
-  register(requestId, bytes, name, { signal } = {}) {
+  register(requestId, bytes, name, { signal, companions = [] } = {}) {
     this.cancelPending();
     for (const controller of this.#warming) controller.abort();
     const controller = new AbortController();
@@ -43,13 +43,14 @@ export class PlaybackNormalization {
     signal?.addEventListener('abort', stop, { once: true });
     if (signal?.aborted) controller.abort();
     const source = { requestId, bytes: snapshot(bytes), name, controller, analysis: null,
+      companions: companions.map(([name, data]) => [name, snapshot(data)]),
       base: null, subsong: null, width: this.width, pending: true, adopted: false,
       release: () => signal?.removeEventListener('abort', stop) };
     this.#sources.set(requestId, source); this.#current = requestId;
   }
   cancelPending() {
     for (const [id, source] of this.#sources) if (source.pending || !source.adopted) {
-      source.controller.abort(); source.analysis?.abort(); source.bytes = null; source.release();
+      source.controller.abort(); source.analysis?.abort(); source.bytes = null; source.companions = []; source.release();
       this.#sources.delete(id);
     }
   }
@@ -74,12 +75,12 @@ export class PlaybackNormalization {
       if (!this.#currentSource(source)) return;
       if (this.#preparation) {
         try {
-          prepared = await this.#preparation.prepare({ bytes: source.bytes, name: source.name, subsong: current, width },
+          prepared = await this.#preparation.prepare({ bytes: source.bytes, name: source.name, companions: source.companions, subsong: current, width },
             { signal: analysis.signal, analyse: this.enabled });
         } catch {
           // A live setting may cancel optional prefix work while the selected file remains valid.
           if (!this.#currentSource(source)) return;
-          prepared = await this.#preparation.prepare({ bytes: source.bytes, name: source.name, subsong: current, width: this.width },
+          prepared = await this.#preparation.prepare({ bytes: source.bytes, name: source.name, companions: source.companions, subsong: current, width: this.width },
             { signal: source.controller.signal, analyse: false });
         }
       }
@@ -94,7 +95,7 @@ export class PlaybackNormalization {
       }
     } finally {
       // The playing file keeps its bytes so another of its tunes can be measured before it plays.
-      if (!this.#currentSource(source)) { source.bytes = null; source.release(); }
+      if (!this.#currentSource(source)) { source.bytes = null; source.companions = []; source.release(); }
       source.controller.signal.removeEventListener('abort', stop);
     }
   }
@@ -113,7 +114,7 @@ export class PlaybackNormalization {
     source.controller.signal.addEventListener('abort', stop, { once: true });
     const configuration = this.#configuration, width = this.width;
     try {
-      const prepared = await this.#preparation.prepare({ bytes: source.bytes, name: source.name, subsong, width },
+      const prepared = await this.#preparation.prepare({ bytes: source.bytes, name: source.name, companions: source.companions, subsong, width },
         { signal: request.signal });
       if (request.signal.aborted || configuration !== this.#configuration || width !== this.width
         || !this.enabled || !this.#currentSource(source) || !prepared?.profile) return null;
@@ -163,7 +164,7 @@ export class PlaybackNormalization {
   closed(requestId) {
     const source = this.#sources.get(requestId);
     if (!source) return;
-    source.controller.abort(); source.analysis?.abort(); source.bytes = null; source.release();
+    source.controller.abort(); source.analysis?.abort(); source.bytes = null; source.companions = []; source.release();
     this.#sources.delete(requestId);
     if (this.#current === requestId) this.#current = null;
   }

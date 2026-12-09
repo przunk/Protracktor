@@ -4,16 +4,18 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import vm from 'node:vm';
+import { openDecoder } from '../web/src/decoder-input.js';
 import { stereoFixture, openFixture, renderPcm } from './fixtures/stereo.mjs';
 
 const EngineModule = (await import(path.resolve('web/vendor/engine.mjs'))).default;
-const source = fs.readFileSync('web/src/processor.js', 'utf8').replace("import EngineModule from '../vendor/engine.mjs';", '');
+const source = fs.readFileSync('web/src/processor.js', 'utf8').replace(/^import .*;$/gm, '');
 let count = 0;
 async function test(name, run) { await run(); count++; console.log(`✓ ${name}`); }
 async function processor({ width, delayed = false } = {}) {
   let Processor, release;
   const replies = [], ready = new Promise((resolve) => { release = resolve; });
   const sandbox = {
+    openDecoder,
     EngineModule: async (options) => { const engine = await EngineModule(options); if (delayed) await ready; return engine; },
     AudioWorkletProcessor: class { constructor() { this.port = { postMessage: (message) => replies.push(structuredClone(message)) }; } },
     registerProcessor: (_name, type) => { Processor = type; },

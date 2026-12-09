@@ -20,7 +20,7 @@ export class LoudnessAnalyser {
     try { worker.terminate(); } catch { /* Optional cleanup cannot occupy the analysis slot. */ }
   }
   get running() { return this.#active !== null; }
-  analyseOwned({ bytes, name, subsong, width }, { signal } = {}) {
+  analyseOwned({ bytes, name, subsong, width, companions = [] }, { signal } = {}) {
     if (signal?.aborted) return Promise.reject(aborted());
     if (this.#active) throw new Error('A loudness analysis is already running');
     let fresh = false;
@@ -65,6 +65,10 @@ export class LoudnessAnalyser {
         if (finished) { clearDeadline(); return; }
         if (signal?.aborted) { stop(); return; }
         const request = { id: owner.id, bytes, name, subsong, width }, transfer = [bytes];
+        if (companions.length) {
+          request.companions = companions;
+          transfer.push(...companions.map(([, data]) => data));
+        }
         if (fresh) { request.wasmBinary = this.wasmBinary.slice(0); transfer.push(request.wasmBinary); }
         worker.postMessage(request, transfer);
       } catch { finish(null, null, true); }

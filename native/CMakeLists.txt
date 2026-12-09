@@ -23,6 +23,7 @@ add_subdirectory(backends/gme)
 add_subdirectory(backends/sidplayfp)
 add_subdirectory(backends/hively)
 add_subdirectory(backends/minimp3)
+add_subdirectory(backends/usf)
 # UADE is a second process, not a library, so it is Android-only: `fork` and `exec` do not exist
 # in WebAssembly. Off by default for that reason -- the browser build asks for nothing and the
 # Gradle build turns it on. `docs/PLAN_FORMATS.md` §4 has why the process model settles it.
@@ -51,7 +52,7 @@ if(PROTRACKTOR_BUILD_HOST_PROBE)
     add_executable(uade-drive probe/engine/uade_drive.cpp engine/engine.cpp)
     target_include_directories(uade-drive PRIVATE engine)
     target_compile_options(uade-drive PRIVATE -fexceptions -frtti)
-    target_link_libraries(uade-drive PRIVATE openmpt sc68 asap gme::gme sidplayfp hively minimp3
+    target_link_libraries(uade-drive PRIVATE openmpt sc68 asap gme::gme sidplayfp hively minimp3 usf
                           $<$<BOOL:${PROTRACKTOR_WITH_ZXTUNE}>:zxtune> uade_frontend lhasa pthread)
     add_dependencies(uade-drive uadecore)
 endif()

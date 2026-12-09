@@ -116,9 +116,8 @@ public:
  * Another file belonging to the same song.
  *
  * **Because a song is not always a file.** TFMX is `mdat.name` beside `smpl.name`, and a dozen
- * other Amiga formats name a sample set the replay routine loads while it plays. Only UADE reads
- * these; every other backend here is handed one file and wants one file, so the list is almost
- * always empty and costs nothing when it is.
+ * other Amiga formats name a sample set the replay routine loads while it plays. A USF track may
+ * name several libraries containing shared ROM and save-state data.
  *
  * The caller finds them -- it is the only side that knows whether the neighbours are a folder, an
  * archive or a catalogue -- and the engine only writes them where the decoder will look.
@@ -135,7 +134,7 @@ struct Companion {
  * magic, then the general trackers, because several formats are told apart only by extension and
  * several others only by their first four bytes.
  *
- * [companions] are the other files of a multifile song, and are ignored by every backend but UADE.
+ * [companions] are the other files of a multifile song and are used by UADE and USF.
  */
 /**
  * What the file's source knows about playing it that the file cannot say (B70). Only libopenmpt

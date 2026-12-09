@@ -1037,7 +1037,7 @@ if (window.__api) {
 if (fs.existsSync('web/vendor/engine.mjs')) {
   console.log('\nengine:');
   const glue = fs.readFileSync('web/vendor/engine.mjs', 'utf8');
-  const callers = ['web/src/processor.js', 'web/src/app.js', 'scripts/probe-web.mjs'];
+  const callers = ['web/src/processor.js', 'web/src/decoder-input.js', 'web/src/app.js', 'scripts/probe-web.mjs'];
   const wanted = new Set();
   for (const file of callers) {
     for (const m of fs.readFileSync(file, 'utf8').matchAll(/\b_(pt_\w+)\b/g)) wanted.add(m[1]);
