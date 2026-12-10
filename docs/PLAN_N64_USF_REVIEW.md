@@ -4,6 +4,18 @@
 The two PR commits are the starting point. Implement and verify the corrections on this branch,
 then prepare it for integration with the latest `develop`. Keep the author’s commits intact.
 
+## Implementation record
+
+- The branch carries the decoder budget, bounded library reads, interruptible WEB seek, complete
+  cache checks and paired handoff. The local `develop` changes are integrated on the review branch.
+- The real `Main Title` fixture passed PCM, seek, EOF and loudness checks against the rebuilt engine.
+  A headless Chromium worklet test also replaced an active seek with a one-second target and opened
+  another track while a second seek was pending. Audio output was muted in that test.
+- Real catalogue fixtures stay outside git. The automated gate accepts them via
+  `PROTRACKTOR_USF_FIXTURE_DIR` as described in [format notes](PLAN_FORMATS.md). A redistributable
+  fixture that exercises successful decode without local catalogue files is still open.
+- Device acceptance for SAF, offline playback and paired handoff remains open.
+
 ## 1. Bound emulator work and recover playback (P1)
 
 [`usf_backend.cpp`][backend] runs the emulator during open and render. LazyUSF2 can wait for audio

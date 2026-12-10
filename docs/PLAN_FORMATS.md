@@ -1104,10 +1104,22 @@ serve as dependencies. On Android, grant the soundtrack folder or pick the track
 together from the device's external-storage provider. On the web, choose a track in the Modland
 catalogue or use a playlist containing its URL.
 
+Folder downloads include required libraries within the existing folder allowance. A track's offline
+badge depends on its complete library set. Local tracks also travel with their libraries when a
+phone sends a queue to a paired web player, within the existing 8 MiB payload allowance. A track
+whose complete package cannot be sent is shown as unavailable. Release the web player together
+with the Android change so the receiving page understands the library field.
+
+Each interpreter run has an instruction budget so an emulator that fails to return audio yields a
+decoder error. A library read also has a byte budget applied at its source. In the web worklet, USF
+seeks advance one block at a time, allowing new transport commands between blocks.
+
 `node scripts/check-usf.mjs` checks dependency resolution and native refusals against the compiled
 WebAssembly engine. Pass a path to a real track followed by its library paths to check audible PCM,
 metadata, seeking and loudness. The Modland tracks and libraries used for testing stay outside the
 repository.
+Set `PROTRACKTOR_USF_FIXTURE_DIR` when running the full suite to include the *Banjo-Kazooie*
+`002 - main title.miniusf` and `bk64.usflib` playback case from that local directory.
 
 WebAssembly refills the LazyUSF2 resampler in blocks of 512 source frames. The original 4,096-frame
 blocks concentrated emulation work into bursts and missed audio buffer deadlines on an Apple M4.
