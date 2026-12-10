@@ -24,8 +24,8 @@ object NativeEngine {
         System.loadLibrary("protracktor_engine")
     }
 
-    internal fun usfLibraryNames(bytes: ByteArray): List<String> =
-        nativeUsfLibraryNames(bytes)?.map { it.decodeToString() }.orEmpty()
+    internal fun usfLibraryNames(bytes: ByteArray): List<String>? =
+        nativeUsfLibraryNames(bytes)?.map { it.decodeToString() }
 
     @JvmStatic private external fun nativeUsfLibraryNames(bytes: ByteArray): Array<ByteArray>?
 

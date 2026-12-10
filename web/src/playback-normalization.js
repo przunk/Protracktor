@@ -168,7 +168,7 @@ export class PlaybackNormalization {
     this.#sources.delete(requestId);
     if (this.#current === requestId) this.#current = null;
   }
-  async warm({ bytes, name }, { signal } = {}) {
+  async warm({ bytes, name, companions = [] }, { signal } = {}) {
     if (!this.enabled || !this.#preparation || signal?.aborted) return;
     const owned = snapshot(bytes);
     const controller = new AbortController(), stop = () => controller.abort();
@@ -177,7 +177,7 @@ export class PlaybackNormalization {
     try {
       await this.#revisionReady;
       if (controller.signal.aborted || !this.enabled) return;
-      await this.#preparation.prepare({ bytes: owned, name, subsong: -1, width: this.width }, { signal: controller.signal });
+      await this.#preparation.prepare({ bytes: owned, name, companions, subsong: -1, width: this.width }, { signal: controller.signal });
     } catch { /* Read-ahead failure has no effect on the selected track or fetched bytes. */ }
     finally { signal?.removeEventListener('abort', stop); this.#warming.delete(controller); }
   }

@@ -303,6 +303,8 @@ const source = fs.readFileSync('web/src/app.js', 'utf8')
     `const { RandomFiltersView } = (() => { ${randomFiltersViewSource}; return { RandomFiltersView }; })();`)
   .replace("import { RemoteMusic } from './remote-music.js';",
     `const { RemoteMusic } = (() => { ${musicDownloadSource.replace(/\bcancelled\b/g, 'downloadCancelled')}; ${fs.readFileSync('web/src/remote-music.js', 'utf8').replace(/^import .*$/gm, '').replace(/^export /gm, '')}; return { RemoteMusic }; })();`)
+  .replace(/^import \{ .* \} from '\.\/usf-companions\.js';$/m,
+    'const { cachedUsfDependencies, fetchUsfCompanions, hasUsfLibraries, isUsf, isUsfName, missingUsfLibrary, UsfLibraryTooLarge } = window.__usfModules;')
   .replace("import { OfflineAsma } from './offline-asma.js';",
     `const { OfflineAsma } = (() => { ${fs.readFileSync('web/src/zip-archive.js', 'utf8').replace(/^export /gm, '').replace(/\bcancelled\b/g, 'zipCancelled')}; const archiveReadZipMember = readZipMember; ${fs.readFileSync('web/src/offline-asma.js', 'utf8').replace(/^import .*$/gm, '').replace(/^export /gm, '').replace(/readZipMember\(/g, 'archiveReadZipMember(')}; return { OfflineAsma }; })();`)
   .replace("import { AsmaView } from './asma-view.js';",
@@ -357,6 +359,7 @@ const pageCapture = "globalThis.__exportWorker = () => exportWorker; globalThis.
 
 console.log('page:');
 try {
+  window.__usfModules = await import('../web/src/usf-companions.js');
   if (process.env.PROTRACKTOR_PAGE_MODULES === '1') {
     window.__loadedModuleCount = await (await import('./page-module-loader.mjs')).loadPageModules({ dom, capture: pageCapture });
   } else window.eval(`(async () => { ${source} \n ${pageCapture} })()`);
@@ -794,6 +797,18 @@ if (window.__api) {
   const second = window.__toWorklet.find((m) => m.type === 'open');
   check(second?.bytes?.byteLength === 16 * 1024,
     'and so does the second, because the queue kept its own copy');
+
+  const usf = tags => Buffer.concat([Buffer.from('PSF!'), Buffer.alloc(12), Buffer.from(`[TAG]${tags}`)]).toString('base64');
+  const localUsf = { url: 'content://x/tune.miniusf', title: 'Local USF', file: 'tune.miniusf', data: usf('_lib=score.usflib') };
+  window.__api.receive({ queue: [{ ...localUsf, companions: [['score.usflib', usf('')]] }, localUsf], index: 0 });
+  for (let replay = 0; replay < 2; replay++) {
+    window.__toWorklet.length = 0;
+    await window.__api.playAt(0);
+    const message = window.__toWorklet.find(m => m.type === 'open');
+    check(message?.companions?.[0]?.[0] === 'score.usflib' && message.companions[0][1].byteLength > 0,
+      'each local USF replay hands the worklet its own copy of the library');
+  }
+  check(window.__api.visibleTracksNow()[1]?.local === true, 'a local USF sent without its library stays unavailable');
 
   // --- what a row and the panel can do with a track (A27) -----------------------------------------
   console.log('\nactions:');

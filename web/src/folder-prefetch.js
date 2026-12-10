@@ -58,8 +58,8 @@ export class FolderPrefetch {
   #folder = null;
   #identity = null;
   #mode;
-  constructor({ fetch, cached, metered = () => null, mode = 'wifi', changed = () => {} }) {
-    Object.assign(this, { fetch, cached, metered, changed }); this.#mode = storedCacheAhead(mode);
+  constructor({ fetch, cached, readLibrary, metered = () => null, mode = 'wifi', changed = () => {} }) {
+    Object.assign(this, { fetch, cached, readLibrary, metered, changed }); this.#mode = storedCacheAhead(mode);
     this.state = Object.freeze({ key: null, fetching: Object.freeze([]), blocked: null });
     this.completion = Promise.resolve();
   }
@@ -97,10 +97,26 @@ export class FolderPrefetch {
     const controller = new AbortController(); this.#controller = controller;
     const live = () => request === this.#generation && !controller.signal.aborted;
     const tracks = new Map(folder.tracks.map((track) => [trackId(track), track]));
+    let remaining = FOLDER_PREFETCH_BUDGET - wanted.reduce((total, url) => total + sizeOf(tracks.get(url)), 0);
+    let reading = Promise.resolve();
+    const readLibrary = this.readLibrary && ((url, { maxBytes }) => {
+      const read = reading.then(async () => {
+        if (!live()) return null;
+        const options = { signal: controller.signal, maxBytes };
+        const cached = await this.readLibrary(url, options, true);
+        if (cached) return cached;
+        if (!live() || remaining === 0 || !cacheAheadAllowed(this.#mode, this.metered())) return null;
+        const data = await this.readLibrary(url, { ...options, maxBytes: Math.min(maxBytes, remaining) }, false);
+        remaining -= data?.byteLength ?? 0;
+        return data;
+      });
+      reading = read.catch(() => {});
+      return read;
+    });
     // Install ownership before a progress observer can synchronously change folder or policy.
     this.completion = Promise.resolve().then(() => runFolderPrefetch(wanted, {
       signal: controller.signal, mayContinue: () => live() && cacheAheadAllowed(this.#mode, this.metered()),
-      fetch: (url, options) => this.fetch(tracks.get(url), options),
+      fetch: (url, options) => this.fetch(tracks.get(url), readLibrary ? { ...options, readLibrary } : options),
       onStart: (url) => { if (live()) this.#publish({ ...this.state, fetching: [...this.state.fetching, url] }); },
       onDone: (url) => { if (live()) this.#publish({ ...this.state, fetching: this.state.fetching.filter((id) => id !== url) }); },
     })).finally(() => {

@@ -65,7 +65,9 @@ class TrackFilesTest {
         var extractThread: Thread? = null
         var ampIds: Map<String, Long> = emptyMap()
         var usfReferences: Map<ByteArray, List<String>> = emptyMap()
+        val cachedFiles = mutableMapOf<String, ByteArray>()
         override fun usfLibraryNames(bytes: ByteArray) = usfReferences[bytes].orEmpty()
+        override fun cachedBytes(url: String, maxBytes: Int) = cachedFiles[url]
         override fun ampModuleId(path: String) = ampIds[path]
         var vblankPaths: Set<String> = emptySet()
         override fun ampVblank(path: String) = path in vblankPaths
@@ -230,8 +232,9 @@ class TrackFilesTest {
         val main = ByteArray(16).apply {
             "PSF!".encodeToByteArray().copyInto(this)
         }
-        val access = Access(payload).apply {
-            usfReferences = mapOf(main to listOf("Base #1.usflib"), payload to listOf("BASE #1.usflib", "Common.usflib"))
+        val library = main.copyOf()
+        val access = Access(library).apply {
+            usfReferences = mapOf(main to listOf("Base #1.usflib"), library to listOf("BASE #1.usflib", "Common.usflib"))
         }
         val ref = track("https://example.org/N64%20Game/title.miniusf?track=2", "title.miniusf")
         val companions = files(access).companions(ref, main)
@@ -240,6 +243,26 @@ class TrackFilesTest {
             "fetch:https://example.org/N64%20Game/Base%20%231.usflib",
             "fetch:https://example.org/N64%20Game/Common.usflib",
         ), access.calls)
+    }
+
+    @Test
+    fun `USF cache availability follows the shared library without accessing the network`() = runBlocking {
+        val base = "https://example.org/N64/"
+        val track = ByteArray(16).apply { "PSF!".encodeToByteArray().copyInto(this) }
+        val library = track.copyOf()
+        val access = Access(track).apply {
+            usfReferences = mapOf(track to listOf("score.usflib"))
+            cachedFiles[base + "first.miniusf"] = track
+            cachedFiles[base + "second.miniusf"] = track
+            cachedFiles[base + "score.usflib"] = library
+        }
+        val files = files(access)
+        assertTrue(files.completeUsfCache(base + "first.miniusf"))
+        assertTrue(files.completeUsfCache(base + "second.miniusf"))
+        access.cachedFiles.remove(base + "score.usflib")
+        assertFalse(files.completeUsfCache(base + "first.miniusf"))
+        assertFalse(files.completeUsfCache(base + "second.miniusf"))
+        assertTrue(access.calls.isEmpty())
     }
 
     @Test

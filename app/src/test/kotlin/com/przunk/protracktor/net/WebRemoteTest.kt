@@ -10,6 +10,15 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class WebRemoteTest {
+    @Test
+    fun `a local USF package carries named libraries alongside its main bytes`() {
+        val id = "content://phone/title.miniusf"
+        val track = TrackRef(id = id, title = "Title", subtitle = "", fileName = "title.miniusf")
+        val json = WebRemote.buildJson(listOf(track), 0,
+            mapOf(id to byteArrayOf(1, 2)), mapOf(id to listOf("score.usflib" to byteArrayOf(3, 4))))
+        assertTrue(json, json.contains(""""data":"AQI=","companions":[["score.usflib","AwQ="]]"""))
+        assertFalse(json, json.contains(""""local":true"""))
+    }
 
     @Test
     fun `a queue becomes the message the page expects`() {

@@ -19,6 +19,7 @@ internal class AndroidTrackFileAccess(
 ) : TrackFiles.Access {
     override suspend fun fetch(url: String) = remoteFiles.fetch(url)
     override suspend fun fetchBounded(url: String, maxBytes: Int) = remoteFiles.fetchBounded(url, maxBytes)
+    override fun cachedBytes(url: String, maxBytes: Int) = remoteFiles.cachedBytes(url, maxBytes)
     override fun ampModuleId(path: String) = remoteFiles.ampModuleIds.idFor(path)
     override fun ampVblank(path: String) = remoteFiles.ampVblank.has(path)
 
@@ -86,6 +87,10 @@ internal class AndroidTrackFileAccess(
 
     private fun readDocumentBounded(uri: Uri, maxBytes: Int): ByteArray? =
         resolver.openInputStream(uri)?.use { it.readWithin(maxBytes) }
+
+    fun readLocalWithin(id: String, maxBytes: Int): ByteArray? = allowReadFailure {
+        readDocumentBounded(Uri.parse(id), maxBytes)
+    }
 
     override fun decodeFileName(name: String): String = Uri.decode(name)
 

@@ -19,6 +19,10 @@ package com.przunk.protracktor.player
  * not, and the sibling is spelled the way its neighbour is.
  */
 object Companions {
+    internal fun isUsfName(name: String): Boolean = when (SupportedFormats.extensionOf(name)) {
+        "usf", "miniusf" -> true
+        else -> false
+    }
     internal fun isUsf(bytes: ByteArray): Boolean = bytes.size >= 16 &&
         bytes[0] == 'P'.code.toByte() && bytes[1] == 'S'.code.toByte() &&
         bytes[2] == 'F'.code.toByte() && bytes[3] == 0x21.toByte()

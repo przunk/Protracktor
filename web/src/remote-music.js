@@ -24,6 +24,15 @@ export class RemoteMusic {
   }
   subscribe(listener) { this.#listeners.add(listener); return () => this.#listeners.delete(listener); }
   has(url) { return this.#urls.has(url); }
+  async cachedBytes(url, { signal, maxBytes } = {}) {
+    signal?.throwIfAborted();
+    const blob = await this.cache.read(url);
+    if (!usableBlob(blob)) return null;
+    if (maxBytes != null && blob.size > maxBytes) throw new MusicReadLimit();
+    const bytes = await blob.arrayBuffer();
+    signal?.throwIfAborted();
+    return bytes;
+  }
   #publish(state) {
     this.state = Object.freeze(state);
     for (const listener of this.#listeners) listener(this.state);

@@ -302,11 +302,14 @@ class PlaybackController private constructor(private val context: Context) {
     private var loudnessJob: Job? = null
     private val readAhead = PlaybackReadAhead(scope) { ref ->
         val bytes=trackFiles.read(ref)
-        if (bytes != null && _state.value.volumeNormalization) {
+        if (bytes != null && (_state.value.volumeNormalization || Companions.isUsf(bytes))) {
             val companions = try { trackFiles.companions(ref, bytes) }
             catch (_: TrackFiles.UsfLibraryTooLarge) { return@PlaybackReadAhead null }
-            val width=_state.value.stereoMix.widthPercent
-            withContext(Dispatchers.IO) { loudnessPreparation.prepare(bytes,ref.fileNameOrTitle,companions,-1,width) }
+            if (_state.value.volumeNormalization) {
+                val width = _state.value.stereoMix.widthPercent
+                withContext(Dispatchers.IO) { loudnessPreparation.prepare(bytes, ref.fileNameOrTitle, companions, -1, width) }
+            }
+            if (Companions.isUsf(bytes)) refreshOnPhone()
         }
         bytes
     }
@@ -365,9 +368,28 @@ class PlaybackController private constructor(private val context: Context) {
     private val browseCache = BrowseCache(
         files = object : BrowseCache.Files {
             override fun isCached(url: String) = remoteFiles.isCached(url)
+            override suspend fun isTrackCached(url: String): Boolean {
+                if (!isCached(url)) return false
+                if (!Companions.isUsfName(Uri.decode(url.substringBefore('?').substringBefore('#')))) return true
+                nativeReady.await()
+                return trackFiles.completeUsfCache(url)
+            }
             override fun hasArchive(catalogueId: String) =
                 remoteFiles.archiveFile(catalogueId).let { it.exists() && it.length() > 0 }
             override suspend fun fetch(url: String) = remoteFiles.fetch(url) != null
+            override suspend fun readLibrary(url: String, maxBytes: Int, cacheOnly: Boolean): ByteArray? =
+                if (cacheOnly) remoteFiles.cachedBytes(url, maxBytes) else remoteFiles.fetchBounded(url, maxBytes)
+
+            override suspend fun fetch(url: String, libraries: suspend (String, Int) -> ByteArray?): Boolean {
+                val bytes = remoteFiles.fetch(url) ?: return false
+                if (!Companions.isUsf(bytes)) return true
+                nativeReady.await()
+                return try {
+                    trackFiles.usfCompanions(url, bytes, readRemote = libraries).complete && trackFiles.completeUsfCache(url)
+                } catch (_: TrackFiles.UsfLibraryTooLarge) {
+                    false
+                }
+            }
             override fun ampModuleId(path: String) = remoteFiles.ampModuleIds.idFor(path)
         },
         networkIsMetered = ::networkIsMetered,
@@ -1527,13 +1549,15 @@ class PlaybackController private constructor(private val context: Context) {
      *
      * Budgeted, and what does not fit is reported rather than dropped.
      */
-    private suspend fun localBytesFor(tracks: List<TrackRef>): Pair<Map<String, ByteArray>, Int> {
-        val packed = mutableMapOf<String, ByteArray>()
+    private suspend fun localBytesFor(tracks: List<TrackRef>): Pair<Map<String, WebRemote.LocalFile>, Int> {
+        val packed = mutableMapOf<String, WebRemote.LocalFile>()
         var left = 0
         var used = 0
-        for (track in tracks) {
+        for (copies in tracks.groupBy { it.id }.values) {
+            val track = copies.first()
+            val count = copies.size
             // AMP playback is Android-only; do not turn phone pairing into a bulk archive transfer.
-            if (track.id.startsWith("amp://")) { left++; continue }
+            if (track.id.startsWith("amp://")) { left += count; continue }
             // **An MP3 never travels**, by arithmetic: the budget for a whole queue is eight
             // megabytes and one four-minute recording is more than that. It is
             // marked instead, and arrives as a greyed row naming the file (`docs/BACKLOG.md` A29).
@@ -1545,11 +1569,30 @@ class PlaybackController private constructor(private val context: Context) {
             // arrives dead.
             val catalogue = Catalogue.owning(track.id)
             if (catalogue?.pathFrom(track.id)?.let(catalogue::fileUrlFor) != null) continue
-            if (used >= WebRemote.LOCAL_BYTES_BUDGET) { left++; continue }
-            val bytes = trackFiles.read(track)
-            if (bytes == null || used + bytes.size > WebRemote.LOCAL_BYTES_BUDGET) { left++; continue }
-            packed[track.id] = bytes
-            used += bytes.size
+            if (track.id.startsWith("https://") || track.id.startsWith("http://")) continue
+            val remaining = (WebRemote.LOCAL_BYTES_BUDGET - used) / count
+            if (remaining == 0) { left += count; continue }
+            val bytes = try {
+                if (track.id.startsWith("content:")) withContext(Dispatchers.IO) {
+                    trackFileAccess.readLocalWithin(track.id, remaining)
+                } else trackFiles.read(track)
+            } catch (_: com.przunk.protracktor.net.ReadLimitExceeded) {
+                null
+            }
+            if (bytes == null || bytes.size > remaining) { left += count; continue }
+            val companions = if (Companions.isUsf(bytes)) {
+                nativeReady.await()
+                val result = try {
+                    trackFiles.usfCompanions(track.id, bytes, maxBytes = remaining - bytes.size)
+                } catch (_: TrackFiles.UsfLibraryTooLarge) {
+                    left += count
+                    continue
+                }
+                if (!result.complete) { left += count; continue }
+                result.files
+            } else emptyList()
+            packed[track.id] = WebRemote.LocalFile(bytes, companions)
+            used += count * (bytes.size + companions.sumOf { it.second.size })
         }
         return packed to left
     }
@@ -1564,7 +1607,8 @@ class PlaybackController private constructor(private val context: Context) {
         scope.launch {
             val index = _state.value.queue.currentIndex ?: 0
             val (localFiles, leftBehind) = localBytesFor(tracks)
-            when (val outcome = WebRemote.send(endpoint, tracks, index, localFiles)) {
+            when (val outcome = WebRemote.send(endpoint, tracks, index,
+                localFiles.mapValues { it.value.bytes }, localFiles.mapValues { it.value.companions })) {
                 is WebRemote.Outcome.Delivered -> {
                     if (remember) Appearance.rememberPairing(context, endpoint)
                     _browse.update {
@@ -3551,6 +3595,7 @@ class PlaybackController private constructor(private val context: Context) {
                 if (_state.value.randomMode && !_state.value.manualCurrent) skipFailedRandomPick()
                 return@launch
             }
+            if (Companions.isUsf(bytes)) refreshOnPhone()
             // A cancelled dispatcher handoff can discard the result after native allocation.
             // Capture inside the worker so cleanup also owns that not-yet-returned handle.
             var openingTrack: NativeEngine.Track? = null

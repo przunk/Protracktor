@@ -4,7 +4,10 @@
 package com.przunk.protracktor.player
 
 import com.przunk.protracktor.net.Modland
+import com.przunk.protracktor.net.ReadLimitExceeded
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 
 /** Checks cached rows and fetches eligible folders without owning Browse state or disk storage. */
@@ -15,8 +18,11 @@ internal class BrowseCache(
 ) {
     interface Files {
         fun isCached(url: String): Boolean
+        suspend fun isTrackCached(url: String): Boolean = isCached(url)
         fun hasArchive(catalogueId: String): Boolean
         suspend fun fetch(url: String): Boolean
+        suspend fun fetch(url: String, libraries: suspend (String, Int) -> ByteArray?): Boolean = fetch(url)
+        suspend fun readLibrary(url: String, maxBytes: Int, cacheOnly: Boolean): ByteArray? = null
         /** AMP's current number for a path (C134); none means not on the phone. */
         fun ampModuleId(path: String): Long? = null
     }
@@ -49,7 +55,7 @@ internal class BrowseCache(
         val archives = mutableMapOf<String, Boolean>()
         ids.filterTo(HashSet()) { id ->
             when (val check = OnPhone.checkFor(id, files::ampModuleId)) {
-                is OnPhone.Check.Cached -> files.isCached(check.url)
+                is OnPhone.Check.Cached -> files.isTrackCached(check.url)
                 is OnPhone.Check.Archive -> archives.getOrPut(check.catalogueId) {
                     files.hasArchive(check.catalogueId)
                 }
@@ -77,10 +83,21 @@ internal class BrowseCache(
             key.tracks.map { FolderPrefetch.Candidate(it.id, it.sizeBytes) },
             cached,
         )
+        val libraryRead = Mutex()
+        val sizes = key.tracks.associate { it.id to it.sizeBytes.coerceAtLeast(0L) }
+        var left = FolderPrefetch.FOLDER_BUDGET_BYTES - wanted.sumOf { sizes[it] ?: 0L }
         try {
             FolderPrefetch.run(
                 urls = wanted,
-                fetch = files::fetch,
+                fetch = { url -> files.fetch(url) { address, maxBytes ->
+                    libraryRead.withLock {
+                        files.readLibrary(address, maxBytes, cacheOnly = true)?.let { return@withLock it }
+                        if (!mode.allows(metered = networkIsMetered())) return@withLock null
+                        if (left == 0L) throw ReadLimitExceeded()
+                        files.readLibrary(address, minOf(left, maxBytes.toLong()).toInt(), cacheOnly = false)
+                            ?.also { left -= it.size }
+                    }
+                } },
                 // Asked before each start, so walking off Wi-Fi stops what has not begun.
                 mayContinue = { mode.allows(metered = networkIsMetered()) },
                 onStart = progress::started,

@@ -44,15 +44,18 @@ object WebRemote {
      */
     const val LOCAL_BYTES_BUDGET = 8 * 1024 * 1024
 
+    internal data class LocalFile(val bytes: ByteArray, val companions: List<Pair<String, ByteArray>> = emptyList())
+
     suspend fun send(
         endpoint: String,
         tracks: List<TrackRef>,
         index: Int,
         /** Bytes for tracks a browser cannot fetch, by track id. Absent ones are simply not sent. */
         localFiles: Map<String, ByteArray> = emptyMap(),
+        companions: Map<String, List<Pair<String, ByteArray>>> = emptyMap(),
     ): Outcome =
         withContext(Dispatchers.IO) {
-            val body = buildJson(tracks, index, localFiles)
+            val body = buildJson(tracks, index, localFiles, companions)
             try {
                 val connection = (URL(endpoint).openConnection() as HttpURLConnection).apply {
                     requestMethod = "POST"
@@ -87,13 +90,18 @@ object WebRemote {
         tracks: List<TrackRef>,
         index: Int,
         localFiles: Map<String, ByteArray> = emptyMap(),
+        companions: Map<String, List<Pair<String, ByteArray>>> = emptyMap(),
     ): String {
         val rows = tracks.joinToString(",") { track ->
             val bytes = localFiles[track.id]
             val data = if (bytes == null) "" else {
                 // Base64 costs a third more than the bytes, which for a 20 KB module is seven
                 // kilobytes and not worth a second channel to avoid.
-                ""","data":"${android.util.Base64.encodeToString(bytes, android.util.Base64.NO_WRAP)}""""
+                val main = ""","data":"${encode(bytes)}""""
+                val libraries = companions[track.id].orEmpty()
+                if (libraries.isEmpty()) main else main + libraries.joinToString(",", ""","companions":[""", "]") { (name, data) ->
+                    """["${escape(name)}","${encode(data)}"]"""
+                }
             }
             // **The filename travels beside the title, and they are not the same thing.** Four
             // backends choose a loader by extension, and a local file's *title* is often the name
@@ -122,6 +130,8 @@ object WebRemote {
         }
         return """{"queue":[$rows],"index":$index}"""
     }
+
+    private fun encode(bytes: ByteArray): String = java.util.Base64.getEncoder().encodeToString(bytes)
 
     private fun escape(text: String): String = buildString {
         for (c in text) when {
