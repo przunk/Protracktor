@@ -200,7 +200,14 @@ public:
                 return backend_->render(stream->getSampleRate(),
                                         static_cast<std::size_t>(numFrames), out);
             },
-            0);
+            static_cast<std::size_t>(-1));
+        if (rendered == static_cast<std::size_t>(-1)) {
+            continuousMeasurement_ = false;
+            std::memset(out, 0, static_cast<std::size_t>(numFrames) * 2 * sizeof(float));
+            renderFailed_.store(true, std::memory_order_release);
+            finished_.store(true, std::memory_order_release);
+            return oboe::DataCallbackResult::Stop;
+        }
 
         const int width=stereoWidth_.load(std::memory_order_relaxed);
         const bool mixChanged=width!=processedWidth_;
@@ -258,6 +265,7 @@ public:
     }
 
     bool isFinished() const { return finished_.load(std::memory_order_acquire); }
+    bool renderFailed() const { return renderFailed_.load(std::memory_order_acquire); }
 
     /**
      * Reads the backend's own numbers. **Audio thread only**, or at open before it starts.
@@ -372,6 +380,7 @@ public:
             seekRequests_.fetch_add(1, std::memory_order_acq_rel);
             const std::lock_guard<std::mutex> held(decoderGuard_);
             backend_->rewind();
+            renderFailed_.store(false, std::memory_order_release);
             continuousMeasurement_=false;
             finished_.store(false, std::memory_order_release);
             publishPosition();
@@ -556,6 +565,7 @@ private:
     std::shared_ptr<oboe::AudioStream> stream_;
     std::shared_ptr<OutputError> outputError_;
     std::atomic<bool> finished_{false};
+    std::atomic<bool> renderFailed_{false};
     std::atomic<float> gain_{1.0f};
     std::atomic<int> stereoWidth_{100};
     protracktor::StereoMixer stereoMixer_;
@@ -853,6 +863,11 @@ Java_com_przunk_protracktor_engine_NativeEngine_nativeIsFinished(JNIEnv *, jclas
     return guarded<jboolean>(
         "isFinished", [&] { return asPlayer(handle)->isFinished() ? JNI_TRUE : JNI_FALSE; },
         JNI_TRUE);
+}
+
+JNIEXPORT jboolean JNICALL
+Java_com_przunk_protracktor_engine_NativeEngine_nativeRenderFailed(JNIEnv *, jclass, jlong handle) {
+    return asPlayer(handle)->renderFailed() ? JNI_TRUE : JNI_FALSE;
 }
 
 JNIEXPORT jboolean JNICALL

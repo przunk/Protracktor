@@ -150,6 +150,26 @@ PATCHES = [
         "USF_STATE->samples_in_buffer_2 = 4096;",
         "USF_STATE->samples_in_buffer_2 = input_block;",
     ),
+    # Protracktor plays files from arbitrary sources. Bound each call that waits for audio DMA.
+    (
+        1,
+        "3rdparty/lazyusf2/r4300/r4300.c",
+        "        while (!state->stop)\n            state->PC->ops(state);",
+        "        PROTRACKTOR_USF_RUN(state, state->PC->ops(state));",
+    ),
+    (
+        1,
+        "3rdparty/lazyusf2/r4300/pure_interp.c",
+        "   while (!state->stop)\n     InterpretOpcode(state);",
+        "   PROTRACKTOR_USF_RUN(state, InterpretOpcode(state));",
+    ),
+    (
+        1,
+        "3rdparty/lazyusf2/usf/usf.c",
+        "        if (err)\n            return err;\n\n        USF_STATE->samples_in_buffer_2 = input_block;",
+        "        if (err)\n            return err;\n        if (USF_STATE->SampleRate < 1000 || USF_STATE->SampleRate > 192000)\n"
+        "            return \"invalid USF audio rate\";\n\n        USF_STATE->samples_in_buffer_2 = input_block;",
+    ),
 ]
 
 

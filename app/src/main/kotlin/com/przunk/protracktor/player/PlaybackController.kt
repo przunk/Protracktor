@@ -844,7 +844,11 @@ class PlaybackController private constructor(private val context: Context) {
                 sampleListening()
 
                 if (open.isFinished()) {
-                    handleTrackEnded()
+                    if (open.renderFailed()) {
+                        pause()
+                        say(Message(localized.getString(R.string.notice_decoder_stopped)))
+                        if (_state.value.randomMode && !_state.value.manualCurrent) skipFailedRandomPick()
+                    } else handleTrackEnded()
                     continue
                 }
 

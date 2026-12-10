@@ -245,7 +245,12 @@ class ProtracktorProcessor extends AudioWorkletProcessor {
        * 70 MB one would not, and that is the case to watch if this ever glitches.
        */
       case 'describe': {
-        const handle = openDecoder(e, message);
+        let handle;
+        try { handle = openDecoder(e, message); }
+        catch (error) {
+          this.port.postMessage({ type: 'described', id: message.id, ok: false, reason: String(error) });
+          break;
+        }
         this.port.postMessage({
           type: 'described',
           id: message.id,
@@ -307,6 +312,12 @@ class ProtracktorProcessor extends AudioWorkletProcessor {
     }
 
     const rendered = e._pt_render(this.handle, sampleRate, frames, this.scratch);
+    if (rendered < 0) {
+      const reason = e.UTF8ToString(e._pt_last_error());
+      this.close();
+      this.reply({ type: 'failed', reason });
+      return true;
+    }
     // Interleaved from the backends, planar for the worklet. One loop, and it is not where the time
     // goes: the slowest decoder in the set runs at 23x realtime and this is a copy.
     const view = new Float32Array(e.HEAPF32.buffer, this.scratch, rendered * 2);

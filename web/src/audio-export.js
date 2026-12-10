@@ -54,6 +54,7 @@ export async function exportTune(engine, makeEncoder, request) {
     while (done < total) {
       const want = Math.min(BLOCK, total - done);
       const got = e._pt_render(handle, rate, want, scratch);
+      if (got < 0) throw new Error(e.UTF8ToString(e._pt_last_error()));
       if (got <= 0) break;
       const block = new Float32Array(e.HEAPF32.buffer, scratch, got * 2).slice();
       if (fadeFrames > 0 && done + got > total - fadeFrames) {

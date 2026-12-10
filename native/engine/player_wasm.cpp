@@ -162,8 +162,8 @@ EMSCRIPTEN_KEEPALIVE void pt_close(Handle *handle) { guardedVoid([&] { delete ha
 EMSCRIPTEN_KEEPALIVE
 int pt_render(Handle *handle, int sampleRate, int frames, float *out) {
     if (!handle || sampleRate <= 0 || frames <= 0 || !out) return 0;
-    // Silence rather than an exception: fewer frames than asked means "the tune ended", which the
-    // worklet already knows how to answer, and a decoder that throws mid-tune ends it here.
+    // A short read is natural EOF. A decoder error must not trigger repeat-one or save an EOF profile.
+    lastError.clear();
     return guarded<int>([&] {
         const auto rendered = handle->backend->render(sampleRate, static_cast<std::size_t>(frames), out);
         const bool mixChanged = handle->processedWidth != handle->stereoWidth;
@@ -185,7 +185,7 @@ int pt_render(Handle *handle, int sampleRate, int frames, float *out) {
         handle->normalizer.process(out, rendered, sampleRate);
         handle->finished = rendered < static_cast<std::size_t>(frames);
         return static_cast<int>(rendered);
-    }, 0);
+    }, -1);
 }
 
 /** Per-handle playback width; a fresh export/description handle retains Original. */
