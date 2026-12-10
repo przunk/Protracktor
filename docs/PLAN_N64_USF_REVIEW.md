@@ -14,6 +14,22 @@ then prepare it for integration with the latest `develop`. Keep the author’s c
 - The usual WASM gate decodes an original generated test tone. Real catalogue fixtures stay outside
   git and can be added to the gate through `PROTRACKTOR_USF_FIXTURE_DIR`, as described in
   [format notes](PLAN_FORMATS.md).
+- **Checked on 2026-12-10, after the work above** (logs and tools in `dist/evidence/n64-review/claude/`):
+  - the full suite forced with `--really` on `621a71a1`, with the web engine rebuilt from this branch:
+    1,771 tests, 1,436 page checks, 57 engine checks, lint clean. The five page failures in
+    `dist/evidence/n64-review/page-esm.log` did not recur in the suite's own ESM run of the same checks;
+    they read as the known intermittent page checks (`docs/STATUS.md` C133), not as a USF regression.
+    The documented default `node scripts/check-page.mjs` passes, 1,435 checks.
+  - **The emulator budget against real music**: LazyUSF2 built on the host with a counting stand-in for
+    `execution_limit.h`, all 229 Banjo-Kazooie tracks from Modland opened with `bk64.usflib` through the
+    real `usf_backend.cpp` and played for up to a minute in 1,024-frame calls. Most dispatches in one
+    call: 56,349 to open, 960,150 to render, against a budget of 8,388,608 -- about 8.7 times the
+    worst; none refused. One game only; other drivers may need more.
+  - **An existing checkout gets LazyUSF2**: a copy of ZXTune at the pinned revision with the sparse list
+    from before the PR and no `3rdparty/lazyusf2`, run through `scripts/fetch-zxtune.py`, ends with the
+    emulator and all seven substitutions, byte-identical to the build tree.
+  - The release APK (1728, `621a71a1`) carries the work limit and the rate check in all three ABIs;
+    the web package was built from the same commit.
 - Device acceptance for SAF, offline playback and paired handoff remains open.
 
 ## 1. Bound emulator work and recover playback (P1)
