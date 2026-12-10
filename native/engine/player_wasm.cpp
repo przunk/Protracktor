@@ -252,6 +252,17 @@ int pt_preferred_rate(Handle *h) {
 EMSCRIPTEN_KEEPALIVE int pt_can_seek(Handle *h) {
     return h ? guarded<int>([&] { return h->backend->canSeek() ? 1 : 0; }, 0) : 0;
 }
+EMSCRIPTEN_KEEPALIVE int pt_can_step_seek(Handle *h) {
+    return h && h->backend->canStepSeek() ? 1 : 0;
+}
+EMSCRIPTEN_KEEPALIVE int pt_seek_step(Handle *h, double seconds, int frames) {
+    if (!h || frames <= 0) return -1;
+    return guarded<int>([&] {
+        h->continuousMeasurement = false;
+        h->finished = false;
+        return h->backend->seekStep(seconds, static_cast<std::size_t>(frames)) ? 1 : 0;
+    }, -1);
+}
 EMSCRIPTEN_KEEPALIVE void pt_seek(Handle *h, double seconds) {
     if (h) guardedVoid([&] {
         if (!h->backend->canSeek()) return;

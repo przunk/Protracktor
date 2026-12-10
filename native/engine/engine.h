@@ -42,6 +42,10 @@ public:
     virtual bool canSeek() const = 0;
     virtual void seek(double seconds) = 0;
 
+    /** Some emulators can yield between seek steps. The web host runs one step per callback. */
+    virtual bool canStepSeek() const { return false; }
+    virtual bool seekStep(double seconds, std::size_t) { seek(seconds); return true; }
+
     /**
      * Asked, by a seek that takes time, whether it is still wanted (Q11). A SID or an SNDH seeks by
      * running its machine to the place -- seconds on a long SID -- and a newer seek asked meanwhile

@@ -57,6 +57,7 @@ class ProtracktorProcessor extends AudioWorkletProcessor {
     this.playing = false;
     this.reported = -1;
     this.requestId = null;
+    this.seek = null;
     this.stereoWidth = options.processorOptions.stereoWidth ?? 100;
     this.normalizationEnabled = options.processorOptions.normalizationEnabled === true;
     this.awaitingPreparation = false;
@@ -155,6 +156,7 @@ class ProtracktorProcessor extends AudioWorkletProcessor {
           preferredRate: e._pt_preferred_rate(this.handle),
           rate: sampleRate,
           canSeek: e._pt_can_seek(this.handle) === 1,
+          canStepSeek: e._pt_can_step_seek?.(this.handle) === 1,
         });
         break;
       }
@@ -184,6 +186,10 @@ class ProtracktorProcessor extends AudioWorkletProcessor {
       case 'pause': this.playRequested = false; this.playing = false; break;
       case 'seek':
         if (this.handle) {
+          if (e._pt_can_step_seek?.(this.handle) === 1) {
+            this.seek = { seconds: message.seconds, id: message.seekId };
+            break;
+          }
           // Answered when it has landed: a SID or an SNDH seeks by running its machine there, for
           // seconds on a long SID, and the page shows a spinner until this says it is done (Q11).
           e._pt_seek(this.handle, message.seconds);
@@ -192,6 +198,7 @@ class ProtracktorProcessor extends AudioWorkletProcessor {
         break;
       case 'subsong':
         if (this.handle) {
+          this.seek = null;
           const previousSeconds = e._pt_position(this.handle);
           this.measurement('subsong');
           const selected = e._pt_select_subsong(this.handle, message.index);
@@ -227,6 +234,7 @@ class ProtracktorProcessor extends AudioWorkletProcessor {
       // too; re-opening the file would work and would spend a fetch on bytes we are holding.
       case 'rewind':
         if (this.handle) {
+          this.seek = null;
           e._pt_rewind(this.handle);
           this.ended = false;
           this.playRequested = true;
@@ -287,6 +295,7 @@ class ProtracktorProcessor extends AudioWorkletProcessor {
   }
 
   close() {
+    this.seek = null;
     if (this.handle && this.engine) {
       this.measurement('close');
       this.engine._pt_close(this.handle);
@@ -303,7 +312,24 @@ class ProtracktorProcessor extends AudioWorkletProcessor {
     const frames = out[0].length;
     const e = this.engine;
 
-    if (!e || !this.handle || !this.playing || this.ended) return true;
+    if (!e || !this.handle) return true;
+    if (this.seek) {
+      const { seconds, id } = this.seek;
+      // One bounded piece of emulation per quantum. A queued command can replace or close it.
+      const result = e._pt_seek_step(this.handle, seconds, 1024);
+      if (result < 0) {
+        const reason = e.UTF8ToString(e._pt_last_error());
+        this.close();
+        this.reply({ type: 'failed', reason });
+      } else if (result > 0) {
+        this.seek = null;
+        this.ended = false;
+        this.reported = -1;
+        this.reply({ type: 'seeked', seekId: id, seconds: e._pt_position(this.handle) });
+      }
+      return true;
+    }
+    if (!this.playing || this.ended) return true;
 
     if (this.scratchFrames < frames) {
       if (this.scratch) e._free(this.scratch);

@@ -147,6 +147,7 @@ let order = [];                   // the permutation `next` walks when shuffle i
 let duration = 0;
 // Whether the decoder can move to a position at all; `allowSeeking` adds the other half.
 let tuneCanSeek = false;
+let tuneCanStepSeek = false;
 
 /**
  * The bar takes a drag only when there is somewhere to drag to: a decoder that can seek **and** a
@@ -964,6 +965,7 @@ function onWorklet(message) {
       }
       $('sub').textContent = describeLine(fields);
       tuneCanSeek = !!message.canSeek;
+      tuneCanStepSeek = !!message.canStepSeek;
       allowSeeking();
       $('error').textContent = '';
       // **Open, and silent until the page is touched.** A link opened from another app starts the
@@ -980,6 +982,7 @@ function onWorklet(message) {
       break;
     }
     case 'failed':
+      seekLanded();
       wantPlayback(false);
       if (message.requestId == null) playbackNormalization.cancelPending();
       else playbackNormalization.closed(message.requestId);
@@ -1006,6 +1009,7 @@ function onWorklet(message) {
       break;
     case 'seeked':
       if (!seekPending) break;
+      if (tuneCanStepSeek && message.seekId !== latestSeekId) break;
       if (seekNext !== null) {
         // A newer place was asked for while this one ran: go there now, spinner and all.
         node?.port.postMessage({ type: 'seek', seconds: seekNext });
@@ -5512,10 +5516,12 @@ function seekPlayback(seconds) {
   pendingSeekTarget = target;
   $('seek').value = target / limit * 1000; paint($('seek'));
   publishToSystem();
-  // **The latest seek wins** (Q11). The worklet runs a seek to its end before it reads its next
-  // message, so a click while one runs is not sent: it is remembered, and only the last one goes
-  // when the running one lands. Ten clicks in a second are two seeks, not ten.
-  if (seekPending) { seekNext = target; return; }
+  if (tuneCanStepSeek) node?.port.postMessage({ type: 'seek', seconds: target, seekId: ++latestSeekId });
+  // Synchronous decoders can only pick up their latest queued target after the current seek.
+  if (seekPending) {
+    if (!tuneCanStepSeek) seekNext = target;
+    return true;
+  }
   seekPending = true;
   clearTimeout(seekSpinner);
   seekSpinner = setTimeout(() => {
@@ -5523,12 +5529,13 @@ function seekPlayback(seconds) {
     $('elapsed').classList.add('seeking');
     setUiAttribute($('elapsed'), 'aria-label', uiMessageText('Seeking'));
   }, SEEK_SPINNER_AFTER_MS);
-  node?.port.postMessage({ type: 'seek', seconds: target });
+  if (!tuneCanStepSeek) node?.port.postMessage({ type: 'seek', seconds: target });
   return true;
 }
 
 /** A seek asked for while another ran: only the latest is kept, and sent when that one lands. */
 let seekNext = null;
+let latestSeekId = 0;
 let pendingSeekTarget = null;
 
 /** Whether a seek is under way, and the timer that shows its spinner if it takes a while. */

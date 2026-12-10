@@ -25,4 +25,29 @@ Object.assign(processor.engine, { _pt_position: () => selected ? 0 : 4.9,
   _pt_duration: () => 60, _pt_describe: () => '', UTF8ToString: (text) => text });
 processor.onMessage({ type: 'subsong', index: 1 });
 assert.equal(messages.findLast((row) => row.type === 'subsong').previousSeconds, 4.9, 'the subsong reply carries the final old position before resetting it');
-console.log('3 final-position/subsong worklet cases passed.');
+
+const steps = [];
+Object.assign(processor.engine, {
+  _pt_can_step_seek: () => 1,
+  _pt_seek_step: (handle, seconds, frames) => {
+    steps.push({ handle, seconds, frames });
+    return seconds === 1 ? 1 : 0;
+  },
+  _pt_seek: () => assert.fail('USF seek must not run synchronously'),
+  _pt_close: () => {},
+});
+processor.onMessage({ type: 'seek', seekId: 1, seconds: 66 });
+assert.deepEqual(steps, [], 'receiving a seek never blocks on emulator work');
+processor.process([], out);
+processor.onMessage({ type: 'seek', seekId: 2, seconds: 1 });
+processor.onMessage({ type: 'pause' });
+processor.process([], out);
+assert.deepEqual(steps.map(step => step.seconds), [66, 1]);
+assert(steps.every(step => step.frames <= 1024));
+assert.equal(messages.findLast(row => row.type === 'seeked').seekId, 2);
+assert.equal(processor.playing, false);
+processor.onMessage({ type: 'seek', seekId: 3, seconds: 66 });
+processor.onMessage({ type: 'close' });
+processor.process([], out);
+assert.equal(steps.length, 2, 'closing retires the pending seek');
+console.log('Final-position, subsong and interruptible seek worklet cases passed.');

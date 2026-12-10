@@ -196,17 +196,22 @@ public:
     }
 
     bool canSeek() const override { return true; }
+    bool canStepSeek() const override { return true; }
     void seek(double seconds) override {
         if (!std::isfinite(seconds)) return;
-        if (seconds < position_) rewind();
-        const int rate = sampleRate_;
-        const auto remaining = std::clamp(seconds - position_, 0.0, 86400.0);
-        auto frames = static_cast<std::size_t>(remaining * rate);
-        while (frames && !(seekAbandoned && seekAbandoned())) {
-            const auto got = render(rate, std::min(frames, kBlock), nullptr);
-            if (got == 0) break;
-            frames -= got;
-        }
+        const double target = seekTarget(seconds);
+        while (!(seekAbandoned && seekAbandoned()) && !seekStep(target, kBlock)) {}
+    }
+
+    bool seekStep(double seconds, std::size_t maxFrames) override {
+        if (!std::isfinite(seconds)) return true;
+        const double target = seekTarget(seconds);
+        // A rounded position can land half a sample past the target. Rewind only for a new seek
+        // behind that tolerance, otherwise a repeated step would restart the emulator.
+        if (target + 0.5 / sampleRate_ < position_) rewind();
+        const auto frames = static_cast<std::size_t>(std::llround(std::max(0.0, target - position_) * sampleRate_));
+        const auto step = std::min(frames, maxFrames);
+        return step == 0 || render(sampleRate_, step, nullptr) < step || step == frames;
     }
     void rewind() override {
         usf_restart(state_.get());
@@ -228,6 +233,11 @@ public:
     }
 
 private:
+    double seekTarget(double seconds) const {
+        const double duration = durationSeconds();
+        return std::clamp(seconds, 0.0, duration > 0 ? duration : 86400.0);
+    }
+
     std::string_view tag(const char *key) const {
         const auto it = tags_.find(key);
         return it == tags_.end() ? std::string_view{} : it->second;
