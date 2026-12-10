@@ -61,11 +61,13 @@ class CataloguePlayableTest {
 
     /** The recompute `CatalogueStore.refreshPlayable` runs: its own statement, not a copy. */
     private fun Connection.recompute(
-        extensions: Collection<String>,
-        prefixes: Collection<String>,
+        extensions: Collection<String>? = null,
+        prefixes: Collection<String>? = null,
         refused: Collection<String> = SupportedFormats.refusedDirectories,
     ) {
-        val (sql, bound) = playableUpdate(extensions, prefixes, refused)
+        // No lists given: exactly the statement and arguments `CatalogueStore` runs.
+        val (sql, bound) = if (extensions == null && prefixes == null) playableUpdate()
+            else playableUpdate(extensions!!, prefixes!!, refused)
         prepareStatement(sql).use { statement ->
             bound.forEachIndexed { i, value -> statement.setString(i + 1, value) }
             statement.execute()
@@ -110,6 +112,20 @@ class CataloguePlayableTest {
             db.add("mod.chipfunk")      // prefix, the Amiga convention
             db.add("readme")            // no dot at all
             assertEquals(listOf("mod.chipfunk"), db.playable())
+        }
+    }
+
+    @Test
+    fun `AMP's format-first names are offered, and a stored index learns them without a download (C148)`() {
+        database().use { db ->
+            db.add("XM.Strap-on", format = "XM")
+            db.add("BP.Fanfare", format = "BP")
+            db.add("FST.rain", format = "FST")   // not known here: stays out
+            assertEquals(listOf("BP.Fanfare", "XM.Strap-on"), db.playable().sorted())
+            db.recompute(SupportedFormats.extensions, SupportedFormats.prefixes) // an index judged before C148
+            assertTrue(db.playable().isEmpty())
+            db.recompute()
+            assertEquals(listOf("BP.Fanfare", "XM.Strap-on"), db.playable().sorted())
         }
     }
 

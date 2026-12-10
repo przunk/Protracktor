@@ -68,6 +68,8 @@ fun SettingsScreen(
     playAllSubsongs: Boolean,
     stereoMix: StereoMix,
     onStereoMixSelected: (StereoMix) -> Unit,
+    balance: Int = com.przunk.protracktor.player.Balance.CENTRE,
+    onBalanceChanged: (Int) -> Unit = {},
     selectedLanguage: AppLanguage,
     cacheBytes: Long,
     archiveBytes: Map<String, Long>,
@@ -155,6 +157,7 @@ fun SettingsScreen(
         item { Section(R.string.settings_playback) }
 
         item { StereoMixSetting(selected = stereoMix, onSelect = onStereoMixSelected) }
+        item { BalanceSetting(balance = balance, onChange = onBalanceChanged) }
 
         item {
             ListItem(

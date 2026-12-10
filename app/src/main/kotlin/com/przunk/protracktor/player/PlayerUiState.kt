@@ -34,6 +34,8 @@ data class PlayerUiState(
      */
     val playAllSubsongs: Boolean = false,
     val stereoMix: StereoMix = StereoMix.ORIGINAL,
+    /** Left and right volume, -100 to 100 (B72). */
+    val balance: Int = Balance.CENTRE,
     val volumeNormalization: Boolean = false,
     val floatingControlsEnabled: Boolean = false,
     /**

@@ -176,6 +176,7 @@ class PlaybackController private constructor(private val context: Context) {
 
     private val _state = MutableStateFlow(PlayerUiState(
         stereoMix = Appearance.stereoMix(context),
+        balance = Appearance.balance(context),
         volumeNormalization = Appearance.volumeNormalization(context),
         floatingControlsEnabled = Appearance.floatingControlsEnabled(context),
         cacheAhead = Appearance.cacheAhead(context),
@@ -3083,6 +3084,15 @@ class PlaybackController private constructor(private val context: Context) {
         refreshNormalization()
     }
 
+    /** Live while the slider moves: the tune playing takes it at once, and every tune opened after. */
+    fun setBalance(value: Int) {
+        val balance = Balance.of(value)
+        if (_state.value.balance == balance) return
+        Appearance.selectBalance(context, balance)
+        _state.update { it.copy(balance = balance) }
+        track?.setBalance(balance)
+    }
+
     fun setVolumeNormalization(enabled: Boolean) {
         if (_state.value.volumeNormalization==enabled) return
         rememberLoudness()
@@ -3645,6 +3655,7 @@ class PlaybackController private constructor(private val context: Context) {
 
             // Read after asynchronous opening so a Settings change during loading wins.
             opened.setStereoMix(_state.value.stereoMix)
+            opened.setBalance(_state.value.balance)
             // **Described before it starts.** `describe()` reads the decoder's own metadata, and
             // libopenmpt says an object must be touched from one thread at a time -- asking it
             // after the audio callback has begun is the same race the position poll had. Before
@@ -3676,6 +3687,7 @@ class PlaybackController private constructor(private val context: Context) {
             loudnessSource=Triple(bytes,ref.fileNameOrTitle,companions)
             loudnessWidth=_state.value.stereoMix.widthPercent
             opened.setStereoMix(_state.value.stereoMix)
+            opened.setBalance(_state.value.balance)
             opened.setNormalization(_state.value.volumeNormalization,prepared.profile.takeIf { loudnessWidth==measuredWidth })
 
             // **The lengths before the start**, now that one of them decides what the start does

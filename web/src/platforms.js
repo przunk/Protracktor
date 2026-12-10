@@ -283,7 +283,8 @@ const data = {
         "soc",
         "sog",
         "hst",
-        "doda"
+        "doda",
+        "oct"
       ]
     },
     {

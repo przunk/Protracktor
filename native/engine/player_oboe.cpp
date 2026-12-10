@@ -230,6 +230,7 @@ public:
         }
         stereoMixer_.process(out, rendered, width, stream->getSampleRate());
         normalizer_.process(out, rendered, stream->getSampleRate());
+        balancer_.process(out, rendered, balance_.load(std::memory_order_relaxed), stream->getSampleRate());
 
         // Ducking is applied here rather than by stopping the stream. A notification arriving should
         // lower the music for a moment, not end it -- and the only place a gain can be applied
@@ -317,6 +318,8 @@ public:
 
     /** 1.0 is untouched. Used for ducking under a transient interruption. */
     void setGain(float gain) { gain_.store(gain, std::memory_order_relaxed); }
+
+    void setBalance(int percent) { balance_.store(std::clamp(percent, -100, 100), std::memory_order_relaxed); }
 
     void setStereoWidth(int percent) {
         const int width=percent == 0 || percent == 50 ? percent : 100;
@@ -569,6 +572,8 @@ private:
     std::atomic<float> gain_{1.0f};
     std::atomic<int> stereoWidth_{100};
     protracktor::StereoMixer stereoMixer_;
+    std::atomic<int> balance_{0};
+    protracktor::Balance balancer_;
     protracktor::VolumeNormalizer normalizer_;
     std::atomic<std::uint64_t> normalizationControl_{0};
     std::uint64_t appliedNormalization_=0;
@@ -960,6 +965,11 @@ Java_com_przunk_protracktor_engine_NativeEngine_nativeSetGain(JNIEnv *, jclass, 
 JNIEXPORT void JNICALL
 Java_com_przunk_protracktor_engine_NativeEngine_nativeSetStereoWidth(JNIEnv *, jclass, jlong handle, jint percent) {
     guardedVoid("setStereoWidth", [&] { asPlayer(handle)->setStereoWidth(percent); });
+}
+
+JNIEXPORT void JNICALL
+Java_com_przunk_protracktor_engine_NativeEngine_nativeSetBalance(JNIEnv *, jclass, jlong handle, jint percent) {
+    guardedVoid("setBalance", [&] { asPlayer(handle)->setBalance(percent); });
 }
 
 JNIEXPORT jstring JNICALL

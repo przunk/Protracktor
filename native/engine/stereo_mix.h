@@ -32,4 +32,29 @@ private:
     float width_ = 1.0f;
     bool initialized_ = false;
 };
+
+/**
+ * **Left and right volume** (B72, 2026-12-05): -100 to 100, 0 the centre. Towards one side the other
+ * side gets quieter and this side keeps its level -- for a seat nearer one speaker than the other, the
+ * driver's in a car. Applied after the normaliser, so it never changes what loudness was measured.
+ */
+class Balance {
+public:
+    void process(float *samples, std::size_t frames, int percent, int sampleRate) {
+        if (frames == 0) return;
+        const float target = std::clamp(percent, -100, 100) / 100.0f;
+        if (!initialized_) { balance_ = target; initialized_ = true; }
+        if (balance_ == 0.0f && target == 0.0f) return; // the centre leaves every sample as it was
+        const float step = 1.0f / (std::max(sampleRate, 1) * 0.01f);
+        for (std::size_t i = 0; i < frames; ++i) {
+            balance_ += std::clamp(target - balance_, -step, step);
+            samples[i * 2] *= balance_ > 0.0f ? 1.0f - balance_ : 1.0f;
+            samples[i * 2 + 1] *= balance_ < 0.0f ? 1.0f + balance_ : 1.0f;
+        }
+    }
+
+private:
+    float balance_ = 0.0f;
+    bool initialized_ = false;
+};
 } // namespace protracktor

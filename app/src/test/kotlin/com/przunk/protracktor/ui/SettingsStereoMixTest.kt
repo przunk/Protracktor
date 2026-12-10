@@ -7,6 +7,13 @@ import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import androidx.activity.ComponentActivity
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assert
+import androidx.compose.ui.test.assertIsEnabled
+import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.material3.Surface
@@ -57,6 +64,8 @@ class SettingsStereoMixTest {
     private val selected = mutableStateOf(StereoMix.ORIGINAL)
     private val requests = mutableListOf<StereoMix>()
     private val shareChoices = mutableListOf<Int>()
+    private val balance = mutableStateOf(0)
+    private val balances = mutableListOf<Int>()
 
     @Before fun start() {
         activity = Robolectric.buildActivity(ComponentActivity::class.java).setup().visible()
@@ -80,6 +89,8 @@ class SettingsStereoMixTest {
                         volumeNormalization = false, onVolumeNormalizationChanged = {},
                         floatingControlsEnabled = false, onFloatingControlsEnabledChanged = {},
                         navSlots = NavSlots.DEFAULT, alarmsAvailable = false, onNavSlotsChanged = {},
+                        balance = balance.value,
+                        onBalanceChanged = { balances += it; balance.value = it },
                         onStereoMixSelected = { mode ->
                             requests += mode
                             Appearance.selectStereoMix(activity.get(), mode)
@@ -113,6 +124,24 @@ class SettingsStereoMixTest {
         compose.onNodeWithText("Original").performClick().assertIsSelected()
         assertEquals(listOf(StereoMix.NARROW, StereoMix.MONO, StereoMix.ORIGINAL), requests)
         assertEquals(StereoMix.ORIGINAL, Appearance.stereoMix(activity.get()))
+    }
+
+    @Test fun `the balance slider says where it is, moves in steps and Centre puts it back (B72)`() {
+        show()
+        compose.onNodeWithTag("balance-slider").performScrollTo()
+        compose.onNodeWithText("Balance").assertExists()
+        compose.onNodeWithTag("balance-centre").assertIsNotEnabled()
+        compose.onNodeWithTag("balance-slider")
+            .assert(SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, "Centre"))
+            .performSemanticsAction(SemanticsActions.SetProgress) { it(30.4f) }
+        compose.onNodeWithText("Right: left side 30% quieter").assertExists()
+        compose.onNodeWithTag("balance-slider")
+            .assert(SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, "Right: left side 30% quieter"))
+            .performSemanticsAction(SemanticsActions.SetProgress) { it(-42f) }
+        compose.onNodeWithText("Left: right side 40% quieter").assertExists()
+        compose.onNodeWithTag("balance-centre").assertIsEnabled().performClick()
+        compose.onNodeWithTag("balance-centre").assertIsNotEnabled()
+        assertEquals(listOf(30, -40, 0), balances)
     }
 
     @Test fun `Alarms is not a Settings destination`() {

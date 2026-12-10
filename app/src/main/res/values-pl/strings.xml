@@ -324,6 +324,11 @@
     <string name="settings_playback">Odtwarzanie</string>
     <string name="settings_stereo_mix">Miks stereo</string>
     <string name="settings_stereo_mix_detail" formatted="false">Oryginał zachowuje stereo utworu. Zwężone zbliża kanały (50% szerokości). Mono odtwarza ten sam miks kanałów w obu uszach. Działa od razu podczas odtwarzania, nie zmienia udostępnianego audio.</string>
+    <string name="settings_balance">Balans</string>
+    <string name="settings_balance_detail">Ścisza jedną stronę, gdy siedzisz bliżej jednego głośnika, np. jako kierowca w aucie: przesuń w stronę przeciwną do zbyt głośnej. Nie dotyczy udostępnianego dźwięku ani budzika.</string>
+    <string name="settings_balance_centre">Środek</string>
+    <string name="settings_balance_right">W prawo: lewa strona ciszej o %1$,d%%</string>
+    <string name="settings_balance_left">W lewo: prawa strona ciszej o %1$,d%%</string>
     <string name="settings_stereo_mix_original">Oryginał</string>
     <string name="settings_stereo_mix_narrow">Zwężone</string>
     <string name="settings_stereo_mix_mono">Mono</string>

@@ -96,8 +96,12 @@ await test('all native platform declarations and their chip order are exactly pr
 await test('every supported native name has one platform and no invented name', () => {
   const text=fs.readFileSync('web/src/formats.tsv','utf8');
   const names=new Set(text.split('\n').filter((line)=>/^(extension|prefix)\t/.test(line)).map((line)=>line.split('\t')[1]));
+  // C148: a catalogue-only prefix may name a platform too (`oct`), and is no invented name.
+  const catalogueOnly=new Set(text.split('\n').filter((line)=>/^catalogue-prefix\t/.test(line)).map((line)=>line.split('\t')[1]));
   const all=PLATFORMS.flatMap((p)=>p.names);
-  assert.equal(new Set(all).size,all.length);assert.deepEqual(new Set(all),names);
+  assert.equal(new Set(all).size,all.length);
+  assert.deepEqual(new Set(all.filter((name)=>!catalogueOnly.has(name)||names.has(name))),names);
+  assert.ok(all.every((name)=>names.has(name)||catalogueOnly.has(name)),'a platform name the table does not have');
 });
 await test('catalogue formats are unique and match native case/whitespace rules', () => {
   const formats=PLATFORMS.flatMap((p)=>p.catalogueFormats);assert.equal(formats.length,new Set(formats).size);

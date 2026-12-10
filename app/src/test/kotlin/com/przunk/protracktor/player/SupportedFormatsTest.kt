@@ -158,4 +158,33 @@ class SupportedFormatsTest {
         assertFalse("mp3" in SupportedFormats.extensions)
         assertFalse("mp3" in SupportedFormats.prefixes)
     }
+
+    @Test fun `AMP's format-first names are offered in a catalogue, and make no local file a tune (C148)`() {
+        for (name in listOf("XM.Strap-on", "IT.Unreal", "S3M.Satellite One", "669.x", "BP.Fanfare", "THX.Pooppikorni",
+            "FTM.farandole"))
+            assertTrue(name, SupportedFormats.offeredInCatalogue(name.substringBefore('.'), name))
+        for (name in listOf("FST.rain", "OSS.HillsOfMandzuria", "ABK.arcade"))
+            assertFalse(name, SupportedFormats.offeredInCatalogue(name.substringBefore('.'), name))
+        // A refused directory still wins.
+        assertFalse(SupportedFormats.offeredInCatalogue("FamiTracker", "FTM.route_19"))
+        for (local in listOf("it.jpg", "far.txt", "XM.Strap-on", "ml.pdf"))
+            assertFalse(local, SupportedFormats.looksPlayable(local) || SupportedFormats.inCatalogueIndex(local))
+    }
+
+    @Test fun `an index judged before these prefixes no longer reads as current (C148)`() {
+        with(SupportedFormats) {
+            assertEquals(fingerprint, fingerprintOf(extensions, prefixes, refusedDirectories, cataloguePrefixes))
+            assertTrue(fingerprint != fingerprintOf(extensions, prefixes, refusedDirectories, emptySet()))
+        }
+    }
+
+    @Test fun `such a name is labelled by its format, and a UADE one says it needs the replay routines`() {
+        assertEquals("XM", SupportedFormats.labelFor("XM.Strap-on"))
+        assertEquals("BP", SupportedFormats.labelFor("BP.Fanfare"))
+        assertTrue(SupportedFormats.needsUade("BP.Fanfare"))
+        assertFalse(SupportedFormats.needsUade("XM.Strap-on"))
+        assertEquals("PC", Platforms.forCatalogueRow("amp", "XM", "XM.Strap-on")?.name)
+        assertEquals("Atari ST", Platforms.forCatalogueRow("amp", "OCT", "OCT.groove")?.name)
+        assertEquals("Amiga", Platforms.forCatalogueRow("amp", "BP", "BP.Fanfare")?.name)
+    }
 }

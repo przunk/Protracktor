@@ -24,7 +24,7 @@ Production-access application submitted again on 2026-11-24, with 1.13.0 in clos
 Production-access reapplication submitted 2026-10-26 at 21:06; reviewed 2026-10-27 at 23:08, as displayed by Play Console. Google requires an additional 14 days of closed testing with real testers before applying again.
 Historical dated checks below describe their own builds; they are not current test counts.
 
-## C148 AMP's XM, IT, S3M and other PC modules are not offered — open, found 2026-11-30
+## C148 AMP's XM, IT, S3M and other PC modules are not offered — fixed 2026-12-02, merged into develop 2026-12-04, found 2026-11-30
 
 Found while testing C147 (AMP bookmarks after B70). AMP names a module by its format first
 (`XM.Strap-on`), and a catalogue row is offered only when its extension or its prefix is one the app
@@ -35,6 +35,31 @@ libopenmpt plays XM, IT, S3M and MTM, so most of them should play; **not tried**
 whether AMP was meant to be Amiga only. Nothing changed. Adding prefixes changes every index's
 fingerprint and what a local scan claims, so it is its own task.
 
+
+**Fixed on `fix/c148-amp-format-prefixes`, 2026-12-02**, as an unattended goal. **Measured first:** for
+each AMP prefix whose format is known, eight files (fewer where Modland has fewer) of the same format
+from Modland, renamed the AMP way (`XM.title`) and played three seconds through the WASM build of the
+app's own engine (`scripts/probe-amp-prefixes.mjs`) and, for the Amiga formats only UADE plays, through
+the native UADE probe. All played: XM, IT, S3M, MTM, DMF, 669, PTM, STM, ULT, MT2, MPTM, FAR, MDL, DTM,
+AMS, DSM, PLM, AMF, GT2, OCT, GMC, ST26, FTM, TCB, FC13, MM8 and SFX2 by libopenmpt, THX by
+HivelyTracker, and DSS, BP, BP3, AON, ML, PRT, EMOD, JAM, SA, DMU, DMU2 and SID2 by UADE; one S3M and one
+GT2 rendered three silent seconds. Results in `dist/evidence/c148/`. SFX2 was tried on SoundFX 1.x
+files; AMP's are 2.0, which libopenmpt reads with MultiMedia Sound's loader, and MM8 played through it.
+**Built:** a list of prefixes for catalogue rows only (`SupportedFormats.cataloguePrefixes`, the
+`catalogue-prefix` rows of `web/src/formats.tsv`), part of the list's fingerprint, so a stored index is
+re-decided at the next start without a download; the rows are labelled by their format; a UADE one
+says the replay routines are needed. **A local file is judged as before**: `it.jpg` stays a picture.
+`oct` joins the Atari ST names (Octalyser). On the real map: **175,017 of 177,847 offered**, 51,346
+more (XM 29,006, IT 10,561, S3M 9,101...), 50,515 of them PC. **Taken in my absence:** FST (1,863), OSS
+(939), ABK (22) and six single files stay hidden: what FST and OSS are on AMP is not known here and no
+file of AMP's could be tried; a question for Ben. **Checked:** `SupportedFormatsTest`,
+`SupportedFormatsFileTest`, `CataloguePlayableTest` on real SQLite, a page check, eight rules broken once
+each. **Not checked:** AMP's own files, which this machine cannot fetch.
+
+**On the phone, 2026-12-04** (APK 1709, `dd991a08`), as I reported: the index refreshed, XM, IT, S3M and
+the other new folders are there and play, and PC lists AMP's modules; with a folder missing that
+turned out to be an older build on the phone (C150, closed). The UADE formats without the replay routines, and browsing on mobile data, are left for later.
+Merged into `develop` on 2026-12-04 (`6be2c103`) at my word.
 ## C147 B70 breaks bookmarks of AMP authors made before it — fixed 2026-11-30, merged into develop 2026-12-01, not in any release
 
 Found by reading the code before 1.14.0; no report. A saved place is kept by catalogue, format and
@@ -77,6 +102,17 @@ and 450,000 matches left in the state showed the line before the fix (the test f
 after; Search's results still show it. **Checked on the phone** (APK 1679, `4b9b1370`, 2026-11-25): after
 searching for "a", an AMP author's folder no longer shows the line. Merged into `develop` on
 2026-11-25.
+
+## ~~C150 No MTM folder in AMP on the phone after C148~~ — not a defect, closed 2026-12-05, found 2026-12-04
+
+Reported by me on 2026-12-04 from APK 1709: AMP shows the new formats' folders but not MTM. **On the host**
+the same map, stored through the real `CatalogueStore` and listed by `formats` as Browse lists them, has
+`MTM` with 638 modules by 140 authors, its rows offered (`dist/evidence/c148/formats-probe.txt`). So the
+cause is not in the rule as tested. **Not known yet:** what the phone's list shows around MT2 and OCT,
+and whether its map is newer than the one of 2026-11-22.
+
+**Closed 2026-12-05:** the phone was running an older build than APK 1709, as I found in Settings → About;
+with 1709 the folders are there, MTM among them.
 
 ## C149 A shell test can run out of time while the app starts — open, seen 2026-11-30
 
@@ -241,6 +277,10 @@ Likely the same cause as C139 under load; **not investigated**.
 **Seen again 2026-11-30**, in the full gate on `feature/b71-floating-controls` (`c924abc7`): the same test
 and message, its frames holding a transparent one and two other colours. Passed alone three times. Log:
 `dist/evidence/1.14/c139-2026-11-30.log`.
+
+**Seen again 2026-12-05**, skipped this time: *Next following past the bottom never fades surviving source
+rows*, in a forced full gate on `feature/b72-balance` (`87141aee`); the next forced gate passed, all 1,767
+run. Log: `dist/evidence/logs/b72-gate-3.log`.
 
 ## C138 Back after "More from this author" from Random lands on the author again — fixed and merged 2026-11-11
 

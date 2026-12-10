@@ -52,6 +52,14 @@ class SupportedFormatsFileTest {
     }
 
     @Test
+    fun `the catalogue-only prefixes are the phone's (C148)`() {
+        val inFile = rows.filter { it.kind == "catalogue-prefix" }
+        assertEquals(SupportedFormats.cataloguePrefixes.toSortedSet(), inFile.map { it.name }.toSortedSet())
+        assertEquals(SupportedFormats.uadeCataloguePrefixes.toSortedSet(),
+            inFile.filter { it.decoders == listOf("uade") }.map { it.name }.toSortedSet())
+    }
+
+    @Test
     fun `the refused directories are the phone's refused directories`() {
         val inFile = rows.filter { it.kind == "directory" }.map { it.name }.toSet()
         assertEquals(SupportedFormats.refusedDirectories.toSortedSet(), inFile.toSortedSet())
@@ -60,7 +68,7 @@ class SupportedFormatsFileTest {
     @Test
     fun `every row is a kind the page understands and names a decoder the engine has`() {
         rows.filter { it.kind != "directory" }.forEach { row ->
-            assertTrue("unknown kind in $row", row.kind == "extension" || row.kind == "prefix")
+            assertTrue("unknown kind in $row", row.kind in setOf("extension", "prefix", "catalogue-prefix"))
             assertTrue("no decoder in $row", row.decoders.isNotEmpty())
             row.decoders.forEach { decoder ->
                 assertTrue("unknown decoder \"$decoder\" in $row", decoder in DECODERS)
