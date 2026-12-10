@@ -1,0 +1,121 @@
+# Nintendo 64 USF review follow-up
+
+2026-12-10 · Working plan for `fix/n64-usf-review`, based on the [PR #4][pr] head `0843b7d3`.
+The two PR commits are the starting point. Implement and verify the corrections on this branch,
+then prepare it for integration with the latest `develop`. Keep the author’s commits intact.
+
+## 1. Bound emulator work and recover playback (P1)
+
+[`usf_backend.cpp`][backend] runs the emulator during open and render. LazyUSF2 can wait for audio
+indefinitely if emulation keeps running without returning samples or an error. On the web,
+[`processor.js`][worklet] opens and describes files in the AudioWorklet. The current page watchdog
+can report a timeout while the worklet is still occupied. Android also calls the decoder from its
+audio callback during playback.
+
+- Start by evaluating a work budget inside the interpreter. It must take effect during startup and
+  when rendering produces no samples. A timeout wrapped around the native call cannot enforce this
+  on its own. If the required change is too invasive, evaluate isolation in a worker that can be
+  stopped and replaced. Cover the Android and web callers explicitly.
+- Return a clear decoder error on exhaustion. Make sure transport, Random and metadata inspection
+  recover cleanly. Inspection of another track must preserve the currently playing track.
+- Verify that a test with a stand-in that produces no audio exercises the budget and the error
+  path. A normal USF plays afterward without restarting the app or reloading the tab. Measure
+  startup and render work on working USF files to verify that the budget allows normal playback.
+
+## 2. Enforce the library byte budget at the read boundary (P2)
+
+[`TrackFiles.kt`][files] and [`usf-companions.js`][companions] apply the 32 MiB total after a library
+has been fully read. The new library lookup can read from the network, disk cache, Android document
+providers or catalogue archives.
+
+- Pass the remaining budget into each read. Check the size of cached files or blobs before
+  materializing them. Stream network responses, SAF documents and archive entries with a bounded read.
+  Check bytes as they arrive, including when a source cannot report its size. Close rejected streams
+  and avoid publishing incomplete cache entries. Preserve cancellation and shared-download ownership.
+- Distinguish exceeding the limit from a missing library. Keep the existing sibling-name checks and
+  library-count limit. Leave unrelated media reads on their current path.
+- Test exact-budget success, a single library larger than the remainder, and several
+  individually valid libraries that exceed it together. Confirm that missing and oversized files
+  produce distinct outcomes on both hosts.
+
+## 3. Make USF seeking interruptible in WEB (P2)
+
+[`UsfBackend::seek`][backend] emulates the intervening audio synchronously. A WASM probe took about
+2.35 seconds to seek from 0.5 s to near the end of *Banjo-Kazooie — Main Title* (68 s). The web
+worklet cannot process other transport messages during one call. Android already has a mechanism to
+abandon a seek when a newer request replaces it.
+
+- Reuse the web transport's request ownership and keep the latest seek target. Divide USF seek work
+  into bounded steps that allow control messages to run, or run the seek away from the AudioWorklet.
+  Publish the result only for the current decoder and request. Keep the existing progress indicator.
+- On a longer real USF, use two seeks in quick succession, then exercise `Pause`, `Next`
+  and closing the track while a seek is in progress. The most recent valid request determines the
+  position. Commands act without waiting for the discarded seek to finish. Check seeks forward and
+  backward, playback on resume and ordinary seeking in another format.
+
+## 4. Correct the offline indicator and folder download (P2)
+
+[`BrowseCache.kt`][browse-cache] and the [web cache indicator][web-cache] currently treat the primary
+file as the unit of availability. A cached `.miniusf` may still need one or more libraries.
+
+- Reuse library resolution to determine the complete dependency set. Include it in folder prefetch
+  within the existing budget and network settings. Deduplicate libraries shared by multiple tracks.
+  Report offline availability only while the primary file and all required libraries are retained.
+  Refresh that result after eviction or clearing the cache. Use the same notion of a ready track
+  when prefetching for playback and normalization.
+- On Android and WEB, prefetch a soundtrack with two tracks sharing one library and
+  play both offline. Repeat with the library absent or evicted. The badge must reflect whether the
+  complete track is retained in each case.
+
+## 5. Handle local USF in the paired browser handoff (P2)
+
+[`PlaybackController.kt`][controller] and [`WebRemote.kt`][handoff] send the primary bytes of a local
+file with no libraries. The [web resolver][companions] cannot load those libraries from the phone's
+`content:` URI. Confirmed with a real `.miniusf` file and the web resolver.
+
+- Resolve the required libraries from the same authorized source before packing the handoff. Send a
+  complete set within the existing 8 MiB raw-byte budget when the protocol supports it safely.
+  Otherwise use the existing unavailable-row and partial-transfer feedback instead of reporting
+  delivery as playable. Keep old payloads readable and leave URL-only catalogue transfer intact.
+- Pair Android and WEB and send a local `.miniusf` with its library, then try with the
+  library missing or with the package over budget. Check a self-contained `.usf`, an ordinary local
+  MOD, and a Modland URL in the same transfer. A row is playable only when the browser has what its
+  decoder needs.
+
+## 6. Restore the documented page test and cover successful USF playback (P3)
+
+- Restore `node scripts/check-page.mjs`. The default path strips the USF import and throws
+  `missingUsfLibrary is not defined`. Prefer a single ESM entry point if the supported Node version
+  and callers allow it. Run the default invocation and the project suite invocation.
+- Extend [`check-usf.mjs`][usf-check] beyond refusal tests. Give the usual native/WASM test run a
+  reproducible positive case that checks library resolution, finite audible PCM, seek, EOF and
+  loudness measurement. Use a fixture with clear redistribution permission in the repository. Keep
+  Modland fixtures outside git and use them for the separate real-catalogue check.
+
+## Integration and acceptance
+
+1. Implement in focused commits. For each change, show that its regression check detects the failure
+   and then passes with the fix. Record device and browser checks at their actual verification level.
+2. Test against the current `develop` before handoff. Run the full project suite and lint with a
+   freshly built web engine that includes USF. Build the release test APK and the web package into
+   `dist/`. Confirm that an existing Android checkout can refresh the ZXTune dependency to obtain
+   LazyUSF2. Keep the application version on the normal release schedule.
+3. Use *Banjo-Kazooie — Nintendo & Rare Logo* and *Main Title* from [Modland][banjo] with
+   `bk64.usflib` for the phone and browser check. Cover first play, track changes, long seek, offline
+   playback, information while another track plays, and local file transfer. Include a short smoke
+   check of an existing format on both platforms.
+4. Transfer lasting build and behavior notes to the relevant project docs. This working plan can
+   leave the integration branch after its acceptance checks have been recorded. Merge and deployment
+   are separate steps after acceptance.
+
+[pr]: https://github.com/przunk/Protracktor/pull/4
+[banjo]: https://modland.com/pub/modules/Ultra64%20Sound%20Format/Grant%20Kirkhope/Banjo%20Kazooie/
+[backend]: ../native/backends/usf/usf_backend.cpp
+[worklet]: ../web/src/processor.js
+[files]: ../app/src/main/kotlin/com/przunk/protracktor/player/TrackFiles.kt
+[companions]: ../web/src/usf-companions.js
+[browse-cache]: ../app/src/main/kotlin/com/przunk/protracktor/player/BrowseCache.kt
+[web-cache]: ../web/src/app.js#L1980
+[controller]: ../app/src/main/kotlin/com/przunk/protracktor/player/PlaybackController.kt
+[handoff]: ../app/src/main/kotlin/com/przunk/protracktor/net/WebRemote.kt
+[usf-check]: ../scripts/check-usf.mjs
