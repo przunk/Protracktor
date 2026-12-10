@@ -280,7 +280,7 @@ if [ -f web/vendor/engine.mjs ]; then
     fi
     run_check "Stereo mix worklet" stereo-worklet node scripts/check-worklet-stereo.mjs
     run_check "Web engine checks" engine node scripts/check-engine.mjs
-    run_check "USF companions and native refusals" usf node scripts/check-usf.mjs
+    run_check "USF dependencies and playback" usf node scripts/check-usf.mjs
     run_check "USF emulator work limit" usf-work-limit bash scripts/check-usf-work-limit.sh
     engine_output="$(<"$PROTRACKTOR_LOG_PREFIX-engine.log")"
     engine_checks=$(echo "$engine_output" | grep -c '✓' || true)

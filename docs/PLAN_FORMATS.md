@@ -1114,10 +1114,10 @@ Each interpreter run has an instruction budget so an emulator that fails to retu
 decoder error. A library read also has a byte budget applied at its source. In the web worklet, USF
 seeks advance one block at a time, allowing new transport commands between blocks.
 
-`node scripts/check-usf.mjs` checks dependency resolution and native refusals against the compiled
-WebAssembly engine. Pass a path to a real track followed by its library paths to check audible PCM,
-metadata, seeking and loudness. The Modland tracks and libraries used for testing stay outside the
-repository.
+`node scripts/check-usf.mjs` checks dependency resolution, decoder refusals and successful playback
+against the compiled WebAssembly engine. The default positive case generates its own USF tone and
+checks PCM, seeking, EOF and loudness. Pass a path to a real track followed by its library paths to
+run the same checks against a catalogue file. These tracks and libraries stay outside git.
 Set `PROTRACKTOR_USF_FIXTURE_DIR` when running the full suite to include the *Banjo-Kazooie*
 `002 - main title.miniusf` and `bk64.usflib` playback case from that local directory.
 

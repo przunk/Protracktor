@@ -11,9 +11,9 @@ then prepare it for integration with the latest `develop`. Keep the author’s c
 - The real `Main Title` fixture passed PCM, seek, EOF and loudness checks against the rebuilt engine.
   A headless Chromium worklet test also replaced an active seek with a one-second target and opened
   another track while a second seek was pending. Audio output was muted in that test.
-- Real catalogue fixtures stay outside git. The automated gate accepts them via
-  `PROTRACKTOR_USF_FIXTURE_DIR` as described in [format notes](PLAN_FORMATS.md). A redistributable
-  fixture that exercises successful decode without local catalogue files is still open.
+- The usual WASM gate decodes an original generated test tone. Real catalogue fixtures stay outside
+  git and can be added to the gate through `PROTRACKTOR_USF_FIXTURE_DIR`, as described in
+  [format notes](PLAN_FORMATS.md).
 - Device acceptance for SAF, offline playback and paired handoff remains open.
 
 ## 1. Bound emulator work and recover playback (P1)

@@ -9,6 +9,7 @@ import { openDecoder } from '../web/src/decoder-input.js';
 import { analyseLoudness } from '../web/src/loudness-worker.js';
 import { cachedUsfDependencies, fetchUsfCompanions, hasUsfLibraries, MAX_LIBRARY_BYTES, UsfLibraryTooLarge, usfLibraryNames } from '../web/src/usf-companions.js';
 import { MusicReadLimit } from '../web/src/music-download.js';
+import { usfTone } from './fixtures/usf-tone.mjs';
 
 function usf(tags = '', section = Buffer.alloc(0)) {
   const header = Buffer.alloc(16);
@@ -88,11 +89,7 @@ const [trackFile, ...libraries] = process.argv.length > 2 ? process.argv.slice(2
   : process.env.PROTRACKTOR_USF_FIXTURE_DIR
     ? ['002 - main title.miniusf', 'bk64.usflib'].map(name => `${process.env.PROTRACKTOR_USF_FIXTURE_DIR}/${name}`)
     : [];
-if (trackFile) {
-  const input = {
-    bytes: readFileSync(trackFile), name: basename(trackFile),
-    companions: libraries.map((path) => [basename(path), readFileSync(path)]),
-  };
+function verifyPlayback(input) {
   const handle = openDecoder(engine, input);
   assert(handle, error());
   const blockFrames = 1024, rate = 48000;
@@ -132,3 +129,9 @@ if (trackFile) {
     engine._pt_close(handle);
   }
 }
+
+verifyPlayback(usfTone());
+if (trackFile) verifyPlayback({
+  bytes: readFileSync(trackFile), name: basename(trackFile),
+  companions: libraries.map((path) => [basename(path), readFileSync(path)]),
+});
