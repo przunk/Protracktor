@@ -6,6 +6,7 @@ package com.przunk.protracktor.player
 import com.przunk.protracktor.net.Catalogue
 import com.przunk.protracktor.net.Amp
 import com.przunk.protracktor.net.UnExoticA
+import com.przunk.protracktor.net.ReadLimitExceeded
 import java.net.URI
 import java.net.URLEncoder
 import kotlinx.coroutines.CoroutineDispatcher
@@ -20,10 +21,12 @@ internal class TrackFiles(
 ) {
     interface Access {
         suspend fun fetch(url: String): ByteArray?
+        suspend fun fetchBounded(url: String, maxBytes: Int): ByteArray?
         suspend fun readArchive(catalogueId: String, entry: String): ByteArray?
+        suspend fun readArchiveBounded(catalogueId: String, entry: String, maxBytes: Int): ByteArray? = null
         fun readDocument(id: String): ByteArray?
         fun readDocumentCompanions(id: String): List<Pair<String, ByteArray>>
-        fun readDocumentSibling(id: String, name: String): ByteArray? = null
+        fun readDocumentSibling(id: String, name: String, maxBytes: Int): ByteArray? = null
         fun usfLibraryNames(bytes: ByteArray): List<String> = emptyList()
         fun decodeFileName(name: String): String
         fun extractLha(archive: ByteArray, member: String): ByteArray?
@@ -120,6 +123,8 @@ internal class TrackFiles(
         }
     }
 
+    internal class UsfLibraryTooLarge(val fileName: String) : IllegalStateException("USF library exceeds byte budget: $fileName")
+
     private suspend fun usfCompanions(id: String, track: ByteArray): List<Pair<String, ByteArray>> =
         withContext(Dispatchers.IO) {
             val archive = archiveCatalogueOf(id)
@@ -127,25 +132,28 @@ internal class TrackFiles(
             val pending = ArrayDeque(access.usfLibraryNames(track))
             val seen = mutableSetOf<String>()
             val companions = mutableListOf<Pair<String, ByteArray>>()
-            var total = 0L
+            var remaining = MediaScanner.MAX_PROBE_BYTES.toInt()
             while (pending.isNotEmpty() && seen.size < Companions.MAX_USF_LIBRARIES) {
                 val name = pending.removeFirst()
                 if (!seen.add(name.lowercase())) continue
-                val bytes = when {
-                    remote != null -> {
-                        val encoded = URLEncoder.encode(name, "UTF-8").replace("+", "%20")
-                        access.fetch(remote.resolve("./$encoded").toString())
+                val bytes = try {
+                    when {
+                        remote != null -> {
+                            val encoded = URLEncoder.encode(name, "UTF-8").replace("+", "%20")
+                            access.fetchBounded(remote.resolve("./$encoded").toString(), remaining)
+                        }
+                        archive != null -> {
+                            val directory = id.substringAfter("://").substringBeforeLast('/', "")
+                            val entry = if (directory.isEmpty()) name else "$directory/$name"
+                            access.readArchiveBounded(archive.id, entry, remaining)
+                        }
+                        id.startsWith("content:") -> access.readDocumentSibling(id, name, remaining)
+                        else -> null
                     }
-                    archive != null -> {
-                        val directory = id.substringAfter("://").substringBeforeLast('/', "")
-                        val entry = if (directory.isEmpty()) name else "$directory/$name"
-                        access.readArchive(archive.id, entry)
-                    }
-                    id.startsWith("content:") -> access.readDocumentSibling(id, name)
-                    else -> null
+                } catch (_: ReadLimitExceeded) {
+                    throw UsfLibraryTooLarge(name)
                 } ?: continue
-                total += bytes.size
-                if (total > MediaScanner.MAX_PROBE_BYTES) break
+                remaining -= bytes.size
                 companions += name to bytes
                 pending.addAll(access.usfLibraryNames(bytes))
             }

@@ -38,19 +38,27 @@ class RemoteFiles(
     private val shareDir = File(context.cacheDir, "shared").apply { mkdirs() }
 
     /** Returns the bytes, from cache when possible. Null when the fetch failed. */
-    suspend fun fetch(url: String): ByteArray? = withContext(Dispatchers.IO) {
+    suspend fun fetch(url: String): ByteArray? = fetchBytes(url, null)
+
+    internal suspend fun fetchBounded(url: String, maxBytes: Int): ByteArray? = fetchBytes(url, maxBytes)
+
+    internal fun cachedBytes(url: String, maxBytes: Int): ByteArray? =
+        cache.read(fileFor(url).name, maxBytes, touch = false)
+
+    private suspend fun fetchBytes(url: String, maxBytes: Int?): ByteArray? = withContext(Dispatchers.IO) {
         val ticket = Amp.access.capture()
         if (!permitted(url, ticket)) return@withContext null
         val cached = fileFor(url)
-        cache.read(cached.name)?.let { return@withContext it.takeIf { permitted(url, ticket) } }
+        cache.read(cached.name, maxBytes)?.let { return@withContext it.takeIf { permitted(url, ticket) } }
 
         // **One download per address** (A55): a tap on a track that is being fetched ahead waits
         // for that fetch instead of starting a second, and a download keeps going when whoever
         // asked for it -- a folder that was left -- stops waiting.
-        val key = if (Amp.controls(url)) "$ticket:$url" else url
+        val fetchKey = if (Amp.controls(url)) "$ticket:$url" else url
+        val key = if (maxBytes == null) fetchKey else "bounded:$maxBytes:$fetchKey"
         downloads.get(key) {
             if (!permitted(url, ticket)) null
-            else cache.read(cached.name) ?: downloadAndStore(url, cached, ticket)
+            else cache.read(cached.name, maxBytes) ?: downloadAndStore(url, cached, ticket, maxBytes)
         }.takeIf { permitted(url, ticket) }
     }
 
@@ -59,8 +67,8 @@ class RemoteFiles(
     private fun permitted(url: String, ticket: Long?): Boolean =
         !Amp.controls(url) || (ticket != null && Amp.access.allows(ticket))
 
-    private fun downloadAndStore(url: String, cached: File, ticket: Long?): ByteArray? {
-        val downloaded = runCatching { download(url, ticket) }.getOrNull() ?: return null
+    private fun downloadAndStore(url: String, cached: File, ticket: Long?, maxBytes: Int?): ByteArray? {
+        val downloaded = allowReadFailure { download(url, ticket, maxBytes) } ?: return null
         if (!permitted(url, ticket)) return null
         if (Amp.controls(url) && url != Amp.indexUrl && Amp.moduleBytes(downloaded) == null) return null
 
@@ -116,15 +124,19 @@ class RemoteFiles(
      * Opened and closed per read rather than kept open: these are played one at a time, and a file
      * handle held across a whole listening session is a handle held for no reason.
      */
-    suspend fun readFromArchive(catalogueId: String, entry: String): ByteArray? = withContext(Dispatchers.IO) {
+    suspend fun readFromArchive(catalogueId: String, entry: String): ByteArray? =
+        readFromArchive(catalogueId, entry, null)
+
+    internal suspend fun readFromArchive(catalogueId: String, entry: String, maxBytes: Int?): ByteArray? = withContext(Dispatchers.IO) {
         val archive = archiveFile(catalogueId)
         if (!archive.isFile) return@withContext null
-        runCatching {
+        allowReadFailure {
             java.util.zip.ZipFile(archive).use { zip ->
                 val found = zip.getEntry(entry) ?: return@use null
-                zip.getInputStream(found).use { it.readBytes() }
+                if (maxBytes != null && found.size > maxBytes) throw ReadLimitExceeded()
+                zip.getInputStream(found).use { if (maxBytes == null) it.readBytes() else it.readWithin(maxBytes) }
             }
-        }.getOrNull()
+        }
     }
 
     fun isCached(url: String): Boolean = cache.contains(fileFor(url).name)
@@ -212,22 +224,22 @@ class RemoteFiles(
      * on a real answer -- and a host that fails this way twice is a host that is down, so there is
      * one retry rather than a loop.
      */
-    private fun download(url: String, ticket: Long?): ByteArray? = try {
-        downloadAt(url, ticket)
+    private fun download(url: String, ticket: Long?, maxBytes: Int? = null): ByteArray? = try {
+        downloadAt(url, ticket, maxBytes)
     } catch (failure: HttpFailure) {
         // Preserve legacy Modland recovery alongside AMP's transfer availability checks.
         val replacement = if (failure.status == 404) Modland.legacyUnknownAuthorUrl(url) else null
         if (replacement == null) throw failure
-        downloadAt(replacement, ticket)
+        downloadAt(replacement, ticket, maxBytes)
     }
 
-    private fun downloadAt(url: String, ticket: Long?): ByteArray? {
-        val first = attempt(url, cookie = null, ticket) ?: return null
+    private fun downloadAt(url: String, ticket: Long?, maxBytes: Int?): ByteArray? {
+        val first = attempt(url, cookie = null, ticket, maxBytes) ?: return null
         // AMP's protection is not ExoticA's cookie gate. Never replay cookies to bypass it.
         if (Amp.controls(url)) return first.body.takeUnless { first.contentType.orEmpty().startsWith("text/html") }
         if (!first.looksLikeAGate()) return first.body
         val cookie = first.cookie ?: return first.body
-        return attempt(url, cookie, ticket)?.body
+        return attempt(url, cookie, ticket, maxBytes)?.body
     }
 
     private class HttpFailure(val status: Int) : java.io.IOException("HTTP $status")
@@ -237,7 +249,7 @@ class RemoteFiles(
             cookie != null && body.size < 2048 && contentType.orEmpty().startsWith("text/html")
     }
 
-    private fun attempt(url: String, cookie: String?, ticket: Long?): Attempt? {
+    private fun attempt(url: String, cookie: String?, ticket: Long?, maxBytes: Int?): Attempt? {
         if (!permitted(url, ticket)) return null
         val connection = connect(url)
         val cancel: () -> Unit = { connection.disconnect() }
@@ -257,8 +269,16 @@ class RemoteFiles(
             if (!permitted(url, ticket)) return null
             val status = connection.responseCode
             if (status !in 200..299) throw HttpFailure(status)
+            if (maxBytes != null && connection.contentLengthLong > maxBytes) throw ReadLimitExceeded()
             Attempt(
-                body = connection.inputStream.use { if (guarded) Amp.readBounded(it) else it.readBytes() },
+                body = connection.inputStream.use {
+                    when {
+                        guarded && maxBytes == null -> Amp.readBounded(it)
+                        guarded -> it.readWithin(minOf(requireNotNull(maxBytes), Amp.MAX_MODULE_BYTES))
+                        maxBytes != null -> it.readWithin(maxBytes)
+                        else -> it.readBytes()
+                    }
+                },
                 contentType = connection.contentType,
                 // **Found without caring about case**, because HTTP header names do not have one and
                 // this map's ordering is somebody else's implementation detail. It very likely works

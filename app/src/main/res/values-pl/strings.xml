@@ -110,6 +110,7 @@
     <string name="open_failed_file">Nie udało się otworzyć %1$s. Inne pliki tego formatu grają, więc chodzi o ten jeden.</string>
     <string name="open_failed_file_because">Nie udało się otworzyć %1$s: %2$s</string>
     <string name="notice_decoder_stopped">Dekoder nie mógł kontynuować odtwarzania tego utworu.</string>
+    <string name="notice_usf_library_too_large">Biblioteka USF %1$s przekracza pozostały limit rozmiaru.</string>
     <string name="open_failed_modland_lists">%1$s Modland zalicza ten plik do formatu %2$s.</string>
     <string name="search_nothing_found">Nie znaleziono żadnego wyniku.</string>
     <string name="search_live_needs_query">The Mod Archive przeszukiwany jest na żywo i potrzebuje frazy.</string>

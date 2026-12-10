@@ -76,6 +76,9 @@ class TrackFilesTest {
             return fetched
         }
 
+        override suspend fun fetchBounded(url: String, maxBytes: Int): ByteArray? =
+            fetch(url)?.also { if (it.size > maxBytes) throw com.przunk.protracktor.net.ReadLimitExceeded() }
+
         override suspend fun readArchive(catalogueId: String, entry: String): ByteArray? {
             calls += "archive:$catalogueId:$entry"
             return bytes

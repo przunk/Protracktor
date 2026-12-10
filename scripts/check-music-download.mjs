@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Przunk
 // SPDX-License-Identifier: GPL-3.0-or-later
 import assert from 'node:assert/strict';
-import { downloadMusic, MUSIC_HEADERS_TIMEOUT, MUSIC_READ_TIMEOUT } from '../web/src/music-download.js';
+import { downloadMusic, MusicReadLimit, MUSIC_HEADERS_TIMEOUT, MUSIC_READ_TIMEOUT } from '../web/src/music-download.js';
 const tick = () => new Promise((done) => setImmediate(done));
 async function clock(run) {
   const set = globalThis.setTimeout, clear = globalThis.clearTimeout;
@@ -62,5 +62,16 @@ await test('archive progress follows complete chunks and cancellation discards p
   const rejected = assert.rejects(job, { name: 'AbortError' }); await tick(); producer.enqueue(new Uint8Array([1, 2])); await tick(); controller.abort(); await rejected;
   assert.deepEqual(progress.map((value) => value.done), [0, 2]); assert(progress.every((value) => value.total === 4)); assert.equal(cancelled, true);
 });
-assert.equal(checks, 7); assert.equal(MUSIC_HEADERS_TIMEOUT, 45000); assert.equal(MUSIC_READ_TIMEOUT, 30000);
-console.log('7 production music-transfer cases passed with real Response streams and controlled timers');
+await test('bounded reads accept an exact fit and cancel an overflowing stream', async () => {
+  const exact = await downloadMusic(async () => new Response(Uint8Array.of(1, 2)), 'fixture', { maxBytes: 2 });
+  assert.equal(exact.byteLength, 2);
+  let cancelled = false;
+  const body = new ReadableStream({
+    start(writer) { writer.enqueue(Uint8Array.of(1, 2)); writer.enqueue(Uint8Array.of(3)); },
+    cancel() { cancelled = true; },
+  });
+  await assert.rejects(downloadMusic(async () => new Response(body), 'fixture', { maxBytes: 2 }), MusicReadLimit);
+  assert.equal(cancelled, true);
+});
+assert.equal(MUSIC_HEADERS_TIMEOUT, 45000); assert.equal(MUSIC_READ_TIMEOUT, 30000);
+console.log(`${checks} production music-transfer cases passed with real Response streams and controlled timers`);

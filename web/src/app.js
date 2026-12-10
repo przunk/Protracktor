@@ -7,7 +7,7 @@ import { nextSubsong, randomNext, randomPrevious, barLength, barTotalText, BAR_L
 import { PHONE, playlists, settings, makePersistent, estimate, played, bookmarks, catalogue, musicCache, asmaArchive } from './store.js';
 import * as archive from './catalogue.js';
 import { RemoteMusic } from './remote-music.js';
-import { fetchUsfCompanions, missingUsfLibrary } from './usf-companions.js';
+import { fetchUsfCompanions, missingUsfLibrary, UsfLibraryTooLarge } from './usf-companions.js';
 import { OfflineAsma } from './offline-asma.js';
 import { AsmaView } from './asma-view.js';
 import { MusicCacheView } from './music-cache-view.js';
@@ -1565,7 +1565,9 @@ async function openActualTrack(entry, { autoPlay = true } = {}) {
     if (random && !manualCurrent() && index === queue.length - 1 && skipFailedPick(e.message)) return;
     // A fetch that fails here is usually CORS or a network that blocks the archive, and those are
     // different problems from a file the decoders refuse. Say which.
-    setUiText($('error'), uiMessageText('could not fetch it: {reason}', { reason: e.message }));
+    setUiText($('error'), e instanceof UsfLibraryTooLarge
+      ? uiMessageText('The USF library {file} exceeds the remaining size limit.', { file: e.file })
+      : uiMessageText('could not fetch it: {reason}', { reason: e.message }));
     $('sub').textContent = '—';
     return;
   }
@@ -1974,7 +1976,7 @@ async function bytesOf(entry, { signal, ready } = {}) {
 }
 
 function decoderCompanions(entry, bytes, opts) {
-  return fetchUsfCompanions(bytes, entry.url, (url, options) => bytesOf({ url }, options), opts);
+  return fetchUsfCompanions(bytes, entry.url, (url, options) => remoteMusic.bytes(url, options), opts);
 }
 
 /** Presence decorates the reserved Browse slot; source rows and selection stay put. */
@@ -2101,7 +2103,9 @@ async function informAbout(entry, { playedBefore = true } = {}) {
     $('np-title').textContent = describeFields(described.describe).title || entry.name;
     status(uiMessageText('{name} — not playing, just described', { name: entry.name }));
   } catch (e) {
-    if (owns()) status(uiMessageText('could not read it: {reason}', { reason: e.message }));
+    if (owns()) status(e instanceof UsfLibraryTooLarge
+      ? uiMessageText('The USF library {file} exceeds the remaining size limit.', { file: e.file })
+      : uiMessageText('could not read it: {reason}', { reason: e.message }));
   }
 }
 

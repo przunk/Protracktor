@@ -1,11 +1,17 @@
 // SPDX-FileCopyrightText: 2026 Przunk
 // SPDX-License-Identifier: GPL-3.0-or-later
 
+import { MusicReadLimit } from './music-download.js';
+
 const MAX_LIBRARIES = 16;
 const MAX_LIBRARY_BYTES = 32 * 1024 * 1024;
 const MISSING_LIBRARY = 'missing USF library: ';
 const trimTag = (part) => part.replace(/^[ \t\r]+|[ \t\r]+$/g, '');
 const foldTag = (part) => part.replace(/[A-Z]/g, (c) => c.toLowerCase());
+
+export class UsfLibraryTooLarge extends Error {
+  constructor(file) { super(`USF library exceeds byte budget: ${file}`); this.file = file; }
+}
 
 /** Read the PSF tag trailer before handing the track to the worklet. The decoder validates it too. */
 export function usfLibraryNames(source) {
@@ -60,11 +66,14 @@ async function readLibraries(pending, base, read, signal) {
     if (seen.has(key)) continue;
     seen.add(key);
     let data;
-    try { data = await read(new URL(`./${encodeURIComponent(name)}`, base).href, { signal }); }
-    catch { signal?.throwIfAborted(); }
+    try { data = await read(new URL(`./${encodeURIComponent(name)}`, base).href, { signal, maxBytes: MAX_LIBRARY_BYTES - total }); }
+    catch (error) {
+      signal?.throwIfAborted();
+      if (error instanceof MusicReadLimit) throw new UsfLibraryTooLarge(name);
+    }
     if (!data) continue;
     total += data.byteLength;
-    if (total > MAX_LIBRARY_BYTES) break;
+    if (total > MAX_LIBRARY_BYTES) throw new UsfLibraryTooLarge(name);
     companions.push([name, data]);
     pending.push(...usfLibraryNames(data));
   }

@@ -1,6 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Przunk
 // SPDX-License-Identifier: GPL-3.0-or-later
-import { downloadMusic } from './music-download.js';
+import { downloadMusic, MusicReadLimit } from './music-download.js';
 
 const cacheableMusicUrl = (url) => typeof url === 'string' && /^https?:\/\//i.test(url);
 const cancelled = () => new DOMException('Aborted', 'AbortError');
@@ -64,7 +64,7 @@ export class RemoteMusic {
       this.#publish({ bytes: 0, count: 0, loading: false, failed: error });
     }
   }
-  async bytes(url, { signal } = {}) {
+  async bytes(url, { signal, maxBytes } = {}) {
     if (signal?.aborted) throw cancelled();
     const publication = this.#publication;
     await this.#clear;
@@ -72,6 +72,7 @@ export class RemoteMusic {
     try {
       const blob = cacheableMusicUrl(url) ? await this.cache.read(url) : null;
       if (usableBlob(blob)) {
+        if (maxBytes != null && blob.size > maxBytes) throw new MusicReadLimit();
         const bytes = await blob.arrayBuffer();
         if (signal?.aborted) throw cancelled();
         // Touch is best effort as on Android; failure must not withhold already readable bytes.
@@ -80,17 +81,18 @@ export class RemoteMusic {
         return bytes;
       }
     } catch (error) {
-      if (signal?.aborted) throw error;
+      if (signal?.aborted || error instanceof MusicReadLimit) throw error;
       this.#rememberFailure(error);
     }
     if (signal?.aborted) throw cancelled();
-    let job = this.#jobs.get(url);
+    const key = maxBytes == null ? url : `${maxBytes}:${url}`;
+    let job = this.#jobs.get(key);
     if (!job || job.publication !== publication) {
       job = { publication };
-      job.promise = this.#download(url, publication).finally(() => {
-        if (this.#jobs.get(url) === job) this.#jobs.delete(url);
+      job.promise = this.#download(url, publication, maxBytes).finally(() => {
+        if (this.#jobs.get(key) === job) this.#jobs.delete(key);
       });
-      this.#jobs.set(url, job);
+      this.#jobs.set(key, job);
     }
     const result = await new Promise((resolve, reject) => {
       const abort = () => { cleanup(); reject(cancelled()); };
@@ -102,8 +104,8 @@ export class RemoteMusic {
     if (signal?.aborted) throw cancelled();
     return result.slice(0);
   }
-  async #download(url, publication) {
-    const bytes = await downloadMusic(this.fetchNetwork, url);
+  async #download(url, publication, maxBytes) {
+    const bytes = await downloadMusic(this.fetchNetwork, url, { maxBytes });
     if (bytes.byteLength && cacheableMusicUrl(url) && publication === this.#publication) {
       try {
         // Construct the immutable payload before transfer; retention failure cannot stop playback.

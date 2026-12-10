@@ -8,11 +8,18 @@ import java.io.File
 /** One owner's disk transactions; transfers stay outside the lock and archives outside the budget. */
 internal class RemoteFileCache(private val directory: File) {
     @Synchronized
-    fun read(name: String): ByteArray? {
+    fun read(name: String, maxBytes: Int? = null, touch: Boolean = true): ByteArray? {
         val cached = File(directory, name)
         if (!cached.exists() || cached.length() == 0L) return null
-        runCatching { cached.setLastModified(System.currentTimeMillis()) }
-        return runCatching { cached.readBytes() }.getOrNull()
+        if (maxBytes != null && cached.length() > maxBytes) throw ReadLimitExceeded()
+        if (touch) runCatching { cached.setLastModified(System.currentTimeMillis()) }
+        return try {
+            if (maxBytes == null) cached.readBytes() else cached.inputStream().use { it.readWithin(maxBytes) }
+        } catch (limit: ReadLimitExceeded) {
+            throw limit
+        } catch (_: java.io.IOException) {
+            null
+        }
     }
 
     @Synchronized

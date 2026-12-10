@@ -303,7 +303,8 @@ class PlaybackController private constructor(private val context: Context) {
     private val readAhead = PlaybackReadAhead(scope) { ref ->
         val bytes=trackFiles.read(ref)
         if (bytes != null && _state.value.volumeNormalization) {
-            val companions=trackFiles.companions(ref, bytes)
+            val companions = try { trackFiles.companions(ref, bytes) }
+            catch (_: TrackFiles.UsfLibraryTooLarge) { return@PlaybackReadAhead null }
             val width=_state.value.stereoMix.widthPercent
             withContext(Dispatchers.IO) { loudnessPreparation.prepare(bytes,ref.fileNameOrTitle,companions,-1,width) }
         }
@@ -1147,7 +1148,8 @@ class PlaybackController private constructor(private val context: Context) {
     private suspend fun probe(candidate: MediaScanner.Candidate, folderUri: String): IndexedFile? {
         val bytes = trackFileAccess.readDocument(candidate.uri) ?: return null
         val companions = if (Companions.isUsf(bytes)) {
-            trackFiles.companions(TrackRef(candidate.uri, candidate.fileName), bytes)
+            try { trackFiles.companions(TrackRef(candidate.uri, candidate.fileName), bytes) }
+            catch (_: TrackFiles.UsfLibraryTooLarge) { return null }
         } else {
             trackFileAccess.readDocumentCompanions(candidate.uri)
         }
@@ -1358,7 +1360,11 @@ class PlaybackController private constructor(private val context: Context) {
                 say(Message(localized.getString(R.string.notice_track_unreadable, ref.title)))
                 return@launch
             }
-            val companions = trackFiles.companions(ref, bytes)
+            val companions = try { trackFiles.companions(ref, bytes) }
+            catch (limit: TrackFiles.UsfLibraryTooLarge) {
+                say(Message(localized.getString(R.string.notice_usf_library_too_large, limit.fileName)))
+                return@launch
+            }
             val snapshot = _state.value
             val playingSubsong = snapshot.subsong.takeIf { snapshot.current?.sameFileAs(ref) == true }
             val minutes = snapshot.shareAudioMinutes
@@ -3539,7 +3545,12 @@ class PlaybackController private constructor(private val context: Context) {
                 return@launch
             }
 
-            val companions = trackFiles.companions(ref, bytes)
+            val companions = try { trackFiles.companions(ref, bytes) }
+            catch (limit: TrackFiles.UsfLibraryTooLarge) {
+                say(Message(localized.getString(R.string.notice_usf_library_too_large, limit.fileName)))
+                if (_state.value.randomMode && !_state.value.manualCurrent) skipFailedRandomPick()
+                return@launch
+            }
             // A cancelled dispatcher handoff can discard the result after native allocation.
             // Capture inside the worker so cleanup also owns that not-yet-returned handle.
             var openingTrack: NativeEngine.Track? = null
@@ -3786,7 +3797,8 @@ class PlaybackController private constructor(private val context: Context) {
                 // describe() and close() were on the caller's thread, which is the main one --
                 // close() destroys a decoder, and for sc68 that is an emulator being torn down.
                 // All of it belongs on the background thread, not just the open.
-                val companions = trackFiles.companions(ref, bytes)
+                val companions = try { trackFiles.companions(ref, bytes) }
+                catch (_: TrackFiles.UsfLibraryTooLarge) { continue }
                 val described = withContext(backgroundWork) {
                     val opened = NativeEngine.open(bytes, ref.fileNameOrTitle, companions, trackFiles.vblank(ref)).track
                         ?: return@withContext null
