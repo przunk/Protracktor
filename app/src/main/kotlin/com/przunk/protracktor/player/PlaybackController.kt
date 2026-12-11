@@ -373,11 +373,11 @@ class PlaybackController private constructor(private val context: Context) {
     private val browseCache = BrowseCache(
         files = object : BrowseCache.Files {
             override fun isCached(url: String) = remoteFiles.isCached(url)
-            override suspend fun isTrackCached(url: String): Boolean {
+            override suspend fun isTrackCached(url: String, usf: TrackFiles.UsfCacheCheck): Boolean {
                 if (!isCached(url)) return false
                 if (!Companions.isUsfName(Uri.decode(url.substringBefore('?').substringBefore('#')))) return true
                 nativeReady.await()
-                return trackFiles.completeUsfCache(url)
+                return trackFiles.completeUsfCache(url, usf)
             }
             override fun hasArchive(catalogueId: String) =
                 remoteFiles.archiveFile(catalogueId).let { it.exists() && it.length() > 0 }

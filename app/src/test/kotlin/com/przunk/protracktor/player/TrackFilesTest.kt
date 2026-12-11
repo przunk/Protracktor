@@ -66,8 +66,10 @@ class TrackFilesTest {
         var ampIds: Map<String, Long> = emptyMap()
         var usfReferences: Map<ByteArray, List<String>> = emptyMap()
         val cachedFiles = mutableMapOf<String, ByteArray>()
-        override fun usfLibraryNames(bytes: ByteArray) = usfReferences[bytes].orEmpty()
-        override fun cachedBytes(url: String, maxBytes: Int) = cachedFiles[url]
+        val cacheReads = mutableListOf<String>()
+        var namings = 0
+        override fun usfLibraryNames(bytes: ByteArray) = usfReferences[bytes].orEmpty().also { namings++ }
+        override fun cachedBytes(url: String, maxBytes: Int) = cachedFiles[url].also { cacheReads += url }
         override fun ampModuleId(path: String) = ampIds[path]
         var vblankPaths: Set<String> = emptySet()
         override fun ampVblank(path: String) = path in vblankPaths
@@ -330,6 +332,30 @@ class TrackFilesTest {
         assertTrue(missing.files.isEmpty())
         assertFalse(missing.complete)
         assertEquals(listOf("sibling:bk64.usflib", "sibling:bk64.usflib"), access.calls)
+    }
+
+    @Test
+    fun `one pass reads a library its tunes share once and still sees one that is gone`() = runBlocking {
+        val base = "https://example.org/BK/"
+        val library = usfTrack().also { it[15] = 3 }
+        val tunes = (1..20).map { "$base$it.miniusf" to usfTrack().also { b -> b[14] = it.toByte() } }
+        val access = Access(payload).apply {
+            usfReferences = tunes.associate { it.second to listOf("bk64.usflib") } + (library to emptyList())
+            tunes.forEach { (url, bytes) -> cachedFiles[url] = bytes }
+            cachedFiles[base + "bk64.usflib"] = library
+        }
+        val files = files(access)
+        val pass = TrackFiles.UsfCacheCheck()
+        assertTrue(tunes.all { (url, _) -> files.completeUsfCache(url, pass) })
+        assertEquals(1, access.cacheReads.count { it.endsWith(".usflib") })
+        assertEquals(20 + 1, access.namings)
+
+        access.cachedFiles.remove(base + "bk64.usflib")
+        access.cacheReads.clear()
+        val next = TrackFiles.UsfCacheCheck()
+        assertFalse(tunes.any { (url, _) -> files.completeUsfCache(url, next) })
+        assertEquals(1, access.cacheReads.count { it.endsWith(".usflib") })
+        assertTrue(access.calls.isEmpty())
     }
 
     @Test

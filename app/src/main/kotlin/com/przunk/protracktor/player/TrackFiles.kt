@@ -163,9 +163,20 @@ internal class TrackFiles(
     internal class UsfLibraryTooLarge(val fileName: String) : IllegalStateException("USF library exceeds byte budget: $fileName")
     internal data class UsfLibraries(val files: List<Pair<String, ByteArray>>, val complete: Boolean)
 
-    suspend fun completeUsfCache(url: String): Boolean = try {
+    /**
+     * One pass of on-phone checks: each cached USF library read once and named once, whichever
+     * row asks. **Every tune of a game shares its library**, and reading the megabyte again for
+     * each of a folder's 229 rows was what kept their marks waiting seconds after the tune played.
+     * For one pass only: a library that arrives later starts a pass of its own.
+     */
+    internal class UsfCacheCheck {
+        val libraries = HashMap<String, ByteArray?>()
+        val names = java.util.IdentityHashMap<ByteArray, List<String>?>()
+    }
+
+    suspend fun completeUsfCache(url: String, check: UsfCacheCheck = UsfCacheCheck()): Boolean = try {
         val bytes = access.cachedBytes(url, MediaScanner.MAX_PROBE_BYTES.toInt())
-        bytes != null && Companions.isUsf(bytes) && usfCompanions(url, bytes, cacheOnly = true).complete
+        bytes != null && Companions.isUsf(bytes) && usfCompanions(url, bytes, cacheOnly = true, check = check).complete
     } catch (_: UsfLibraryTooLarge) {
         false
     } catch (_: ReadLimitExceeded) {
@@ -178,6 +189,7 @@ internal class TrackFiles(
         cacheOnly: Boolean = false,
         maxBytes: Int = MediaScanner.MAX_PROBE_BYTES.toInt(),
         readRemote: suspend (String, Int) -> ByteArray? = access::fetchBounded,
+        check: UsfCacheCheck? = null,
     ): UsfLibraries =
         withContext(Dispatchers.IO) {
             val archive = archiveCatalogueOf(id)
@@ -198,7 +210,16 @@ internal class TrackFiles(
                         remote != null -> {
                             val encoded = URLEncoder.encode(name, "UTF-8").replace("+", "%20")
                             val url = remote.resolve("./$encoded").toString()
-                            if (cacheOnly) access.cachedBytes(url, remaining) else readRemote(url, remaining)
+                            when {
+                                !cacheOnly -> readRemote(url, remaining)
+                                check == null -> access.cachedBytes(url, remaining)
+                                else -> {
+                                    if (url !in check.libraries) {
+                                        check.libraries[url] = access.cachedBytes(url, maxBytes)
+                                    }
+                                    check.libraries[url]?.also { if (it.size > remaining) throw ReadLimitExceeded() }
+                                }
+                            }
                         }
                         archive != null -> {
                             val directory = id.substringAfter("://").substringBeforeLast('/', "")
@@ -217,7 +238,9 @@ internal class TrackFiles(
                 }
                 remaining -= bytes.size
                 companions += name to bytes
-                val nested = access.usfLibraryNames(bytes)
+                val nested = if (check == null) access.usfLibraryNames(bytes)
+                    else if (bytes in check.names) check.names[bytes]
+                    else access.usfLibraryNames(bytes).also { check.names[bytes] = it }
                 if (nested == null) complete = false
                 else {
                     references[name.lowercase()] = nested

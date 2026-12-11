@@ -58,7 +58,23 @@ then prepare it for integration with the latest `develop`. Keep the author’s c
   including the old order of the loading indicator. Not checked: the controller lines that pass
   loading to the screen and wire the stored-file report (no test opens a real tune), and the
   Android lookup of a sibling document, which needs a real document provider.
-- Device acceptance for the fix above, SAF, offline playback and paired handoff remains open.
+- **On the phone, 2026-12-11, APK 1730** (as I reported it): playing Diddy Kong Racing's first tune
+  from its folder still took about 15 s to start, with the play icon showing and no loading
+  indicator, while the screen stayed responsive. That does not match the code of this build, which
+  shows loading for the whole library fetch; the cause is **not known**. On a second try, USF marks
+  did appear in Search, but 4-5 s after the tune could already be played, and fetching ahead in
+  folders worked. MOD files found in Search are marked as before. Search results are not fetched
+  ahead, by design.
+- **The late marks, read from the code and measured in part:** every on-phone pass read the whole
+  cached library again for each USF row whose tune was cached, one row after another -- 229 reads of
+  the same megabyte for Banjo-Kazooie -- and the marks are published only when the pass ends.
+  Naming a library's own libraries is not the cost: under 0.01 ms on the host for both games'
+  libraries. **Fixed:** `TrackFiles.UsfCacheCheck` lets one pass read and name each library once
+  for all its tunes; a new pass starts fresh, so a library that arrives later is seen. Each part was
+  broken once and its test failed (`dist/evidence/n64-review/claude/breaks-2.txt`). How long a pass
+  now takes on the phone is not measured.
+- Device acceptance for the fixes above, the 15-second start, SAF, offline playback and paired
+  handoff remains open.
 
 ## 1. Bound emulator work and recover playback (P1)
 

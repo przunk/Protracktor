@@ -18,7 +18,8 @@ internal class BrowseCache(
 ) {
     interface Files {
         fun isCached(url: String): Boolean
-        suspend fun isTrackCached(url: String): Boolean = isCached(url)
+        /** [usf] is shared by one pass over the rows, so a library many tunes share is read once. */
+        suspend fun isTrackCached(url: String, usf: TrackFiles.UsfCacheCheck): Boolean = isCached(url)
         fun hasArchive(catalogueId: String): Boolean
         suspend fun fetch(url: String): Boolean
         suspend fun fetch(url: String, libraries: suspend (String, Int) -> ByteArray?): Boolean = fetch(url)
@@ -53,9 +54,10 @@ internal class BrowseCache(
      */
     suspend fun onPhoneOf(ids: List<String>): Set<String> = withContext(Dispatchers.IO) {
         val archives = mutableMapOf<String, Boolean>()
+        val usf = TrackFiles.UsfCacheCheck()
         ids.filterTo(HashSet()) { id ->
             when (val check = OnPhone.checkFor(id, files::ampModuleId)) {
-                is OnPhone.Check.Cached -> files.isTrackCached(check.url)
+                is OnPhone.Check.Cached -> files.isTrackCached(check.url, usf)
                 is OnPhone.Check.Archive -> archives.getOrPut(check.catalogueId) {
                     files.hasArchive(check.catalogueId)
                 }

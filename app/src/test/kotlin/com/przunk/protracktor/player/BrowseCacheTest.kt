@@ -51,6 +51,11 @@ class BrowseCacheTest {
             queried += "archive:$catalogueId"
             return catalogueId in archives
         }
+        val passes = Collections.synchronizedList(mutableListOf<TrackFiles.UsfCacheCheck>())
+        override suspend fun isTrackCached(url: String, usf: TrackFiles.UsfCacheCheck): Boolean {
+            passes += usf
+            return isCached(url)
+        }
         override suspend fun fetch(url: String): Boolean = fetch.invoke(url)
         override fun clear() {
             progressThreads += Thread.currentThread()
@@ -86,6 +91,12 @@ class BrowseCacheTest {
         assertEquals(listOf("cache:$remote", "cache:$remote", "cache:$missing", "cache:$archiveUrl", "archive:asma"), f.queried)
         f.queryThreads.forEach { assertNotSame(Thread.currentThread(), it) }
         assertEquals(0, f.clears)
+
+        // One shared library check for the whole pass, a new one for the next.
+        assertEquals(4, f.passes.size)
+        assertEquals(1, f.passes.toSet().size)
+        f.cache.onPhoneOf(listOf(remote))
+        assertEquals(2, f.passes.toSet().size)
 
         f.queried.clear()
         f.archives.clear()
