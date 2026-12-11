@@ -24,6 +24,14 @@ import kotlinx.coroutines.withContext
  */
 class RemoteFiles(
     private val context: Context,
+    /**
+     * Told the address of every file a download has just put in the cache. Called from the shared
+     * download itself, so it fires even when whoever asked has stopped waiting -- a tap on another
+     * tune while a USF library was still arriving -- which is when nobody else would notice.
+     *
+     * Before [connect], which stays last: tests pass the connection as a trailing lambda.
+     */
+    private val onStored: (String) -> Unit = {},
     private val connect: (String) -> HttpURLConnection = { URL(it).openConnection() as HttpURLConnection },
 ) {
 
@@ -73,6 +81,7 @@ class RemoteFiles(
         if (Amp.controls(url) && url != Amp.indexUrl && Amp.moduleBytes(downloaded) == null) return null
 
         cache.store(cached.name, downloaded)
+        onStored(url)
         return downloaded
     }
 

@@ -289,7 +289,11 @@ class PlaybackController private constructor(private val context: Context) {
 
     private val store = LibraryStore(context)
     private val catalogues = CatalogueStore(context)
-    private val remoteFiles = RemoteFiles(context)
+    // **A library that arrives late still marks its tunes** (on the phone): the download outlives a
+    // tap that moved on, and without this the marks stayed off until the list was next reloaded.
+    private val remoteFiles = RemoteFiles(context, onStored = { url ->
+        if (Companions.isUsfLibraryName(url)) refreshOnPhone()
+    })
     private val trackFileAccess = AndroidTrackFileAccess(context.contentResolver, remoteFiles)
     private val trackFiles = TrackFiles(trackFileAccess, backgroundWork, ::refreshOnPhone)
     private val loudnessProfiles = LoudnessProfiles(java.io.File(context.cacheDir,"loudness-v1"))
@@ -3583,27 +3587,24 @@ class PlaybackController private constructor(private val context: Context) {
             // copy of it helps nobody.
             val ready = readAhead.take(ref.id)
 
-            val bytes = ready ?: run {
-                _state.update { it.copy(loadingTrack = true) }
-                trackFiles.read(ref)
-            }
-            _state.update { it.copy(loadingTrack = false) }
+            val opening = trackFiles.readForOpening(ref, ready) { on -> _state.update { it.copy(loadingTrack = on) } }
             ensureActive()
 
-            if (bytes == null) {
-                val failure = if (ref.id.startsWith("amp://")) {
-                    localized.getString(if (Amp.access.enabled) R.string.notice_amp_unavailable else R.string.notice_amp_disabled)
-                } else describeFailure(ref, fetched = false)
-                _state.update { it.copy(message = Message(failure)) }
-                if (_state.value.randomMode && !_state.value.manualCurrent) skipFailedRandomPick()
-                return@launch
-            }
-
-            val companions = try { trackFiles.companions(ref, bytes) }
-            catch (limit: TrackFiles.UsfLibraryTooLarge) {
-                say(Message(localized.getString(R.string.notice_usf_library_too_large, limit.fileName)))
-                if (_state.value.randomMode && !_state.value.manualCurrent) skipFailedRandomPick()
-                return@launch
+            val (bytes, companions) = when (opening) {
+                TrackFiles.Opening.Unreadable -> {
+                    val failure = if (ref.id.startsWith("amp://")) {
+                        localized.getString(if (Amp.access.enabled) R.string.notice_amp_unavailable else R.string.notice_amp_disabled)
+                    } else describeFailure(ref, fetched = false)
+                    _state.update { it.copy(message = Message(failure)) }
+                    if (_state.value.randomMode && !_state.value.manualCurrent) skipFailedRandomPick()
+                    return@launch
+                }
+                is TrackFiles.Opening.LibraryTooLarge -> {
+                    say(Message(localized.getString(R.string.notice_usf_library_too_large, opening.fileName)))
+                    if (_state.value.randomMode && !_state.value.manualCurrent) skipFailedRandomPick()
+                    return@launch
+                }
+                is TrackFiles.Opening.Files -> opening.bytes to opening.companions
             }
             if (Companions.isUsf(bytes)) refreshOnPhone()
             // A cancelled dispatcher handoff can discard the result after native allocation.

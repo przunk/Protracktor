@@ -23,6 +23,9 @@ object Companions {
         "usf", "miniusf" -> true
         else -> false
     }
+    /** A USF library's address or name: what a `.miniusf` needs beside it to play. */
+    internal fun isUsfLibraryName(name: String): Boolean =
+        name.substringBefore('?').substringBefore('#').endsWith(".usflib", ignoreCase = true)
     internal fun isUsf(bytes: ByteArray): Boolean = bytes.size >= 16 &&
         bytes[0] == 'P'.code.toByte() && bytes[1] == 'S'.code.toByte() &&
         bytes[2] == 'F'.code.toByte() && bytes[3] == 0x21.toByte()

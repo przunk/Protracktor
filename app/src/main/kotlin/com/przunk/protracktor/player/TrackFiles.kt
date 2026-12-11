@@ -124,6 +124,42 @@ internal class TrackFiles(
         }
     }
 
+    /** What opening a track read: its bytes with the files it needs beside them, or why not. */
+    internal sealed interface Opening {
+        class Files(val bytes: ByteArray, val companions: List<Pair<String, ByteArray>>) : Opening
+        data object Unreadable : Opening
+        data class LibraryTooLarge(val fileName: String) : Opening
+    }
+
+    /**
+     * Reads [ref] and its companions for opening, saying through [loading] while either is on its way.
+     *
+     * **Loading lasts until the libraries are in, not until the track is.** A `.miniusf` is a few
+     * hundred bytes and its `.usflib` can be a megabyte from a slow server; with the indicator off
+     * after the track, the wait for the library looked like a tap that did nothing, and each further
+     * tap started the wait again. [ready] is the read-ahead copy: a single-file format then needs no
+     * indicator at all, a USF one shows it while its libraries are read (normally from the cache).
+     */
+    suspend fun readForOpening(ref: TrackRef, ready: ByteArray?, loading: (Boolean) -> Unit): Opening {
+        val bytes = ready ?: run {
+            loading(true)
+            read(ref)
+        }
+        if (bytes == null) {
+            loading(false)
+            return Opening.Unreadable
+        }
+        if (ready != null && Companions.isUsf(bytes)) loading(true)
+        val companions = try {
+            companions(ref, bytes)
+        } catch (limit: UsfLibraryTooLarge) {
+            loading(false)
+            return Opening.LibraryTooLarge(limit.fileName)
+        }
+        loading(false)
+        return Opening.Files(bytes, companions)
+    }
+
     internal class UsfLibraryTooLarge(val fileName: String) : IllegalStateException("USF library exceeds byte budget: $fileName")
     internal data class UsfLibraries(val files: List<Pair<String, ByteArray>>, val complete: Boolean)
 

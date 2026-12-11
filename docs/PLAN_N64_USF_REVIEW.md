@@ -30,7 +30,35 @@ then prepare it for integration with the latest `develop`. Keep the author’s c
     emulator and all seven substitutions, byte-identical to the build tree.
   - The release APK (1728, `621a71a1`) carries the work limit and the rate check in all three ABIs;
     the web package was built from the same commit.
-- Device acceptance for SAF, offline playback and paired handoff remains open.
+- **On the phone, 2026-12-11, APK 1728** (Banjo-Kazooie from Modland, as I reported it):
+  first play and a change of tune, a long seek, information about another tune during playback and
+  an ordinary MOD all work. Played from an author's folder, USF works and its tunes are marked as on
+  the phone. Played from Search results (Modland, Ultra64, a search for the composer), the first
+  tune of a game often stayed silent with no message until tapped many times, and the on-phone
+  marks were inconsistent, also for Donkey Kong 64 tunes that had been played. The local-file
+  check (SAF, a `.miniusf` beside its library) was not done on the phone; the browser checks are
+  still to come.
+- **Why, read from the code** (not reproduced on a phone): an author's folder fetches its tunes
+  ahead with their libraries, so a tap there finds `bk64.usflib` already cached; Search fetches
+  nothing ahead (only folders do), so the first tap fetches the library -- 970 KB, 1.8 s from this
+  machine and far longer at the Modland speeds measured on a phone before. The loading indicator
+  went off when the track arrived, before the library, so that wait looked like a tap that did
+  nothing, and each further tap started waiting again while the shared download carried on. The
+  marks were refreshed only by the opening that reached its library; one abandoned for another
+  tune never refreshed them, so a library that arrived late left its tunes unmarked. Tunes in
+  Search that were never played or fetched in their folder are unmarked by design.
+- **Fixed on 2026-12-11:**
+  - `TrackFiles.readForOpening` keeps loading on until the libraries are in (also for a
+    read-ahead USF copy) and ends it on every failure;
+  - `RemoteFiles` reports each file it stores, from the shared download itself, and a stored
+    `.usflib` refreshes the on-phone marks;
+  - a host test reads a local track's library from its folder and reports a missing one as
+    incomplete.
+  Each rule was broken once and its test failed (`dist/evidence/n64-review/claude/breaks.txt`),
+  including the old order of the loading indicator. Not checked: the controller lines that pass
+  loading to the screen and wire the stored-file report (no test opens a real tune), and the
+  Android lookup of a sibling document, which needs a real document provider.
+- Device acceptance for the fix above, SAF, offline playback and paired handoff remains open.
 
 ## 1. Bound emulator work and recover playback (P1)
 
