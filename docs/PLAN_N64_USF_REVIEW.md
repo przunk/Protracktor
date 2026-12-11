@@ -73,8 +73,10 @@ then prepare it for integration with the latest `develop`. Keep the author’s c
   for all its tunes; a new pass starts fresh, so a library that arrives later is seen. Each part was
   broken once and its test failed (`dist/evidence/n64-review/claude/breaks-2.txt`). How long a pass
   now takes on the phone is not measured.
-- Device acceptance for the fixes above, the 15-second start, SAF, offline playback and paired
-  handoff remains open.
+- **On the phone, 2026-12-11, APK 1731** (as I reported it): USF marks in Modland's Search and
+  folders show correctly now; no new problem seen. Whether the 15-second start recurs was not
+  reported.
+- Device acceptance for the 15-second start, SAF, offline playback and paired handoff remains open.
 
 ## 1. Bound emulator work and recover playback (P1)
 
