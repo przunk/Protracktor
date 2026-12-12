@@ -96,6 +96,29 @@ int main() {
         auto b=tone(44100,1,.1f); n.process(b.data(),b.size()/2,44100);
         require(!n.profile(true).complete,"partial rate-change measurement marked complete");
     });
+    test("Maximised matches integrated loudness when the peaks differ",[] {
+        for(auto p:{LoudnessProfile{122,-11.48,1.07,true},LoudnessProfile{181,-11.64,.724,true}}) {
+            double gain=VolumeNormalizer::maximisedGainFor(p);
+            require(std::abs(p.lufs+20*std::log10(gain)+14)<.01,"matched peaks instead of loudness");
+            require(p.peak*gain<=VolumeNormalizer::maximisedCeiling,"over ceiling");
+        }
+    });
+    test("a late profile cannot erase an observed peak until the mix changes",[] {
+        VolumeNormalizer n;
+        for(bool maximised:{true,false}) {
+            n.reset();
+            n.configureGain(true,2,true,maximised);
+            float peak[]={.9f,.9f}; n.process(peak,1,48000);
+            auto settle=[&] {
+                n.configureGain(true,2,true,maximised);
+                std::vector<float> a(48000,.2f); n.process(a.data(),a.size()/2,48000);
+                return a.back();
+            };
+            require(settle()<=.2f,"late result raised gain past the live peak limit");
+            n.resetMeasurement();
+            require(std::abs(settle()-.4f)<1e-5,"a previous mix limited this one");
+        }
+    });
     test("Maximised takes the measured peak to -1 dBFS with one gain, and no further than 20 dB (B74)",[] {
         require(std::abs(VolumeNormalizer::maximisedGainFor({20,-30,.25,false})*.25f-VolumeNormalizer::maximisedCeiling)<1e-6f,
             "the peak did not land on -1 dBFS");
@@ -104,7 +127,7 @@ int main() {
         require(VolumeNormalizer::maximisedGainFor({})==1.f,"an unmeasured track was guessed at");
     });
     test("Maximised keeps the dynamics: every sample is scaled by the same gain",[] {
-        VolumeNormalizer n; n.configureGain(true,VolumeNormalizer::maximisedGainFor({20,-30,.4,true}),true,true);
+        VolumeNormalizer n; n.configureGain(true,VolumeNormalizer::maximisedGainFor({20,-24,.4,true}),true,true);
         auto a=tone(48000,1,.4f); const auto raw=a; n.process(a.data(),a.size()/2,48000);
         const float g=VolumeNormalizer::maximisedCeiling/.4f;
         for (std::size_t i=0;i<a.size();++i) require(std::abs(a[i]-raw[i]*g)<1e-5f,"the shape of the music changed");

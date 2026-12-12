@@ -514,13 +514,13 @@ int main() {
         require(protracktor::VolumeNormalizer::maximisedGainFor(all) < protracktor::VolumeNormalizer::maximisedGainFor(first),
             "the whole song did not lower the gain the start allowed");
     });
-    check("Maximised through JNI lifts a track to -1 dBFS at its measured peak (B74)", [] {
+    check("Maximised through JNI targets -14 LUFS when there is headroom", [] {
         Fixture f; f.decoder->left=.2f; f.decoder->right=.1f;
         Java_com_przunk_protracktor_engine_NativeEngine_nativeSetNormalization(nullptr,nullptr,
             reinterpret_cast<jlong>(&f.player),JNI_TRUE,20,-20,.2,JNI_TRUE,JNI_TRUE);
         f.player.start();
         const auto first=f.stream()->render();
-        require(std::abs(first[0]-protracktor::VolumeNormalizer::maximisedCeiling)<1e-6f,"peak not taken to -1 dBFS");
+        require(std::abs(first[0]-.2f*std::pow(10.,.3))<1e-6f,"wrong integrated gain");
         require(std::abs(first[0]/first[1]-2)<1e-5f,"stereo changed");
     });
     check("a new subsong cannot inherit the previous tune's boost", [] {

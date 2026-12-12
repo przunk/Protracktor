@@ -97,16 +97,14 @@ class VolumeNormalizer {
 public:
     static constexpr double targetLufs = -18.0;
     static constexpr float ceiling = 0.794328235f; // -2 dBFS sample-peak headroom, not true-peak certification.
-    /**
-     * **Maximised** (B74, 2026-12-06): each track as loud as it goes with its highest sample at -1 dBFS,
-     * one gain for the whole of it -- no limiter, no change to its dynamics. On 48 modules the median
-     * reaches -14 LUFS, as music services play, with nothing cut.
-     */
+    // Aim for a louder programme while leaving transient headroom in dynamic modules.
+    static constexpr double maximisedTargetLufs = -14.;
     static constexpr float maximisedCeiling = 0.891250938f; // -1 dBFS
     static constexpr double maximisedBoostDb = 20.0;         // a near-silent file is not raised to noise
     static float maximisedGainFor(const LoudnessProfile& p) {
         if (!p.usable()) return 1.f; // Unknown: the music as decoded, never boosted on a guess.
-        return static_cast<float>(std::min(std::pow(10.,maximisedBoostDb/20.),double(maximisedCeiling)/p.peak));
+        const double db=std::min(maximisedTargetLufs-p.lufs,maximisedBoostDb);
+        return static_cast<float>(std::min(std::pow(10.,db/20.),double(maximisedCeiling)/p.peak));
     }
     static float gainFor(const LoudnessProfile& p, bool maximised) {
         return maximised ? maximisedGainFor(p) : gainFor(p);
@@ -131,7 +129,7 @@ public:
     /** A live mix change invalidates statistics, not the gain currently reaching the listener. */
     void resetMeasurement() {
         continuous_=continuous_ && !hasMeasurement();
-        meter_=LoudnessMeter(); prepared_=false; nextProbe_=3;
+        observedPeak_=0; meter_=LoudnessMeter(); prepared_=false; nextProbe_=3;
     }
     bool hasMeasurement() const { return meter_.seconds()>0; }
     void process(float* audio, std::size_t frames, int rate) {
@@ -150,7 +148,11 @@ public:
         for (std::size_t i=0;i<frames*2;++i) if (std::isfinite(audio[i])) peak=std::max(peak,std::abs(audio[i]));
         // An unforeseen louder passage may reduce the fixed trim, never amplify the outro back up.
         const float limit=maximised_ ? maximisedCeiling : ceiling;
-        if (enabled_ && peak>0) target_=std::min(target_,limit/peak);
+        // A later worker result may know less about the peak than this playback already does.
+        if (enabled_) {
+            observedPeak_=std::max(observedPeak_,peak);
+            if (observedPeak_>0) target_=std::min(target_,limit/observedPeak_);
+        }
         const float step=1.f/(std::max(rate,1)*0.1f);
         for (std::size_t i=0;i<frames;++i) {
             gain_+=std::clamp(target_-gain_,-step,step);
@@ -168,7 +170,7 @@ public:
 private:
     bool enabled_=false, prepared_=false, started_=false, maximised_=false;
     bool continuous_=true;
-    float gain_=1, target_=1;
+    float gain_=1, target_=1, observedPeak_=0;
     double nextProbe_=3;
     LoudnessMeter meter_;
 };
