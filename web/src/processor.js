@@ -13,6 +13,7 @@
 // because nothing is on the other side (`docs/PLAN_WEB.md` §5).
 
 import EngineModule from '../vendor/engine.mjs';
+import { openDecoder } from './decoder-input.js';
 
 /**
  * The globals an `AudioWorkletGlobalScope` does not have, and the engine's runtime expects.
@@ -45,26 +46,6 @@ if (typeof crypto === 'undefined') {
   };
 }
 
-/**
- * UTF-8 with a terminating zero, by hand.
- *
- * `TextEncoder` does not exist in an `AudioWorkletGlobalScope`. Filenames here are mostly ASCII and
- * occasionally not -- Modland has plenty of accented author names -- so this is a real encoder
- * rather than a `charCodeAt` loop that would corrupt them.
- */
-function utf8(text) {
-  const bytes = [];
-  for (const character of text) {
-    let code = character.codePointAt(0);
-    if (code < 0x80) bytes.push(code);
-    else if (code < 0x800) bytes.push(0xc0 | (code >> 6), 0x80 | (code & 63));
-    else if (code < 0x10000) bytes.push(0xe0 | (code >> 12), 0x80 | ((code >> 6) & 63), 0x80 | (code & 63));
-    else bytes.push(0xf0 | (code >> 18), 0x80 | ((code >> 12) & 63), 0x80 | ((code >> 6) & 63), 0x80 | (code & 63));
-  }
-  bytes.push(0);
-  return Uint8Array.from(bytes);
-}
-
 class ProtracktorProcessor extends AudioWorkletProcessor {
   constructor(options) {
     super();
@@ -76,6 +57,7 @@ class ProtracktorProcessor extends AudioWorkletProcessor {
     this.playing = false;
     this.reported = -1;
     this.requestId = null;
+    this.seek = null;
     this.stereoWidth = options.processorOptions.stereoWidth ?? 100;
     this.normalizationEnabled = options.processorOptions.normalizationEnabled === true;
     this.awaitingPreparation = false;
@@ -141,15 +123,7 @@ class ProtracktorProcessor extends AudioWorkletProcessor {
       case 'open': {
         this.close();
         this.requestId = message.requestId;
-        const bytes = new Uint8Array(message.bytes);
-        const buf = e._malloc(bytes.length);
-        e.HEAPU8.set(bytes, buf);
-        const nameBytes = utf8(message.name);
-        const namePtr = e._malloc(nameBytes.length);
-        e.HEAPU8.set(nameBytes, namePtr);
-        this.handle = e._pt_open(buf, bytes.length, namePtr);
-        e._free(buf);
-        e._free(namePtr);
+        this.handle = openDecoder(e, message);
         if (!this.handle) {
           this.reply({ type: 'failed', reason: e.UTF8ToString(e._pt_last_error()) });
           return;
@@ -182,6 +156,7 @@ class ProtracktorProcessor extends AudioWorkletProcessor {
           preferredRate: e._pt_preferred_rate(this.handle),
           rate: sampleRate,
           canSeek: e._pt_can_seek(this.handle) === 1,
+          canStepSeek: e._pt_can_step_seek?.(this.handle) === 1,
         });
         break;
       }
@@ -211,6 +186,10 @@ class ProtracktorProcessor extends AudioWorkletProcessor {
       case 'pause': this.playRequested = false; this.playing = false; break;
       case 'seek':
         if (this.handle) {
+          if (e._pt_can_step_seek?.(this.handle) === 1) {
+            this.seek = { seconds: message.seconds, id: message.seekId };
+            break;
+          }
           // Answered when it has landed: a SID or an SNDH seeks by running its machine there, for
           // seconds on a long SID, and the page shows a spinner until this says it is done (Q11).
           e._pt_seek(this.handle, message.seconds);
@@ -219,6 +198,7 @@ class ProtracktorProcessor extends AudioWorkletProcessor {
         break;
       case 'subsong':
         if (this.handle) {
+          this.seek = null;
           const previousSeconds = e._pt_position(this.handle);
           this.measurement('subsong');
           const selected = e._pt_select_subsong(this.handle, message.index);
@@ -254,6 +234,7 @@ class ProtracktorProcessor extends AudioWorkletProcessor {
       // too; re-opening the file would work and would spend a fetch on bytes we are holding.
       case 'rewind':
         if (this.handle) {
+          this.seek = null;
           e._pt_rewind(this.handle);
           this.ended = false;
           this.playRequested = true;
@@ -272,13 +253,12 @@ class ProtracktorProcessor extends AudioWorkletProcessor {
        * 70 MB one would not, and that is the case to watch if this ever glitches.
        */
       case 'describe': {
-        const bytes = new Uint8Array(message.bytes);
-        const buf = e._malloc(bytes.length);
-        e.HEAPU8.set(bytes, buf);
-        const nameBytes = utf8(message.name || '');
-        const namePtr = e._malloc(nameBytes.length);
-        e.HEAPU8.set(nameBytes, namePtr);
-        const handle = e._pt_open(buf, bytes.length, namePtr);
+        let handle;
+        try { handle = openDecoder(e, message); }
+        catch (error) {
+          this.port.postMessage({ type: 'described', id: message.id, ok: false, reason: String(error) });
+          break;
+        }
         this.port.postMessage({
           type: 'described',
           id: message.id,
@@ -289,8 +269,6 @@ class ProtracktorProcessor extends AudioWorkletProcessor {
           reason: handle ? '' : e.UTF8ToString(e._pt_last_error()),
         });
         if (handle) e._pt_close(handle);
-        e._free(buf);
-        e._free(namePtr);
         break;
       }
     }
@@ -317,6 +295,7 @@ class ProtracktorProcessor extends AudioWorkletProcessor {
   }
 
   close() {
+    this.seek = null;
     if (this.handle && this.engine) {
       this.measurement('close');
       this.engine._pt_close(this.handle);
@@ -333,7 +312,24 @@ class ProtracktorProcessor extends AudioWorkletProcessor {
     const frames = out[0].length;
     const e = this.engine;
 
-    if (!e || !this.handle || !this.playing || this.ended) return true;
+    if (!e || !this.handle) return true;
+    if (this.seek) {
+      const { seconds, id } = this.seek;
+      // One bounded piece of emulation per quantum. A queued command can replace or close it.
+      const result = e._pt_seek_step(this.handle, seconds, 1024);
+      if (result < 0) {
+        const reason = e.UTF8ToString(e._pt_last_error());
+        this.close();
+        this.reply({ type: 'failed', reason });
+      } else if (result > 0) {
+        this.seek = null;
+        this.ended = false;
+        this.reported = -1;
+        this.reply({ type: 'seeked', seekId: id, seconds: e._pt_position(this.handle) });
+      }
+      return true;
+    }
+    if (!this.playing || this.ended) return true;
 
     if (this.scratchFrames < frames) {
       if (this.scratch) e._free(this.scratch);
@@ -342,6 +338,12 @@ class ProtracktorProcessor extends AudioWorkletProcessor {
     }
 
     const rendered = e._pt_render(this.handle, sampleRate, frames, this.scratch);
+    if (rendered < 0) {
+      const reason = e.UTF8ToString(e._pt_last_error());
+      this.close();
+      this.reply({ type: 'failed', reason });
+      return true;
+    }
     // Interleaved from the backends, planar for the worklet. One loop, and it is not where the time
     // goes: the slowest decoder in the set runs at 23x realtime and this is a copy.
     const view = new Float32Array(e.HEAPF32.buffer, this.scratch, rendered * 2);

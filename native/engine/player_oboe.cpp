@@ -12,6 +12,7 @@
 #include <bit>
 #include <algorithm>
 #include "engine.h"
+#include "usf_backend.h"
 #include "stereo_mix.h"
 #include "loudness_analysis.h"
 #include "log.h"
@@ -199,7 +200,14 @@ public:
                 return backend_->render(stream->getSampleRate(),
                                         static_cast<std::size_t>(numFrames), out);
             },
-            0);
+            static_cast<std::size_t>(-1));
+        if (rendered == static_cast<std::size_t>(-1)) {
+            continuousMeasurement_ = false;
+            std::memset(out, 0, static_cast<std::size_t>(numFrames) * 2 * sizeof(float));
+            renderFailed_.store(true, std::memory_order_release);
+            finished_.store(true, std::memory_order_release);
+            return oboe::DataCallbackResult::Stop;
+        }
 
         const int width=stereoWidth_.load(std::memory_order_relaxed);
         const bool mixChanged=width!=processedWidth_;
@@ -258,6 +266,7 @@ public:
     }
 
     bool isFinished() const { return finished_.load(std::memory_order_acquire); }
+    bool renderFailed() const { return renderFailed_.load(std::memory_order_acquire); }
 
     /**
      * Reads the backend's own numbers. **Audio thread only**, or at open before it starts.
@@ -374,6 +383,7 @@ public:
             seekRequests_.fetch_add(1, std::memory_order_acq_rel);
             const std::lock_guard<std::mutex> held(decoderGuard_);
             backend_->rewind();
+            renderFailed_.store(false, std::memory_order_release);
             continuousMeasurement_=false;
             finished_.store(false, std::memory_order_release);
             publishPosition();
@@ -558,6 +568,7 @@ private:
     std::shared_ptr<oboe::AudioStream> stream_;
     std::shared_ptr<OutputError> outputError_;
     std::atomic<bool> finished_{false};
+    std::atomic<bool> renderFailed_{false};
     std::atomic<float> gain_{1.0f};
     std::atomic<int> stereoWidth_{100};
     protracktor::StereoMixer stereoMixer_;
@@ -666,6 +677,28 @@ static std::unique_ptr<Backend> openFromJava(JNIEnv *env, jbyteArray data, jstri
 }
 
 extern "C" {
+
+JNIEXPORT jobjectArray JNICALL
+Java_com_przunk_protracktor_engine_NativeEngine_nativeUsfLibraryNames(JNIEnv *env, jclass, jbyteArray data) {
+    return guarded<jobjectArray>("usfLibraryNames", [&] {
+        const auto length = env->GetArrayLength(data);
+        std::vector<char> bytes(static_cast<std::size_t>(length));
+        env->GetByteArrayRegion(data, 0, length, reinterpret_cast<jbyte *>(bytes.data()));
+        const auto names = protracktor::usfLibraryNames(bytes);
+        const auto type = env->FindClass("[B");
+        auto result = env->NewObjectArray(static_cast<jsize>(names.size()), type, nullptr);
+        for (std::size_t i = 0; result && i < names.size(); ++i) {
+            const auto &name = names[i];
+            const auto size = static_cast<jsize>(name.size());
+            auto utf8 = env->NewByteArray(size);
+            if (!utf8) return static_cast<jobjectArray>(nullptr);
+            env->SetByteArrayRegion(utf8, 0, size, reinterpret_cast<const jbyte *>(name.data()));
+            env->SetObjectArrayElement(result, static_cast<jsize>(i), utf8);
+            env->DeleteLocalRef(utf8);
+        }
+        return result;
+    }, nullptr);
+}
 
 JNIEXPORT jlong JNICALL
 Java_com_przunk_protracktor_engine_NativeEngine_nativeOpen(JNIEnv *env, jclass, jbyteArray data,
@@ -835,6 +868,11 @@ Java_com_przunk_protracktor_engine_NativeEngine_nativeIsFinished(JNIEnv *, jclas
     return guarded<jboolean>(
         "isFinished", [&] { return asPlayer(handle)->isFinished() ? JNI_TRUE : JNI_FALSE; },
         JNI_TRUE);
+}
+
+JNIEXPORT jboolean JNICALL
+Java_com_przunk_protracktor_engine_NativeEngine_nativeRenderFailed(JNIEnv *, jclass, jlong handle) {
+    return asPlayer(handle)->renderFailed() ? JNI_TRUE : JNI_FALSE;
 }
 
 JNIEXPORT jboolean JNICALL

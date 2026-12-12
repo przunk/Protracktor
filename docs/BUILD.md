@@ -117,6 +117,10 @@ Run it once before the first build. `build-debug.sh` does not run it for you, be
 silently reaches out to the network is a build that behaves differently depending on whether you
 noticed.
 
+When upgrading an existing checkout to Nintendo 64 support, run `./scripts/fetch-zxtune.py` before
+building Android. It expands the existing sparse checkout to include LazyUSF2 and applies the
+decoder patches. `./scripts/build-web-engine.sh` runs this step as part of the WEB build.
+
 ### Checking one decoder quickly
 
 A full Gradle build compiles every ABI. To check that a newly vendored library compiles at all,

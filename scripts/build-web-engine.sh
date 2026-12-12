@@ -17,6 +17,8 @@ ROOT="$PWD"
 EMSDK="${PROTRACKTOR_TOOLING:-/mnt/workspace/.tooling}/emsdk"
 
 [[ -f "$EMSDK/emsdk_env.sh" ]] || { echo "❌ no emsdk. Run scripts/fetch-emsdk.sh"; exit 1; }
+# Refresh patches on an existing checkout before compiling its WebAssembly-only code.
+"$ROOT/scripts/fetch-zxtune.py"
 # CMake and Ninja come from the Android SDK's copy, which is the one every other build here uses --
 # there is no system cmake on this machine and adding a second is a second thing to keep in step.
 source "$(dirname "$0")/use-tooling.sh" >/dev/null 2>&1 || true
@@ -50,7 +52,7 @@ echo "🔨 backends…"
 # on Android it is pulled in by linking gme::gme into the engine target, and here there is no engine
 # target to pull it. Without this the whole build succeeds and the link fails on `gme_play`, which
 # looks like a missing symbol rather than a library nobody asked to be built.
-cmake --build "$BUILD" -j "$(nproc)" --target all gme_static \
+cmake --build "$BUILD" -j "$(getconf _NPROCESSORS_ONLN)" --target all gme_static \
     >"$BUILD/backends.log" 2>&1 || { tail -40 "$BUILD/backends.log"; exit 1; }
 
 # The engine and its web host are linked here rather than through CMake: the target needs Emscripten

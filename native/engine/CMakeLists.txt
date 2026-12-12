@@ -23,7 +23,7 @@ if(PROTRACKTOR_WITH_UADE)
     set(UADE_LIBRARY uade_frontend)
 endif()
 
-target_link_libraries(protracktor_engine PRIVATE openmpt sc68 asap gme::gme sidplayfp hively minimp3 zxtune ${UADE_LIBRARY} lhasa oboe::oboe android log)
+target_link_libraries(protracktor_engine PRIVATE openmpt sc68 asap gme::gme sidplayfp hively minimp3 usf zxtune ${UADE_LIBRARY} lhasa oboe::oboe android log)
 
 # uadecore is a second program, not a library, so nothing links it -- but it has to be built, and
 # packaged into the same lib/<abi>/ the engine lands in. A dependency rather than a copy step: AGP

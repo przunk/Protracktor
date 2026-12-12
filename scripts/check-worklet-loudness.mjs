@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import vm from 'node:vm';
 import EngineModule from '../web/vendor/engine.mjs';
+import { openDecoder } from '../web/src/decoder-input.js';
 import { stereoFixture, openFixture, renderPcm } from './fixtures/stereo.mjs';
 
 const bytes = stereoFixture('correlated'), known = { seconds: 20, lufs: -6, peak: .5, complete: true };
@@ -14,8 +15,8 @@ const until = async (predicate) => {
 };
 async function create() {
   let Processor; const replies = [];
-  vm.runInNewContext(fs.readFileSync('web/src/processor.js', 'utf8').replace("import EngineModule from '../vendor/engine.mjs';", ''), {
-    EngineModule, performance, sampleRate: 44100,
+  vm.runInNewContext(fs.readFileSync('web/src/processor.js', 'utf8').replace(/^import .*;$/gm, ''), {
+    EngineModule, openDecoder, performance, sampleRate: 44100,
     AudioWorkletProcessor: class { constructor() { this.port = { postMessage: (row) => replies.push(structuredClone(row)) }; } },
     registerProcessor: (_name, type) => { Processor = type; },
   });
