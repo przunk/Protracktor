@@ -20,22 +20,26 @@ mpeg) crackled where the limiter, cutting at once on 0.6% of its samples, worked
 elsewhere is music with less dynamic range. Decided 2026-12-06: no limiter; each track turned up to its
 own peak instead. B73 stays unmerged.
 
-**Built on `feature/b74-track-volume`, 2026-12-06:** Settings → Track volume, in place of the
-normalisation switch: **Maximised** (the default), each track up until its highest sample reaches
--1 dBFS, one gain for all of it, up to +20 dB, nothing limited and the dynamics untouched; **Even**, the
--18 LUFS normalisation as it was; **As decoded**. The switch carries over: On becomes Even, Off or never
-set becomes Maximised. The peak comes from the first twenty seconds before the start, then from the
-whole song, rendered by a second decoder on a worker while the tune plays and kept with the profiles;
-the gain only ever comes down once playing. Decoders that cannot run two at once (UADE, HivelyTracker,
-ZXTune) keep the start's peak, and the normaliser's guard lowers the gain for good at a louder moment.
-**Measured** on the 48 modules of `dist/evidence/loudness-2026-12/` (computed from their peaks): median
--14.0 LUFS from -17.2, half of them between -15.3 and -12.3; Snow Leopard +1.9 dB, fjortis mpeg +2.5 dB.
+**Built on `feature/b74-track-volume`, 2026-12-06.** Settings → Track volume replaced the
+normalisation switch. **Maximised** (the default) adjusts each track to a −1 dBFS
+sample peak, with a +20 dB boost cap. **Even** retains the −18 LUFS target.
+**As decoded** bypasses normalisation. The earlier switch maps On to Even and
+Off or unset to Maximised. The player measures up to twenty seconds before
+playback. Maximised requests a longer profile in the background for eligible
+filenames. A later peak can reduce gain and trigger a per-frame guard.
+For the 48 module previews in `dist/evidence/loudness-2026-12/`, the median
+computed from their peaks rose from −17.2 to −14.0 LUFS, with half
+between −15.3 and −12.3. Snow Leopard gained 1.9 dB and fjortis mpeg 2.5 dB.
 **Checked:** host checks of the real normaliser and player through JNI (the peak to -1 dBFS, the 20 dB
 cap, one gain, no guess from three seconds, a later peak held at -1 dBFS) and of the whole-song
 measurement finding a peak the start misses; Kotlin tests of the setting, its carrying over and the
 whole-song cache; each rule broken once. **Not checked:** the lines in `PlaybackController` that start the
-whole-song measurement and hand its gain over (no test plays a real tune), the page (unchanged), and the
-phone.
+whole-song measurement and hand its gain over, the page (unchanged), and the
+phone at that checkpoint.
+
+**2026-12-12** — I heard a level jump between Night Train and Tempest
+fjortisfacials in the car. The [track volume review](VOLUME_NORMALIZATION.md#track-volume-review-on-2026-12-12)
+records the host reproduction, first-play differences and a proposed listening trial.
 
 ## B75. A thin progress line under the floating controls — idea, raised 2026-12-06
 

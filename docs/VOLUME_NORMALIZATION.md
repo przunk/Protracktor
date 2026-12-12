@@ -5,6 +5,105 @@ from develop 9c44fc9, and retained for develop on 2026-10-23. Integrated as **4a
 Prepared release [1.4.0 (1304)](RELEASE_NOTES_1.4.0.md) retains the original -23 LUFS policy. Earlier
 integration/build checkpoints below preserve their original 1.3.0 version and Git states.
 
+## Track volume review on 2026-12-12
+
+I heard a large difference between Neil Biggin's *Night Train* and Dubmood's *Tempest
+fjortisfacials vs Zabutom* in the car with **Maximised**. The second file is
+the Atari ST SNDH in the test set. The earlier limiter trial used a different
+recording, *fjortis mpeg* in MOD format.
+
+### What changes the level
+
+The agent reproduced the difference on the host at `770bb959`. The table gives
+integrated LUFS in Original stereo with balance centred. Peak is the decoded
+sample peak in dBFS. The last three columns use complete profiles.
+
+| Recording | Decoded | Peak | Maximised gain | Maximised | Even | Trial at −14 |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Night Train (MOD) | −11.48 | +0.59 | −1.59 dB | −13.07 | −18.00 | −14.00 |
+| Tempest fjortisfacials (SNDH) | −11.64 | −2.80 | +1.80 dB | −9.84 | −18.00 | −14.00 |
+| Metal Machine (MOD) | −10.33 | −0.06 | −0.94 dB | −11.27 | −18.00 | −14.00 |
+| Lotus 3 (MOD) | −10.81 | +0.30 | −1.30 dB | −12.11 | −18.00 | −14.00 |
+| Top Gear 2 Title (SPC) | −10.33 | −0.54 | −0.46 dB | −10.79 | −18.00 | −14.00 |
+
+`VolumeNormalizer::maximisedGainFor` takes the highest sample to −1 dBFS,
+subject to a +20 dB boost cap. A high transient in a float MOD can exceed
+0 dBFS before output processing. Matching both peaks turns a 0.16 LU advantage
+for Night Train into a 3.23 LU advantage for Tempest. The gap rises to 3.88 LU
+in Narrow and 4.09 LU in Mono. The first two seconds in Original differ by
+7.27 LU and seconds 40–60 by 4.07 LU. A 250 Hz high-pass applied only to the
+measured output widens the full-track gap to 5.15 LU. This shows how the two
+mixes differ in bass content. The car's frequency response remains unknown.
+
+### First play and later playback
+
+The audio probe ran each full file through the branch's WASM decoders at
+44.1 kHz for SNDH and SPC and the default 48 kHz for MOD. Treating
+the SNDH as 48 kHz, as in the earlier four-file comparison, shortens the
+measured duration from 181.13 to 166.41 seconds. The host fed the decoded
+PCM to Android's native analysis and `Player` through its JNI gain setter
+with 192-frame callbacks on a simulated Oboe device. All 15 file and mix
+combinations finished. The 52 player and 16 loudness checks passed.
+
+- In a first-play simulation, the initial 20-second profile was replaced
+  after two seconds. Maximised differed from the cached full-profile run by
+  less than 0.01 LU over each reported song. The timing was chosen for the
+  probe. Android scheduling, the physical output and the car remain untested.
+- `PlaybackController.measureWholeSong` only runs in Maximised. With an empty
+  cache, Even can keep the opening measurement for an entire play. The two
+  tracks reached −17.49 and −15.38 LUFS that way. Both reached −18.00 with
+  full profiles. The cache holds input measurements shared across modes.
+- A repeatable sample of 48 of the 6,335 SAP files in the local ASMA archive
+  reached natural EOF at 44.1 kHz. Eight opening measurements differed from
+  the full song by over 2 LU. The largest difference was 5.10 LU. Earlier
+  figures for 48 tracker modules came from 47 roughly 30-second excerpts and
+  one shorter render. They describe a separate sample.
+
+### Open implementation issues
+
+1. A late profile can undo a peak reduction. `configureGain` replaces
+   `target_` even when live playback has seen a larger peak. In a synthetic
+   test a live peak of 0.90 followed by a profile peak of 0.45 raised the
+   gain by 6.02 dB. Keep the highest observed peak for the same tune and
+   width when refining a profile. Separate deliberate mode changes from
+   background updates. A surprise peak can also invoke the per-frame guard
+   while the gain ramps down. The Settings text promises to turn every
+   track up without limiting it. Four of the five files actually lost gain.
+2. Cancellation in `LoudnessPreparation.whole` is checked around a blocking
+   JNI call. A skipped song can occupy `wholeMutex` for the rest of the
+   native budget (60 seconds or 900 seconds of audio, checked between blocks).
+   Let the worker check cancellation between chunks. Keep prefix preparation
+   independent. An incomplete result can also be returned to playback even
+   if `LoudnessProfiles.write` kept a longer cached profile.
+3. `NativeEngine.measureLoudness` passes `false` for VBlank while playback
+   passes `trackFiles.vblank(ref)`. Use the same timing hint for both and
+   include it in the cache identity. Night Train matches the AMP catalogue
+   by MD5 and uses CIA timing, so this issue does not explain the report.
+
+### Proposed listening trial
+
+Keep As decoded and Even available. Try a loudness target of −14 LUFS with
+a sample ceiling of −1 dBFS in the louder mode. Use the smaller of the gain
+to target, the gain allowed by the peak, and +20 dB. Use one fixed gain
+when the full profile is available. Preserve dynamics and accept a lower
+level on material that runs out of headroom. The full-profile host trial
+reached the target within 0.01 LU in all 15 mixes. The same calculation
+would reach it in 44 of 48 complete SAPs and 25 of the 48 older tracker
+excerpts. For comparison, −16 would reach 47 and 40 respectively.
+
+For this pair the main benefit would come from turning Tempest down by
+4.16 dB relative to Maximised. Night Train has no extra peak headroom.
+Prioritise full analysis of the known next track during read-ahead for
+safe decoders. Use a bounded opening measurement on a cache miss, with
+gradual correction when a better profile arrives. Test fresh and cached
+playback, quick skips, mix changes and subsongs. This remains a proposal.
+
+Local measurements, probe sources and the listening comparison are in
+`dist/evidence/b74-volume-review-770bb959/`. The comparison uses local
+12-second excerpts, full-profile gains and equal browser output headroom.
+The agent checked controls and timing in muted Chromium. Listening quality
+still needs a device check.
+
 ## Louder target integration — 2026-10-27
 
 The -18 LUFS policy is accepted after listening comparisons and merged as **641b875**.
