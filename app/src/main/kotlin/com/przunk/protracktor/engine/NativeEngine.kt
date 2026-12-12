@@ -28,6 +28,11 @@ object NativeEngine {
         System.loadLibrary("protracktor_engine")
     }
 
+    internal fun usfLibraryNames(bytes: ByteArray): List<String>? =
+        nativeUsfLibraryNames(bytes)?.map { it.decodeToString() }
+
+    @JvmStatic private external fun nativeUsfLibraryNames(bytes: ByteArray): Array<ByteArray>?
+
     /**
      * Tells the native side where sc68's replay binaries were unpacked.
      *
@@ -194,6 +199,7 @@ object NativeEngine {
          * anyway.
          */
         fun isFinished(): Boolean = nativeIsFinished(handle())
+        fun renderFailed(): Boolean = nativeRenderFailed(handle())
 
         /** Back to the beginning and playing. For repeat-one, and for replaying a finished track. */
         fun restart(): Boolean = nativeRestart(handle())
@@ -301,6 +307,7 @@ object NativeEngine {
     @JvmStatic private external fun nativeKnownLengths(handle: Long, lengths: DoubleArray)
     @JvmStatic private external fun nativeStop(handle: Long)
     @JvmStatic private external fun nativeIsFinished(handle: Long): Boolean
+    @JvmStatic private external fun nativeRenderFailed(handle: Long): Boolean
     @JvmStatic private external fun nativeRestart(handle: Long): Boolean
     @JvmStatic private external fun nativeSeek(handle: Long, seconds: Double)
     @JvmStatic private external fun nativeSubsongCount(handle: Long): Int

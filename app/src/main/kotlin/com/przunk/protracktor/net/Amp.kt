@@ -26,7 +26,7 @@ object Amp : Catalogue(
     override val homeUrl = "https://amp.dascene.net/"
     private const val MODULE_BASE = "https://amp.dascene.net/module/"
     // Above the largest module (55,414,299 bytes) and the 45 MB map, still bounded for malformed responses.
-    private const val MAX_MODULE_BYTES = 64 * 1024 * 1024
+    internal const val MAX_MODULE_BYTES = 64 * 1024 * 1024
 
     override fun urlFor(path: String): String = "amp://$path"
     override fun pathFrom(id: String): String? =
@@ -180,17 +180,7 @@ object Amp : Catalogue(
     }.getOrNull()
 
     /** Applies to both the pinned index and module bodies, before a response can exhaust memory. */
-    internal fun readBounded(input: java.io.InputStream): ByteArray {
-        val output = java.io.ByteArrayOutputStream()
-        val buffer = ByteArray(8192)
-        while (true) {
-            val count = input.read(buffer)
-            if (count < 0) break
-            require(output.size() + count <= MAX_MODULE_BYTES)
-            output.write(buffer, 0, count)
-        }
-        return output.toByteArray()
-    }
+    internal fun readBounded(input: java.io.InputStream): ByteArray = input.readWithin(MAX_MODULE_BYTES)
 }
 
 /**

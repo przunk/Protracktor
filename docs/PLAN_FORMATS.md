@@ -1090,6 +1090,43 @@ for 879 files that play is the other side of the same bargain.
 Editor* format, which libopenmpt's loader rejects because it wants `MMD` at offset zero. Nothing
 here decodes it and lhasa does not help.
 
+## 9. Nintendo 64 USF
+
+The Android and WebAssembly engines use the portable LazyUSF2 interpreter from the existing ZXTune
+pin, with high-level audio emulation and resampling to the output rate. The native backend checks
+PSF version 0x21, applies ROM and save-state sections in PSF library order, and reads title, artist,
+game, length and fade tags. A track with a stated length can play to its end, rewind or seek by
+advancing the emulator.
+
+Modland's **Ultra64 Sound Format** catalogue offers `.miniusf` and `.usf` tracks. The library tags
+name sibling files, which the app reads through its existing sources and caches. `.usflib` files
+serve as dependencies. On Android, grant the soundtrack folder or pick the track and its libraries
+together from the device's external-storage provider. On the web, choose a track in the Modland
+catalogue or use a playlist containing its URL.
+
+Folder downloads include required libraries within the existing folder allowance. A track's offline
+badge depends on its complete library set. Local tracks also travel with their libraries when a
+phone sends a queue to a paired web player, within the existing 8 MiB payload allowance. A track
+whose complete package cannot be sent is shown as unavailable. Release the web player together
+with the Android change so the receiving page understands the library field.
+
+Each interpreter run has an instruction budget so an emulator that fails to return audio yields a
+decoder error. A library read also has a byte budget applied at its source. In the web worklet, USF
+seeks advance one block at a time, allowing new transport commands between blocks.
+
+`node scripts/check-usf.mjs` checks dependency resolution, decoder refusals and successful playback
+against the compiled WebAssembly engine. The default positive case generates its own USF tone and
+checks PCM, seeking, EOF and loudness. Pass a path to a real track followed by its library paths to
+run the same checks against a catalogue file. These tracks and libraries stay outside git.
+Set `PROTRACKTOR_USF_FIXTURE_DIR` when running the full suite to include the *Banjo-Kazooie*
+`002 - main title.miniusf` and `bk64.usflib` playback case from that local directory.
+
+WebAssembly refills the LazyUSF2 resampler in blocks of 512 source frames. The original 4,096-frame
+blocks concentrated emulation work into bursts and missed audio buffer deadlines on an Apple M4.
+Across two 16-second excerpts per build in Chrome, the smaller blocks reduced 180 underruns to one
+at track startup.
+The full decoded PCM was identical at 44.1 and 48 kHz for both Modland tracks.
+
 ## Not planned
 
 `.sc68` container files reference external replay binaries we do not ship, so they will not play even

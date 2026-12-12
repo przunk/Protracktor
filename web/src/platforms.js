@@ -236,7 +236,9 @@ const data = {
         "nsf",
         "nsfe",
         "gbs",
-        "ftm"
+        "ftm",
+        "usf",
+        "miniusf"
       ]
     },
     {

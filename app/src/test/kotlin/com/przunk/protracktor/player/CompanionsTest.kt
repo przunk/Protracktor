@@ -4,6 +4,7 @@
 package com.przunk.protracktor.player
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -15,6 +16,14 @@ import org.junit.Test
  * with no error anywhere that says why.
  */
 class CompanionsTest {
+
+    @Test
+    fun `a USF library is known by its name, query or not`() {
+        assertTrue(Companions.isUsfLibraryName("https://example.org/BK/bk64.usflib"))
+        assertTrue(Companions.isUsfLibraryName("https://example.org/BK/BK64.USFLIB?x=1"))
+        assertFalse(Companions.isUsfLibraryName("https://example.org/BK/logo.miniusf"))
+        assertFalse(Companions.isUsfLibraryName("https://example.org/usflib/song.mod"))
+    }
 
     @Test
     fun `a TFMX song needs its samples`() {

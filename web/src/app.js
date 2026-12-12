@@ -7,6 +7,7 @@ import { nextSubsong, randomNext, randomPrevious, barLength, barTotalText, BAR_L
 import { PHONE, playlists, settings, makePersistent, estimate, played, bookmarks, catalogue, musicCache, asmaArchive } from './store.js';
 import * as archive from './catalogue.js';
 import { RemoteMusic } from './remote-music.js';
+import { cachedUsfDependencies, fetchUsfCompanions, hasUsfLibraries, isUsf, isUsfName, missingUsfLibrary, UsfLibraryTooLarge } from './usf-companions.js';
 import { OfflineAsma } from './offline-asma.js';
 import { AsmaView } from './asma-view.js';
 import { MusicCacheView } from './music-cache-view.js';
@@ -146,6 +147,7 @@ let order = [];                   // the permutation `next` walks when shuffle i
 let duration = 0;
 // Whether the decoder can move to a position at all; `allowSeeking` adds the other half.
 let tuneCanSeek = false;
+let tuneCanStepSeek = false;
 
 /**
  * The bar takes a drag only when there is somewhere to drag to: a decoder that can seek **and** a
@@ -582,10 +584,11 @@ function heldPlaylistTracks() {
 }
 
 function hydratePlaylistTracks(tracks) {
-  const held = new Map(heldPlaylistTracks().filter((track) => track.data?.byteLength > 0).map((track) => [track.url, track.data]));
+  const held = new Map(heldPlaylistTracks().filter((track) => track.data?.byteLength > 0).map((track) => [track.url, track]));
   return tracks.map((track) => {
-    const data = track.data?.byteLength > 0 ? track.data : held.get(track.url);
-    return hydratePlaylistReference(track, data);
+    const source = track.data?.byteLength > 0 ? track : held.get(track.url);
+    const hydrated = hydratePlaylistReference(track, source?.data);
+    return source?.companions ? { ...hydrated, companions: source.companions } : hydrated;
   });
 }
 
@@ -963,6 +966,7 @@ function onWorklet(message) {
       }
       $('sub').textContent = describeLine(fields);
       tuneCanSeek = !!message.canSeek;
+      tuneCanStepSeek = !!message.canStepSeek;
       allowSeeking();
       $('error').textContent = '';
       // **Open, and silent until the page is touched.** A link opened from another app starts the
@@ -979,6 +983,7 @@ function onWorklet(message) {
       break;
     }
     case 'failed':
+      seekLanded();
       wantPlayback(false);
       if (message.requestId == null) playbackNormalization.cancelPending();
       else playbackNormalization.closed(message.requestId);
@@ -1005,6 +1010,7 @@ function onWorklet(message) {
       break;
     case 'seeked':
       if (!seekPending) break;
+      if (tuneCanStepSeek && message.seekId !== latestSeekId) break;
       if (seekNext !== null) {
         // A newer place was asked for while this one ran: go there now, spinner and all.
         node?.port.postMessage({ type: 'seek', seconds: seekNext });
@@ -1346,6 +1352,10 @@ function formatsReady() {
 function absentHere() { return archive.absentDecoders(engineFingerprint); }
 
 function explainFailure(reason, entry) {
+  const missingLibrary = missingUsfLibrary(reason);
+  if (missingLibrary) {
+    return uiMessageText('Could not read the required USF library {file}.', { file: missingLibrary });
+  }
   // A name the phone keeps and this engine cannot open: say so, rather than the decoder's own
   // "nothing claimed it", which is true and useless when the phone plays the file perfectly.
   if (formatTable && entry?.name && archive.onPhone(formatTable)(entry.name)
@@ -1541,12 +1551,13 @@ async function openActualTrack(entry, { autoPlay = true } = {}) {
   setUiText($('sub'), uiMessageText('fetching…'));
   $('error').textContent = '';
 
-  let bytes;
+  let bytes, companions = [];
   render();
   setPlaying(false);
   try {
     setUiText($('sub'), heldBytesOf(entry) ? uiMessageText('from the phone…') : uiMessageText('fetching…'));
     bytes = await bytesOf(entry, { signal: abort.signal, ready });
+    companions = await decoderCompanions(entry, bytes, { signal: abort.signal }) ?? [];
   } catch (e) {
     if (asked !== playAsked || abort.signal.aborted) return;
     // **Only the load that is still current clears the flag.** Two quick track changes overlap:
@@ -1558,7 +1569,9 @@ async function openActualTrack(entry, { autoPlay = true } = {}) {
     if (random && !manualCurrent() && index === queue.length - 1 && skipFailedPick(e.message)) return;
     // A fetch that fails here is usually CORS or a network that blocks the archive, and those are
     // different problems from a file the decoders refuse. Say which.
-    setUiText($('error'), uiMessageText('could not fetch it: {reason}', { reason: e.message }));
+    setUiText($('error'), e instanceof UsfLibraryTooLarge
+      ? uiMessageText('The USF library {file} exceeds the remaining size limit.', { file: e.file })
+      : uiMessageText('could not fetch it: {reason}', { reason: e.message }));
     $('sub').textContent = '—';
     return;
   }
@@ -1587,8 +1600,9 @@ async function openActualTrack(entry, { autoPlay = true } = {}) {
   openLengths = lengths;
   openMetadata = metadata;
 
-  playbackNormalization.register(asked, bytes, decoderName, { signal: abort.signal });
-  node.port.postMessage({ type: 'open', requestId: asked, bytes, name: decoderName }, [bytes]);
+  playbackNormalization.register(asked, bytes, decoderName, { signal: abort.signal, companions });
+  node.port.postMessage({ type: 'open', requestId: asked, bytes, name: decoderName, companions },
+    [bytes, ...companions.map(([, data]) => data)]);
   setPlaying(false);
   announceGesture();
 
@@ -1965,15 +1979,43 @@ async function bytesOf(entry, { signal, ready } = {}) {
   return archived ?? remoteMusic.bytes(entry.url, { signal });
 }
 
+function decoderCompanions(entry, bytes, opts) {
+  const held = entry.companions ?? heldPlaylistTracks().find(track => track.url === entry.url && track.companions)?.companions;
+  if (held) return held.map(([name, data]) => [name, data.slice(0)]);
+  if (!isUsf(bytes)) return null;
+  const read = opts?.readLibrary ?? ((url, options) => remoteMusic.bytes(url, options));
+  return fetchUsfCompanions(bytes, entry.url, read, opts);
+}
+
+const usfCache = new Map(), inspectingUsfCache = new Set();
+const usfUrl = (url) => isUsfName(entryFor(url).name);
+function cachedMusicTrack(url) {
+  if (!remoteMusic?.has(url)) return false;
+  if (!usfUrl(url)) return true;
+  return usfCache.get(url)?.every(dependency => remoteMusic.has(dependency)) === true;
+}
+
+function inspectUsfCache(url) {
+  if (inspectingUsfCache.has(url) || !remoteMusic?.has(url) || cachedMusicTrack(url)) return;
+  inspectingUsfCache.add(url);
+  void cachedUsfDependencies(url, (address, options) => remoteMusic.cachedBytes(address, options))
+    .catch(() => null).then(dependencies => {
+      if (dependencies) usfCache.set(url, dependencies);
+      else usfCache.delete(url);
+      paintDownloadedMusic(false);
+    }).finally(() => inspectingUsfCache.delete(url));
+}
+
 /** Presence decorates the reserved Browse slot; source rows and selection stay put. */
-function paintDownloadedMusic() {
+function paintDownloadedMusic(inspect = true) {
   const held = new Set(heldPlaylistTracks().filter((track) => track.data?.byteLength > 0).map((track) => track.url));
   for (const leading of document.querySelectorAll('[data-cache-url]')) {
     const primary = leading.querySelector('.leading-primary');
     if (!primary) continue; // Selection owns the whole slot.
     const url = leading.dataset.cacheUrl;
+    if (inspect && usfUrl(url)) inspectUsfCache(url);
     const state = folderPrefetch?.state.fetching.includes(url) ? 'fetching'
-      : remoteMusic?.has(url) || offlineAsma?.has(url) ? 'retained' : held.has(url) ? 'tab' : '';
+      : cachedMusicTrack(url) || offlineAsma?.has(url) ? 'retained' : held.has(url) ? 'tab' : '';
     if (primary.dataset.copy === state) continue;
     primary.dataset.copy = state;
     if (state === 'fetching') {
@@ -2067,6 +2109,7 @@ async function informAbout(entry, { playedBefore = true } = {}) {
     const bytes = await bytesOf(entry);
     if (!owns()) return;
     if (!bytes) { status(uiMessageText('that one stayed on the phone — there is nothing to read')); return; }
+    const companions = await decoderCompanions(entry, bytes) ?? [];
     await start();
     if (!owns()) return;
     const id = ++describeAsk;
@@ -2077,7 +2120,8 @@ async function informAbout(entry, { playedBefore = true } = {}) {
       const timer = setTimeout(() => { describePending.delete(id); resolve(null); }, 10_000);
       describePending.set(id, (message) => { clearTimeout(timer); resolve(message); });
     });
-    node.port.postMessage({ type: 'describe', id, name: fileOf(entry), bytes }, [bytes]);
+    node.port.postMessage({ type: 'describe', id, name: fileOf(entry), bytes, companions },
+      [bytes, ...companions.map(([, data]) => data)]);
     const described = await answer;
     if (!owns()) return;
     if (!described) { status(uiMessageText('the decoder took the file and never answered')); return; }
@@ -2086,7 +2130,9 @@ async function informAbout(entry, { playedBefore = true } = {}) {
     $('np-title').textContent = describeFields(described.describe).title || entry.name;
     status(uiMessageText('{name} — not playing, just described', { name: entry.name }));
   } catch (e) {
-    if (owns()) status(uiMessageText('could not read it: {reason}', { reason: e.message }));
+    if (owns()) status(e instanceof UsfLibraryTooLarge
+      ? uiMessageText('The USF library {file} exceeds the remaining size limit.', { file: e.file })
+      : uiMessageText('could not read it: {reason}', { reason: e.message }));
   }
 }
 
@@ -4467,7 +4513,7 @@ async function turnHistory(delta) {
  * can be tried, and Add is how anything gets kept. The phone's `playFromResults`.
  */
 function playFromBrowse(tracks, at, kind = 'browse', route = captureBrowseRoute(tracks)) {
-  openAway(tracks.map((track) => ({ ...plain(track), ...(track.data ? { data: track.data } : {}) })), at, kind, route);
+  openAway(tracks.map((track) => ({ ...plain(track), ...(track.data ? { data: track.data, companions: track.companions } : {}) })), at, kind, route);
 }
 
 /**
@@ -5493,10 +5539,12 @@ function seekPlayback(seconds) {
   pendingSeekTarget = target;
   $('seek').value = target / limit * 1000; paint($('seek'));
   publishToSystem();
-  // **The latest seek wins** (Q11). The worklet runs a seek to its end before it reads its next
-  // message, so a click while one runs is not sent: it is remembered, and only the last one goes
-  // when the running one lands. Ten clicks in a second are two seeks, not ten.
-  if (seekPending) { seekNext = target; return; }
+  if (tuneCanStepSeek) node?.port.postMessage({ type: 'seek', seconds: target, seekId: ++latestSeekId });
+  // Synchronous decoders can only pick up their latest queued target after the current seek.
+  if (seekPending) {
+    if (!tuneCanStepSeek) seekNext = target;
+    return true;
+  }
   seekPending = true;
   clearTimeout(seekSpinner);
   seekSpinner = setTimeout(() => {
@@ -5504,12 +5552,13 @@ function seekPlayback(seconds) {
     $('elapsed').classList.add('seeking');
     setUiAttribute($('elapsed'), 'aria-label', uiMessageText('Seeking'));
   }, SEEK_SPINNER_AFTER_MS);
-  node?.port.postMessage({ type: 'seek', seconds: target });
+  if (!tuneCanStepSeek) node?.port.postMessage({ type: 'seek', seconds: target });
   return true;
 }
 
 /** A seek asked for while another ran: only the latest is kept, and sent when that one lands. */
 let seekNext = null;
+let latestSeekId = 0;
 let pendingSeekTarget = null;
 
 /** Whether a seek is under way, and the timer that shows its spinner if it takes a while. */
@@ -5843,6 +5892,7 @@ async function shareAsAudio(entry) {
     const bytes = await bytesOf(entry);
     if (!bytes) { showNote(uiMessageText('that one stayed on the phone — there is nothing here to save')); return; }
     const decoderName = fileOf(entry);
+    const companions = await decoderCompanions(entry, bytes) ?? [];
     const knownLengths = await songLengthsFor(decoderName, bytes);
     // The subsong playing, when this is the tune that plays; else the one the file opens at.
     const subsong = entry.url && entry.url === currentTrack()?.url ? currentSubsong : null;
@@ -5850,7 +5900,8 @@ async function shareAsAudio(entry) {
     const answer = await new Promise((resolve) => {
       exportWorker.onmessage = ({ data }) => resolve(data);
       exportWorker.onerror = (event) => resolve({ ok: false, reason: event.message || t('the worker failed') });
-      exportWorker.postMessage({ bytes, name: decoderName, subsong, knownLengths, limitMinutes: shareMinutes }, [bytes]);
+      exportWorker.postMessage({ bytes, name: decoderName, subsong, knownLengths, limitMinutes: shareMinutes, companions },
+        [bytes, ...companions.map(([, data]) => data)]);
     });
     if (!answer.ok) {
       showNote(uiMessageText('Could not turn {name} into audio.', { name }));
@@ -5995,19 +6046,44 @@ function applyReceive(message) {
   if (!$('pair').hidden) showPanel(null);
   // The phone says which one it was on, and that is where the list opens -- selected rather than
   // started, so nothing makes a noise until somebody asks.
+  const decode = (value) => Uint8Array.from(atob(value), c => c.charCodeAt(0)).buffer;
+  let remaining = 8 * 1024 * 1024, stranded = 0;
   setQueue(
     message.queue.map((row) => {
       // The phone marks what it could not send: a file whose bytes stayed there, or one too big
       // for the message. Drawn greyed in its own place rather than as a row that fails on the
       // first touch — the same answer a link's `phone:` line gets (`docs/BACKLOG.md` A28).
-      if (row.local) return ghost(row.title || row.file);
+      const unavailable = () => { stranded++; return ghost(row.title || row.file); };
+      if (row.local) return unavailable();
+      let data, companions;
+      if (row.data) {
+        try {
+          const libraryRows = row.companions ?? [];
+          if (!Array.isArray(libraryRows) || libraryRows.length > 16) return unavailable();
+          if (typeof row.data !== 'string' || row.data.length > Math.ceil(remaining / 3) * 4) return unavailable();
+          data = decode(row.data);
+          let budget = remaining - data.byteLength;
+          if (budget < 0) return unavailable();
+          companions = [];
+          for (const [name, encoded] of libraryRows) {
+            if (typeof name !== 'string' || typeof encoded !== 'string' || encoded.length > Math.ceil(budget / 3) * 4) return unavailable();
+            const library = decode(encoded);
+            budget -= library.byteLength;
+            if (budget < 0) return unavailable();
+            companions.push([name, library]);
+          }
+          if (isUsf(data) && !hasUsfLibraries(data, companions)) return unavailable();
+          remaining = budget;
+        } catch { return unavailable(); }
+      }
       return {
         ...entryFor(row.url),
         name: row.title || entryFor(row.url).name,
         // The decoder is handed this, not the title: four backends choose a loader by extension.
         file: row.file || undefined,
         // Base64 in, bytes out, once -- decoding at play time would do it again on every replay.
-        data: row.data ? Uint8Array.from(atob(row.data), (c) => c.charCodeAt(0)).buffer : undefined,
+        data,
+        ...(companions?.length ? { companions } : {}),
       };
     }),
     message.index ?? 0,
@@ -6015,7 +6091,6 @@ function applyReceive(message) {
   // A handoff is always the phone's playlist, whatever was showing. It replaces it whole.
   refreshStashes();
   setUiText($('playlistname'), uiMessageText('From the phone'));
-  const stranded = message.queue.filter((row) => row.local).length;
   status(joinUiText(uiPluralText(message.queue.length - stranded, '{n} track from the phone — press play', '{n} tracks from the phone — press play'), stranded ? uiPluralText(stranded, ', and {n} that stayed on it', ', and {n} that stayed on it') : ''));
 }
 
@@ -6194,13 +6269,24 @@ remoteMusic = new RemoteMusic({ cache: musicCache, fetch: (...args) => fetch(...
 readAhead = new PlaybackReadAhead(async (track, options) => {
   try {
     const bytes = await bytesOf(track, options);
-    if (bytes) await playbackNormalization.warm({ bytes, name: fileOf(track) }, options);
+    if (bytes) {
+      const companions = await decoderCompanions(track, bytes, options) ?? [];
+      await playbackNormalization.warm({ bytes, name: fileOf(track), companions }, options);
+    }
     return bytes;
   } catch (error) { if (options.signal.aborted) throw error; return null; }
 });
 folderPrefetch = new FolderPrefetch({ mode: restoredCacheAhead.value,
-  cached: (url) => remoteMusic.has(url) || !!heldBytesOf({ url }),
-  fetch: async (track, options) => await bytesOf(track, options) != null,
+  cached: (url) => cachedMusicTrack(url) || !!heldBytesOf({ url }),
+  readLibrary: (url, options, cacheOnly) => cacheOnly ? remoteMusic.cachedBytes(url, options) : remoteMusic.bytes(url, options),
+  fetch: async (track, options) => {
+    const bytes = await bytesOf(track, options);
+    if (!bytes) return false;
+    if (!isUsf(bytes)) return true;
+    await decoderCompanions(track, bytes, options);
+    inspectUsfCache(track.url);
+    return true;
+  },
   changed: () => { paintDownloadedMusic(); renderCacheAhead(); } });
 for (const radio of document.querySelectorAll('input[name="cacheahead"]')) radio.onchange = () => {
   folderPrefetch.setMode(radio.value);
@@ -6209,7 +6295,11 @@ for (const radio of document.querySelectorAll('input[name="cacheahead"]')) radio
   if (failure) showNote(uiMessageText('Could not save folder download settings: {reason}', { reason: failure.message }));
 };
 renderCacheAhead();
-remoteMusic.subscribe(() => { paintDownloadedMusic(); if (musicCacheView?.body.isConnected) musicCacheView.render(remoteMusic.state); });
+remoteMusic.subscribe(() => {
+  for (const url of usfCache.keys()) if (!remoteMusic.has(url)) usfCache.delete(url);
+  paintDownloadedMusic();
+  if (musicCacheView?.body.isConnected) musicCacheView.render(remoteMusic.state);
+});
 window.addEventListener('focus', () => { void remoteMusic.refresh(); });
 document.addEventListener('visibilitychange', () => { if (!document.hidden) void remoteMusic.refresh(); });
 

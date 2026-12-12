@@ -6,6 +6,9 @@ package com.przunk.protracktor.player
 import com.przunk.protracktor.net.Catalogue
 import com.przunk.protracktor.net.Amp
 import com.przunk.protracktor.net.UnExoticA
+import com.przunk.protracktor.net.ReadLimitExceeded
+import java.net.URI
+import java.net.URLEncoder
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -18,9 +21,14 @@ internal class TrackFiles(
 ) {
     interface Access {
         suspend fun fetch(url: String): ByteArray?
+        suspend fun fetchBounded(url: String, maxBytes: Int): ByteArray?
+        fun cachedBytes(url: String, maxBytes: Int): ByteArray? = null
         suspend fun readArchive(catalogueId: String, entry: String): ByteArray?
+        suspend fun readArchiveBounded(catalogueId: String, entry: String, maxBytes: Int): ByteArray? = null
         fun readDocument(id: String): ByteArray?
         fun readDocumentCompanions(id: String): List<Pair<String, ByteArray>>
+        fun readDocumentSibling(id: String, name: String, maxBytes: Int): ByteArray? = null
+        fun usfLibraryNames(bytes: ByteArray): List<String>? = emptyList()
         fun decodeFileName(name: String): String
         fun extractLha(archive: ByteArray, member: String): ByteArray?
         fun reportMissingMember(archiveUrl: String, member: String)
@@ -73,7 +81,8 @@ internal class TrackFiles(
      * it, and UADE says it does not recognise it, which is the truth; failing before the decoder is
      * asked would hide which half was missing.
      */
-    suspend fun companions(ref: TrackRef): List<Pair<String, ByteArray>> {
+    suspend fun companions(ref: TrackRef, bytes: ByteArray? = null): List<Pair<String, ByteArray>> {
+        if (bytes != null && Companions.isUsf(bytes)) return usfCompanions(ref.id, bytes).files
         if (ref.id.startsWith("amp://")) {
             val ticket = Amp.access.capture() ?: return emptyList()
             val path = Amp.pathFrom(ref.id) ?: return emptyList()
@@ -114,6 +123,140 @@ internal class TrackFiles(
             else -> emptyList()
         }
     }
+
+    /** What opening a track read: its bytes with the files it needs beside them, or why not. */
+    internal sealed interface Opening {
+        class Files(val bytes: ByteArray, val companions: List<Pair<String, ByteArray>>) : Opening
+        data object Unreadable : Opening
+        data class LibraryTooLarge(val fileName: String) : Opening
+    }
+
+    /**
+     * Reads [ref] and its companions for opening, saying through [loading] while either is on its way.
+     *
+     * **Loading lasts until the libraries are in, not until the track is.** A `.miniusf` is a few
+     * hundred bytes and its `.usflib` can be a megabyte from a slow server; with the indicator off
+     * after the track, the wait for the library looked like a tap that did nothing, and each further
+     * tap started the wait again. [ready] is the read-ahead copy: a single-file format then needs no
+     * indicator at all, a USF one shows it while its libraries are read (normally from the cache).
+     */
+    suspend fun readForOpening(ref: TrackRef, ready: ByteArray?, loading: (Boolean) -> Unit): Opening {
+        val bytes = ready ?: run {
+            loading(true)
+            read(ref)
+        }
+        if (bytes == null) {
+            loading(false)
+            return Opening.Unreadable
+        }
+        if (ready != null && Companions.isUsf(bytes)) loading(true)
+        val companions = try {
+            companions(ref, bytes)
+        } catch (limit: UsfLibraryTooLarge) {
+            loading(false)
+            return Opening.LibraryTooLarge(limit.fileName)
+        }
+        loading(false)
+        return Opening.Files(bytes, companions)
+    }
+
+    internal class UsfLibraryTooLarge(val fileName: String) : IllegalStateException("USF library exceeds byte budget: $fileName")
+    internal data class UsfLibraries(val files: List<Pair<String, ByteArray>>, val complete: Boolean)
+
+    /**
+     * One pass of on-phone checks: each cached USF library read once and named once, whichever
+     * row asks. **Every tune of a game shares its library**, and reading the megabyte again for
+     * each of a folder's 229 rows was what kept their marks waiting seconds after the tune played.
+     * For one pass only: a library that arrives later starts a pass of its own.
+     */
+    internal class UsfCacheCheck {
+        val libraries = HashMap<String, ByteArray?>()
+        val names = java.util.IdentityHashMap<ByteArray, List<String>?>()
+    }
+
+    suspend fun completeUsfCache(url: String, check: UsfCacheCheck = UsfCacheCheck()): Boolean = try {
+        val bytes = access.cachedBytes(url, MediaScanner.MAX_PROBE_BYTES.toInt())
+        bytes != null && Companions.isUsf(bytes) && usfCompanions(url, bytes, cacheOnly = true, check = check).complete
+    } catch (_: UsfLibraryTooLarge) {
+        false
+    } catch (_: ReadLimitExceeded) {
+        false
+    }
+
+    suspend fun usfCompanions(
+        id: String,
+        track: ByteArray,
+        cacheOnly: Boolean = false,
+        maxBytes: Int = MediaScanner.MAX_PROBE_BYTES.toInt(),
+        readRemote: suspend (String, Int) -> ByteArray? = access::fetchBounded,
+        check: UsfCacheCheck? = null,
+    ): UsfLibraries =
+        withContext(Dispatchers.IO) {
+            val archive = archiveCatalogueOf(id)
+            val remote = if (id.startsWith("http")) runCatching { URI(id) }.getOrNull() else null
+            val roots = access.usfLibraryNames(track) ?: return@withContext UsfLibraries(emptyList(), false)
+            val pending = ArrayDeque(roots)
+            val seen = mutableSetOf<String>()
+            val companions = mutableListOf<Pair<String, ByteArray>>()
+            val references = mutableMapOf<String, List<String>>()
+            var remaining = maxBytes
+            var complete = true
+            while (pending.isNotEmpty()) {
+                val name = pending.removeFirst()
+                if (!seen.add(name.lowercase())) continue
+                if (seen.size > Companions.MAX_USF_LIBRARIES) return@withContext UsfLibraries(companions, false)
+                val bytes = try {
+                    when {
+                        remote != null -> {
+                            val encoded = URLEncoder.encode(name, "UTF-8").replace("+", "%20")
+                            val url = remote.resolve("./$encoded").toString()
+                            when {
+                                !cacheOnly -> readRemote(url, remaining)
+                                check == null -> access.cachedBytes(url, remaining)
+                                else -> {
+                                    if (url !in check.libraries) {
+                                        check.libraries[url] = access.cachedBytes(url, maxBytes)
+                                    }
+                                    check.libraries[url]?.also { if (it.size > remaining) throw ReadLimitExceeded() }
+                                }
+                            }
+                        }
+                        archive != null -> {
+                            val directory = id.substringAfter("://").substringBeforeLast('/', "")
+                            val entry = if (directory.isEmpty()) name else "$directory/$name"
+                            access.readArchiveBounded(archive.id, entry, remaining)
+                        }
+                        id.startsWith("content:") -> access.readDocumentSibling(id, name, remaining)
+                        else -> null
+                    }
+                } catch (_: ReadLimitExceeded) {
+                    throw UsfLibraryTooLarge(name)
+                }
+                if (bytes == null || !Companions.isUsf(bytes)) {
+                    complete = false
+                    continue
+                }
+                remaining -= bytes.size
+                companions += name to bytes
+                val nested = if (check == null) access.usfLibraryNames(bytes)
+                    else if (bytes in check.names) check.names[bytes]
+                    else access.usfLibraryNames(bytes).also { check.names[bytes] = it }
+                if (nested == null) complete = false
+                else {
+                    references[name.lowercase()] = nested
+                    pending.addAll(nested)
+                }
+            }
+            val active = mutableSetOf<String>()
+            var visited = 0
+            fun available(names: List<String>): Boolean = names.all { name ->
+                val key = name.lowercase()
+                val nested = references[key] ?: return@all false
+                if (++visited > Companions.MAX_USF_LIBRARIES || !active.add(key)) return@all false
+                available(nested).also { active.remove(key) }
+            }
+            UsfLibraries(companions, complete && available(roots))
+        }
 
     private suspend fun loadFromAmp(id: String): ByteArray? {
         val ticket = Amp.access.capture() ?: return null
