@@ -104,6 +104,48 @@ Local measurements, probe sources and the listening comparison are in
 The agent checked controls and timing in muted Chromium. Listening quality
 still needs a device check.
 
+### Review note: the level can jump during a first play
+
+*Claude (Claude Code), 2026-12-12. Written after reading this review, `523d0ec6`
+and the uncommitted changes on top of it. Code reading and the host results in
+`dist/evidence/b74-loudness-trial/`; nothing was run or heard for this note.*
+
+On a cache miss a track starts with the gain of its opening measurement. The
+whole-song profile then replaces that gain while the track is playing. For
+Tempest fjortisfacials the two gains are +0.26 dB and −2.36 dB, a drop of
+2.6 dB. `VolumeNormalizer::process` moves the gain by a full 1.0 in 100 ms, so
+this drop takes about 30 ms. It may be heard as a sudden step in the music.
+
+- The step can now go up as well, when the opening is louder than the rest
+  of the song. The observed peak limits how far it can rise.
+- Even has the same step, because it now measures the whole song too.
+- The size depends on the track: 0.5 dB for Night Train, and up to 5.1 LU
+  between opening and full song in the ASMA sample above.
+- Integrated LUFS over the whole song does not show it. First play and cached
+  play agree within 0.02 LU for all five files.
+
+The proposal above already names both remedies, and neither is in the code yet:
+
+1. Measure the whole of the known next track during read-ahead, for decoders
+   that are safe beside playback. Read-ahead still calls `prepare`, which
+   measures the opening only.
+2. When a better profile arrives during playback, move to the new gain
+   gradually, over several seconds. Keep the fast reduction for a live peak
+   above the ceiling, and for a change of setting.
+
+I recommend doing the second before the next APK, since it covers every first
+play. The first can follow. A host test can hold it: start from the opening
+gain, deliver the full profile after two seconds, and require the gain to
+change slowly, while a live peak is still held at the ceiling at once.
+
+— Claude, 2026-12-12
+
+*Status on 2026-12-14, from the commit messages and one search of the code:*
+remedy 2 is in `d41534c7`, which eases same-mode profile corrections over three
+seconds and keeps the immediate sample protection. Remedy 1 is still open: the
+read-ahead calls `prepare` only, so the next track's first play still starts
+from its opening measurement.
+
 ## Louder target integration — 2026-10-27
 
 The -18 LUFS policy is accepted after listening comparisons and merged as **641b875**.
