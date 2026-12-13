@@ -177,7 +177,7 @@ class PlaybackController private constructor(private val context: Context) {
     private val _state = MutableStateFlow(PlayerUiState(
         stereoMix = Appearance.stereoMix(context),
         balance = Appearance.balance(context),
-        volumeNormalization = Appearance.volumeNormalization(context),
+        trackVolume = Appearance.trackVolume(context),
         floatingControlsEnabled = Appearance.floatingControlsEnabled(context),
         cacheAhead = Appearance.cacheAhead(context),
         shareAudioMinutes = Appearance.shareAudioMinutes(context),
@@ -296,23 +296,27 @@ class PlaybackController private constructor(private val context: Context) {
     })
     private val trackFileAccess = AndroidTrackFileAccess(context.contentResolver, remoteFiles)
     private val trackFiles = TrackFiles(trackFileAccess, backgroundWork, ::refreshOnPhone)
-    private val loudnessProfiles = LoudnessProfiles(java.io.File(context.cacheDir,"loudness-v1"))
+    private val loudnessProfiles = LoudnessProfiles(java.io.File(context.cacheDir,"loudness-v2"))
     private val loudnessPreparation = LoudnessPreparation(loudnessProfiles,
-        { NativeEngine.backendsFingerprint() }, { b,n,c,s,w -> NativeEngine.measureLoudness(b,n,c,s,w) })
+        { NativeEngine.backendsFingerprint() }) { bytes, name, companions, subsong, width, vblank, cancelled ->
+        NativeEngine.measureLoudness(bytes, name, companions, subsong, width, vblank, cancelled)
+    }
     private var loudnessBase: String? = null
     /** The open file's bytes, kept so another of its tunes can be measured before it plays. */
-    private var loudnessSource: Triple<ByteArray, String, List<Pair<String, ByteArray>>>? = null
+    private data class LoudnessSource(val bytes: ByteArray, val name: String,
+        val companions: List<Pair<String, ByteArray>>, val vblank: Boolean)
+    private var loudnessSource: LoudnessSource? = null
     private var loudnessSubsong = 0
     private var loudnessWidth = 100
     private var loudnessJob: Job? = null
     private val readAhead = PlaybackReadAhead(scope) { ref ->
         val bytes=trackFiles.read(ref)
-        if (bytes != null && (_state.value.volumeNormalization || Companions.isUsf(bytes))) {
+        if (bytes != null && (_state.value.trackVolume.adjusts || Companions.isUsf(bytes))) {
             val companions = try { trackFiles.companions(ref, bytes) }
             catch (_: TrackFiles.UsfLibraryTooLarge) { return@PlaybackReadAhead null }
-            if (_state.value.volumeNormalization) {
+            if (_state.value.trackVolume.adjusts) {
                 val width = _state.value.stereoMix.widthPercent
-                withContext(Dispatchers.IO) { loudnessPreparation.prepare(bytes, ref.fileNameOrTitle, companions, -1, width) }
+                withContext(Dispatchers.IO) { loudnessPreparation.prepare(bytes, ref.fileNameOrTitle, companions, -1, width, trackFiles.vblank(ref)) }
             }
             if (Companions.isUsf(bytes)) refreshOnPhone()
         }
@@ -328,6 +332,7 @@ class PlaybackController private constructor(private val context: Context) {
 
     private fun closeCurrentTrack() {
         loudnessJob?.cancel(); loudnessJob=null
+        wholeSongJob?.cancel(); wholeSongJob=null
         subsongNormalization.cancel()
         rememberLoudness()
         track?.close(); track=null; loudnessBase=null; loudnessSource=null
@@ -338,8 +343,8 @@ class PlaybackController private constructor(private val context: Context) {
         worker = Dispatchers.IO,
         silence = { track?.stop() },
         prepare = { index, width ->
-            val (bytes, name, companions) = loudnessSource ?: return@SubsongNormalization null
-            try { loudnessPreparation.prepare(bytes, name, companions, index, width).profile }
+            val (bytes, name, companions, vblank) = loudnessSource ?: return@SubsongNormalization null
+            try { loudnessPreparation.prepare(bytes, name, companions, index, width, vblank).profile }
             catch (cancelled: CancellationException) { throw cancelled }
             catch (_: Exception) { null }
         },
@@ -348,18 +353,21 @@ class PlaybackController private constructor(private val context: Context) {
             track?.let { open ->
                 // Configured while the stream is stopped, so the first callback of the new tune
                 // applies it from its first sample instead of ramping up from the fallback.
-                open.setNormalization(_state.value.volumeNormalization, profile)
+                open.setNormalization(_state.value.trackVolume, profile)
                 open.selectSubsong(index)
                 loudnessSubsong = index
+                measureWholeSong()
             }
         },
     )
 
     private fun refreshNormalization() {
         loudnessJob?.cancel()
+        wholeSongJob?.cancel()
         val open=track ?: return
-        val enabled=_state.value.volumeNormalization
-        open.setNormalization(enabled)
+        val volume=_state.value.trackVolume
+        val enabled=volume.adjusts
+        open.setNormalization(volume)
         val base=loudnessBase ?: return
         val subsong=loudnessSubsong
         val width=loudnessWidth
@@ -367,7 +375,31 @@ class PlaybackController private constructor(private val context: Context) {
         loudnessJob=scope.launch {
             val profile=withContext(Dispatchers.IO) { loudnessProfiles.read(LoudnessProfiles.key(base,subsong,width)) }
             if (track === open && loudnessBase==base && loudnessSubsong==subsong && loudnessWidth==width &&
-                _state.value.volumeNormalization) open.setNormalization(true,profile)
+                _state.value.trackVolume==volume) {
+                open.setNormalization(volume,profile)
+                measureWholeSong()
+            }
+        }
+    }
+
+    private var wholeSongJob: Job? = null
+
+    /** A quiet intro can hide both the typical level and the highest peaks. */
+    private fun measureWholeSong() {
+        wholeSongJob?.cancel()
+        val volume = _state.value.trackVolume
+        if (!volume.adjusts) return
+        val open=track ?: return
+        val (bytes,name,companions,vblank)=loudnessSource ?: return
+        if (!SupportedFormats.safeBesidePlayback(name)) return
+        val base=loudnessBase ?: return
+        val subsong=loudnessSubsong
+        val width=loudnessWidth
+        wholeSongJob=scope.launch {
+            val profile=withContext(Dispatchers.IO) { loudnessPreparation.whole(bytes,name,companions,subsong,width,vblank) }
+                ?: return@launch
+            if (track === open && loudnessBase==base && loudnessSubsong==subsong && loudnessWidth==width &&
+                _state.value.trackVolume==volume) open.setNormalization(volume,profile)
         }
     }
     private val browseCache = BrowseCache(
@@ -3021,7 +3053,7 @@ class PlaybackController private constructor(private val context: Context) {
         rememberLoudness()
         sampleListening()
         listening.baseline(0.0, playing = false)
-        if (_state.value.volumeNormalization && loudnessSource != null) {
+        if (_state.value.trackVolume.adjusts && loudnessSource != null) {
             // Measured first, then switched: no quiet start rising after three seconds.
             subsongNormalization.request(index)
         } else {
@@ -3097,11 +3129,11 @@ class PlaybackController private constructor(private val context: Context) {
         track?.setBalance(balance)
     }
 
-    fun setVolumeNormalization(enabled: Boolean) {
-        if (_state.value.volumeNormalization==enabled) return
+    fun setTrackVolume(volume: TrackVolume) {
+        if (_state.value.trackVolume==volume) return
         rememberLoudness()
-        Appearance.selectVolumeNormalization(context,enabled)
-        _state.update { it.copy(volumeNormalization=enabled) }
+        Appearance.selectTrackVolume(context,volume)
+        _state.update { it.copy(trackVolume=volume) }
         refreshNormalization()
     }
 
@@ -3609,10 +3641,11 @@ class PlaybackController private constructor(private val context: Context) {
             if (Companions.isUsf(bytes)) refreshOnPhone()
             // A cancelled dispatcher handoff can discard the result after native allocation.
             // Capture inside the worker so cleanup also owns that not-yet-returned handle.
+            val vblank = trackFiles.vblank(ref)
             var openingTrack: NativeEngine.Track? = null
             val result = AutoCloseable { openingTrack?.close() }.prepareOrClose {
                 withContext(Dispatchers.IO) {
-                    NativeEngine.open(bytes, ref.fileNameOrTitle, companions, trackFiles.vblank(ref)).also { openingTrack = it.track }
+                    NativeEngine.open(bytes, ref.fileNameOrTitle, companions, vblank).also { openingTrack = it.track }
                 }
             }
             val opened = result.track
@@ -3670,10 +3703,10 @@ class PlaybackController private constructor(private val context: Context) {
             // must not start it before its metadata, lengths and normalization are ready.
             val prepared=opened.prepareOrClose {
                 withContext(Dispatchers.IO) {
-                    if (_state.value.volumeNormalization)
-                        loudnessPreparation.prepare(bytes,ref.fileNameOrTitle,companions,openedSubsong,measuredWidth)
+                    if (_state.value.trackVolume.adjusts)
+                        loudnessPreparation.prepare(bytes,ref.fileNameOrTitle,companions,openedSubsong,measuredWidth,vblank)
                     else LoudnessPreparation.Prepared(LoudnessProfiles.contentKey(bytes,ref.fileNameOrTitle,
-                        companions,NativeEngine.backendsFingerprint()),null)
+                        companions,NativeEngine.backendsFingerprint(),vblank),null)
                 }
             }
             ensureActive()
@@ -3685,11 +3718,12 @@ class PlaybackController private constructor(private val context: Context) {
             }
             track = opened
             loudnessBase=prepared.base; loudnessSubsong=openedSubsong
-            loudnessSource=Triple(bytes,ref.fileNameOrTitle,companions)
+            loudnessSource=LoudnessSource(bytes,ref.fileNameOrTitle,companions,vblank)
             loudnessWidth=_state.value.stereoMix.widthPercent
             opened.setStereoMix(_state.value.stereoMix)
             opened.setBalance(_state.value.balance)
-            opened.setNormalization(_state.value.volumeNormalization,prepared.profile.takeIf { loudnessWidth==measuredWidth })
+            opened.setNormalization(_state.value.trackVolume,prepared.profile.takeIf { loudnessWidth==measuredWidth })
+            measureWholeSong()
 
             // **The lengths before the start**, now that one of them decides what the start does
             // (A52). Hashed once for both databases -- HVSC keys on all of the MD5, songdb on its

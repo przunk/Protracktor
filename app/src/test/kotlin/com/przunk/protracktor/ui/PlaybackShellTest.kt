@@ -131,7 +131,10 @@ abstract class PlaybackShellTest {
             val node = compose.onAllNodes(matcher).fetchSemanticsNodes().firstOrNull()
             val dockTop = compose.onAllNodesWithTag("player-dock").fetchSemanticsNodes().firstOrNull()?.boundsInRoot?.top
                 ?: Float.MAX_VALUE
-            if (node != null && node.boundsInRoot.top >= 0f && node.boundsInRoot.bottom <= dockTop) return
+            // A node with no size is one the list composed ahead of the screen and has not placed: its
+            // rectangle is all zeros, which used to pass for "in view" and left the tap on nothing.
+            if (node != null && node.boundsInRoot.height > 0f && node.boundsInRoot.top >= 0f &&
+                node.boundsInRoot.bottom <= dockTop) return
             compose.onNode(hasScrollToNodeAction()).performTouchInput {
                 swipeUp(startY = bottom * 0.55f, endY = bottom * 0.35f, durationMillis = 300)
             }

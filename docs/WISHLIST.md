@@ -10,6 +10,71 @@ been overtaken by work already done, it says so.
 
 ---
 
+## B74. Track volume: each track maximised — accepted 2026-12-14, raised 2026-12-04
+
+Raised by me on 2026-12-04: other apps play louder. A louder normalisation (B73, -14 LUFS with a
+limiter, on `feature/b73-louder-normalization`) was tried first: on the phone a loud SNDH (Jess, Snow
+Leopard Overture, -13.4 LUFS as decoded) played quieter with it than without, and a MOD (Tempest, fjortis
+mpeg) crackled where the limiter, cutting at once on 0.6% of its samples, worked hard. Analysed on
+2026-12-06: the engine leaves only about 3 dB unused (their peaks -2.9 and -3.5 dBFS); what sounds louder
+elsewhere is music with less dynamic range. Decided 2026-12-06: no limiter; each track turned up to its
+own peak instead. B73 stays unmerged.
+
+**Built on `feature/b74-track-volume`, 2026-12-06.** Settings → Track volume replaced the
+normalisation switch. **Maximised** (the default) adjusts each track to a −1 dBFS
+sample peak, with a +20 dB boost cap. **Even** retains the −18 LUFS target.
+**As decoded** bypasses normalisation. The earlier switch maps On to Even and
+Off or unset to Maximised. The player measures up to twenty seconds before
+playback. Maximised requests a longer profile in the background for eligible
+filenames. A later peak can reduce gain and trigger a per-frame guard.
+For the 48 module previews in `dist/evidence/loudness-2026-12/`, the median
+computed from their peaks rose from −17.2 to −14.0 LUFS, with half
+between −15.3 and −12.3. Snow Leopard gained 1.9 dB and fjortis mpeg 2.5 dB.
+**Checked:** host checks of the real normaliser and player through JNI (the peak to -1 dBFS, the 20 dB
+cap, one gain, no guess from three seconds, a later peak held at -1 dBFS) and of the whole-song
+measurement finding a peak the start misses; Kotlin tests of the setting, its carrying over and the
+whole-song cache; each rule broken once. **Not checked:** the lines in `PlaybackController` that start the
+whole-song measurement and hand its gain over, the page (unchanged), and the
+phone at that checkpoint.
+
+**2026-12-12** — I heard a level jump between Night Train and Tempest
+fjortisfacials in the car. The [track volume review](VOLUME_NORMALIZATION.md#track-volume-review-on-2026-12-12)
+records the host reproduction, first-play differences and a proposed listening trial.
+
+**2026-12-13 — Android listening experiment.** The −14 LUFS trial matched the
+two tracks but turned Tempest down below its decoded level. Maximised now
+sets gain separately for each mix and subsong. It measures the highest sample
+in each active 100 ms span, rounds up to 0.25 dB and skips the highest 1%
+of spans. With fewer than 100 spans it uses the absolute peak. The extra lift
+is capped at 3 dB over peak matching, with a total boost cap of 20 dB.
+A stereo limiter looks ahead about 5 ms and releases over a 100 ms time
+constant. The −1 dBFS ceiling applies to samples. Inter-sample peaks and
+distortion already in the source can remain. Even still targets −18 LUFS.
+Both modes can refine the opening profile in the background. Corrections
+take three seconds unless a live peak needs faster protection. Android
+uses a new disposable cache to include the recurring peak.
+
+The host probe ran 103 decoded recordings through the native Android player
+with simulated output and complete profiles in Original stereo. The set
+included 48 ASMA tracks, 50 older test files and the five listening examples.
+All stayed within the sample ceiling. Median added gain over peak matching
+was 0.68 dB. Night Train measured −12.48 LUFS and Tempest fjortisfacials
+−9.14 LUFS. The gap grew from 3.23 to 3.34 LU. A more aggressive alternative
+tested on the first 53 files increased the gap to 3.62 LU and kept the
+limiter active longer, so it was discarded. Maximised does not equalise
+tracks. Local measurements are in `dist/evidence/b74-adaptive/`.
+
+**2026-12-14 — accepted for develop.** The initial phone listen with APK
+1.14.0 (1740, `1bcb4fc5`) sounded acceptable. The source material made
+crackling hard to distinguish. Listening in the car is still pending.
+Track any further playback issues separately. The automated checks passed
+with 1,785 unit tests, 75 native audio checks and no lint errors.
+
+## B75. A thin progress line under the floating controls — idea, raised 2026-12-06
+
+Raised by me on 2026-12-06: a minimal line, about 1 px, under the floating panel's buttons, showing how
+far the tune has played. Not started.
+
 ## B72. Left and right volume (balance) — merged into develop 2026-12-05, raised 2026-12-04
 
 Raised by me on 2026-12-04: in the car, sitting at the wheel on the left, the left speaker drowns the rest.

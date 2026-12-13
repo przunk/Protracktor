@@ -5,6 +5,7 @@ package com.przunk.protracktor.engine
 
 import com.przunk.protracktor.player.SupportedFormats
 import com.przunk.protracktor.player.StereoMix
+import com.przunk.protracktor.player.TrackVolume
 import com.przunk.protracktor.player.LoudnessProfile
 
 /**
@@ -15,10 +16,13 @@ import com.przunk.protracktor.player.LoudnessProfile
  */
 object NativeEngine {
 
-    /** Worker-only prefix analysis, independent of the audible decoder and audio stream. */
+    /**
+     * Worker-only analysis, independent of the audible decoder and audio stream: the first twenty
+     * seconds, or the whole song when a cancellation probe is supplied.
+     */
     fun measureLoudness(bytes: ByteArray, name: String, companions: List<Pair<String,ByteArray>>,
-        subsong: Int, width: Int): DoubleArray? = nativeMeasureLoudness(bytes,name,
-            companions.map { it.first }.toTypedArray(),companions.map { it.second }.toTypedArray(),false,subsong,width)
+        subsong: Int, width: Int, vblank: Boolean, cancelled: java.util.function.BooleanSupplier?): DoubleArray? = nativeMeasureLoudness(bytes,name,
+            companions.map { it.first }.toTypedArray(),companions.map { it.second }.toTypedArray(),vblank,subsong,width,cancelled)
 
     init {
         System.loadLibrary("protracktor_engine")
@@ -225,8 +229,9 @@ object NativeEngine {
         /** -100 to 100, the centre 0 (B72). */
         fun setBalance(percent: Int) = nativeSetBalance(handle(), percent)
 
-        fun setNormalization(enabled: Boolean, profile: LoudnessProfile? = null) = nativeSetNormalization(
-            handle(),enabled,profile?.seconds ?: 0.0,profile?.lufs ?: -100.0,profile?.peak ?: 0.0,profile?.complete ?: false)
+        fun setNormalization(volume: TrackVolume, profile: LoudnessProfile? = null) = nativeSetNormalization(
+            handle(),volume.adjusts,profile?.seconds ?: 0.0,profile?.lufs ?: -100.0,profile?.peak ?: 0.0,
+            profile?.complete ?: false,volume == TrackVolume.MAXIMISED,profile?.recurringPeak ?: 0.0)
 
         fun loudnessProfile(): LoudnessProfile? = LoudnessProfile.fromNative(nativeLoudnessProfile(handle()))
 
@@ -277,10 +282,10 @@ object NativeEngine {
     ): Long
     @JvmStatic private external fun nativeClose(handle: Long)
     @JvmStatic private external fun nativeMeasureLoudness(bytes: ByteArray, name: String,
-        companionNames: Array<String>, companionData: Array<ByteArray>, vblank: Boolean, subsong: Int, width: Int): DoubleArray?
+        companionNames: Array<String>, companionData: Array<ByteArray>, vblank: Boolean, subsong: Int, width: Int, cancelled: java.util.function.BooleanSupplier?): DoubleArray?
     @JvmStatic private external fun nativeLoudnessProfile(handle: Long): DoubleArray?
     @JvmStatic private external fun nativeSetNormalization(handle: Long, enabled: Boolean,
-        seconds: Double, lufs: Double, peak: Double, complete: Boolean)
+        seconds: Double, lufs: Double, peak: Double, complete: Boolean, maximised: Boolean, recurringPeak: Double)
 
     @JvmStatic private external fun nativeRenderOpen(
         data: ByteArray,

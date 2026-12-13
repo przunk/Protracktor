@@ -36,7 +36,8 @@ data class PlayerUiState(
     val stereoMix: StereoMix = StereoMix.ORIGINAL,
     /** Left and right volume, -100 to 100 (B72). */
     val balance: Int = Balance.CENTRE,
-    val volumeNormalization: Boolean = false,
+    /** How loud each track plays (B74). */
+    val trackVolume: TrackVolume = TrackVolume.MAXIMISED,
     val floatingControlsEnabled: Boolean = false,
     /**
      * How long to play a tune whose length nothing knows, in seconds (`docs/STATUS.md` C56).

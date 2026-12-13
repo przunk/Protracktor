@@ -39,7 +39,8 @@ using protracktor::openBackend;
 constexpr std::uint64_t normalizationEnabled = 1ull << 32;
 constexpr std::uint64_t normalizationPrepared = 1ull << 33;
 constexpr std::uint64_t normalizationMixMask = 3ull << 34;
-constexpr std::uint64_t normalizationRevision = 1ull << 36;
+constexpr std::uint64_t normalizationMaximised = 1ull << 36; // B74: per-track peak, not loudness
+constexpr std::uint64_t normalizationRevision = 1ull << 37;
 constexpr std::uint64_t normalizationMix(int width) {
     return (width == 0 ? 2ull : width == 50 ? 1ull : 0ull) << 34;
 }
@@ -139,7 +140,7 @@ public:
             seekRequests_.fetch_add(1, std::memory_order_acq_rel);
             const std::lock_guard<std::mutex> held(decoderGuard_);
             if (!backend_->selectSubsong(index)) return;
-            normalizer_.reset();
+            normalizer_.reset(); limiter_.reset(); draining_=false;
             continuousMeasurement_ = true;
             finished_.store(false, std::memory_order_release);
             publishPosition();
@@ -195,7 +196,7 @@ public:
         // an exception here unwinds into Oboe's C callback and ends the process. A throw is treated
         // as a decoder that ran out -- the tail of this function silences the buffer and stops the
         // stream, and Kotlin's poll moves to the next tune.
-        const std::size_t rendered = guarded<std::size_t>(
+        std::size_t rendered = draining_ ? 0 : guarded<std::size_t>(
             "render", [&] {
                 return backend_->render(stream->getSampleRate(),
                                         static_cast<std::size_t>(numFrames), out);
@@ -218,18 +219,23 @@ public:
         const auto normalization=normalizationControl_.load(std::memory_order_acquire);
         if (mixChanged || normalization!=appliedNormalization_) {
             const bool enabled=(normalization & normalizationEnabled)!=0;
+            const bool maximised=(normalization & normalizationMaximised)!=0;
             const bool prepared=(normalization & normalizationPrepared)!=0 &&
                 (normalization & normalizationMixMask)==normalizationMix(width);
             // A callback can observe the new width and an older command, or vice versa.
             // Never apply another mix's profile; reconsider the command when its width arrives.
             const float gain=prepared ? std::bit_cast<float>(static_cast<std::uint32_t>(normalization)) :
-                protracktor::VolumeNormalizer::gainFor({});
-            normalizer_.configureGain(enabled,gain,prepared);
+                protracktor::VolumeNormalizer::gainFor({},maximised);
+            normalizer_.configureGain(enabled,gain,prepared,maximised,/*smoothUpdates=*/true);
             if (!enabled) continuousMeasurement_=false;
             appliedNormalization_=normalization;
         }
         stereoMixer_.process(out, rendered, width, stream->getSampleRate());
-        normalizer_.process(out, rendered, stream->getSampleRate());
+        normalizer_.process(out, rendered, stream->getSampleRate(), &limiter_);
+        if (rendered<static_cast<std::size_t>(numFrames)) {
+            draining_=true;
+            rendered+=limiter_.drain(out+rendered*2,numFrames-rendered);
+        }
         balancer_.process(out, rendered, balance_.load(std::memory_order_relaxed), stream->getSampleRate());
 
         // Ducking is applied here rather than by stopping the stream. A notification arriving should
@@ -249,7 +255,7 @@ public:
             publishDuration();
         }
 
-        if (rendered < static_cast<std::size_t>(numFrames)) {
+        if (draining_ && !limiter_.pending()) {
             // End of the tune. Silence the remainder rather than leaving whatever the buffer held,
             // then ask Oboe to stop -- a player that runs off the end into noise is worse than one
             // that stops.
@@ -326,10 +332,11 @@ public:
         stereoWidth_.store(width,std::memory_order_relaxed);
     }
 
-    void setNormalization(bool enabled, const protracktor::LoudnessProfile& profile) {
+    void setNormalization(bool enabled, const protracktor::LoudnessProfile& profile, bool maximised=false) {
         // Publish one complete command; neither the UI nor audio thread waits behind a seek.
-        const auto data=std::uint64_t(std::bit_cast<std::uint32_t>(protracktor::VolumeNormalizer::gainFor(profile))) |
+        const auto data=std::uint64_t(std::bit_cast<std::uint32_t>(protracktor::VolumeNormalizer::gainFor(profile,maximised))) |
             (enabled ? normalizationEnabled : 0) | (profile.usable() ? normalizationPrepared : 0) |
+            (maximised ? normalizationMaximised : 0) |
             normalizationMix(stereoWidth_.load(std::memory_order_relaxed));
         auto old=normalizationControl_.load(std::memory_order_relaxed);
         while (!normalizationControl_.compare_exchange_weak(old,
@@ -365,6 +372,7 @@ public:
             return seekRequests_.load(std::memory_order_acquire) != mine;
         };
         backend_->seek(target);
+        limiter_.reset(); draining_=false;
         continuousMeasurement_=false;
         backend_->seekAbandoned = nullptr;
         finished_.store(false, std::memory_order_release);
@@ -383,6 +391,7 @@ public:
             seekRequests_.fetch_add(1, std::memory_order_acq_rel);
             const std::lock_guard<std::mutex> held(decoderGuard_);
             backend_->rewind();
+            limiter_.reset(); draining_=false;
             renderFailed_.store(false, std::memory_order_release);
             continuousMeasurement_=false;
             finished_.store(false, std::memory_order_release);
@@ -575,6 +584,8 @@ private:
     std::atomic<int> balance_{0};
     protracktor::Balance balancer_;
     protracktor::VolumeNormalizer normalizer_;
+    protracktor::PeakLimiter limiter_;
+    bool draining_=false;
     std::atomic<std::uint64_t> normalizationControl_{0};
     std::uint64_t appliedNormalization_=0;
     int processedWidth_=100;
@@ -735,15 +746,30 @@ Java_com_przunk_protracktor_engine_NativeEngine_nativeRenderOpen(JNIEnv *env, jc
 
 JNIEXPORT jdoubleArray JNICALL
 Java_com_przunk_protracktor_engine_NativeEngine_nativeMeasureLoudness(JNIEnv *env, jclass, jbyteArray data,
-    jstring fileName, jobjectArray companionNames, jobjectArray companionData, jboolean vblank, jint subsong, jint width) {
+    jstring fileName, jobjectArray companionNames, jobjectArray companionData, jboolean vblank, jint subsong, jint width,
+    jobject cancellation) {
     return guarded<jdoubleArray>("measureLoudness", [&]() -> jdoubleArray {
         auto backend=openFromJava(env,data,fileName,companionNames,companionData,vblank,nullptr);
         if (!backend) return nullptr;
         const int selected=subsong<0?backend->currentSubsong():subsong;
-        const auto p=protracktor::analyseLoudness(*backend,selected,width);
-        const jdouble values[]={p.seconds,p.lufs,p.peak,p.complete?1.:0.,double(selected)};
-        const auto result=env->NewDoubleArray(5);
-        if (result) env->SetDoubleArrayRegion(result,0,5,values);
+        protracktor::LoudnessProfile p;
+        if (cancellation) {
+            // Synchronous worker call. The Java reference never crosses an audio thread boundary.
+            const auto type=env->GetObjectClass(cancellation);
+            if (!type) return nullptr;
+            const auto poll=env->GetMethodID(type,"getAsBoolean","()Z");
+            if (!poll) return nullptr;
+            p=protracktor::analyseWholeSong(*backend,selected,width,60000,900,[&] {
+                const auto stop=env->CallBooleanMethod(cancellation,poll);
+                return env->ExceptionCheck() || stop==JNI_TRUE;
+            });
+            if (env->ExceptionCheck()) return nullptr;
+        } else {
+            p=protracktor::analyseLoudness(*backend,selected,width);
+        }
+        const jdouble values[]={p.seconds,p.lufs,p.peak,p.complete?1.:0.,double(selected),p.recurringPeak};
+        const auto result=env->NewDoubleArray(6);
+        if (result) env->SetDoubleArrayRegion(result,0,6,values);
         return result;
     },nullptr);
 }
@@ -752,18 +778,18 @@ JNIEXPORT jdoubleArray JNICALL
 Java_com_przunk_protracktor_engine_NativeEngine_nativeLoudnessProfile(JNIEnv *env,jclass,jlong handle) {
     return guarded<jdoubleArray>("loudnessProfile",[&]() -> jdoubleArray {
         const auto p=asPlayer(handle)->normalizationProfile();
-        const jdouble values[]={p.seconds,p.lufs,p.peak,p.complete?1.:0.};
-        const auto result=env->NewDoubleArray(4);
-        if (result) env->SetDoubleArrayRegion(result,0,4,values);
+        const jdouble values[]={p.seconds,p.lufs,p.peak,p.complete?1.:0.,-1.,p.recurringPeak};
+        const auto result=env->NewDoubleArray(6);
+        if (result) env->SetDoubleArrayRegion(result,0,6,values);
         return result;
     },nullptr);
 }
 
 JNIEXPORT void JNICALL
 Java_com_przunk_protracktor_engine_NativeEngine_nativeSetNormalization(JNIEnv*,jclass,jlong handle,
-    jboolean enabled,jdouble seconds,jdouble lufs,jdouble peak,jboolean complete) {
+    jboolean enabled,jdouble seconds,jdouble lufs,jdouble peak,jboolean complete,jboolean maximised,jdouble recurringPeak) {
     guardedVoid("setNormalization",[&] {
-        asPlayer(handle)->setNormalization(enabled,{seconds,lufs,peak,complete==JNI_TRUE});
+        asPlayer(handle)->setNormalization(enabled,{seconds,lufs,peak,complete==JNI_TRUE,recurringPeak},maximised==JNI_TRUE);
     });
 }
 

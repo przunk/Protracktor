@@ -478,7 +478,7 @@ int main() {
     check("normalization JNI applies before independent focus ducking and survives Bluetooth", [] {
         Fixture f; f.decoder->left=.5f; f.decoder->right=.25f;
         Java_com_przunk_protracktor_engine_NativeEngine_nativeSetNormalization(nullptr,nullptr,
-            reinterpret_cast<jlong>(&f.player),JNI_TRUE,20,-6,.5,JNI_TRUE);
+            reinterpret_cast<jlong>(&f.player),JNI_TRUE,20,-6,.5,JNI_TRUE,JNI_FALSE,0);
         f.player.setGain(.25f); f.player.start();
         const auto first=f.stream()->render();
         require(first[0]<.05f && first[0]>0,"normalization absent or silent");
@@ -489,6 +489,98 @@ int main() {
         f.player.setGain(1); const auto restored=f.stream()->render();
         require(std::abs(restored[0]-first[0]*4)<1e-6,"focus gain replaced normalization");
         require(std::abs(restored[0]/restored[1]-2)<1e-5,"stereo balance changed");
+    });
+    check("cancelling whole-song analysis stops before the next decode block", [] {
+        Decoder decoder;
+        auto p=protracktor::analyseWholeSong(decoder,decoder.currentSubsong(),100,2000,5,
+            [&] { return decoder.renders>=6; });
+        require(decoder.renders==6 && !p.usable() && !p.complete,"cancelled analysis ran on or leaked a profile");
+    });
+    check("the whole-song measurement finds a peak the first twenty seconds miss (B74)", [] {
+        // Quiet for a minute, one loud moment, then the end: the kind of track Maximised must not misjudge.
+        struct LatePeak : Decoder {
+            std::size_t done = 0;
+            std::size_t render(int, std::size_t frames, float *out) override {
+                const std::size_t total = 48000 * 70;
+                if (done >= total) return 0;
+                frames = std::min(frames, total - done);
+                for (std::size_t i = 0; i < frames; ++i, ++done) {
+                    const float v = done == 48000 * 60 ? .9f : .1f * float(((done / 40) % 2) * 2) - .1f;
+                    out[i * 2] = v; out[i * 2 + 1] = v;
+                }
+                return frames;
+            }
+            int preferredSampleRate() const override { return 48000; }
+        };
+        LatePeak start, whole;
+        const auto first = protracktor::analyseLoudness(start, start.currentSubsong(), 100);
+        const auto all = protracktor::analyseWholeSong(whole, whole.currentSubsong(), 100);
+        require(first.peak < .11 && !first.complete, "the prefix was not a prefix");
+        require(std::abs(all.peak - .9) < 1e-6 && all.complete, "the whole song missed its peak or its end");
+        require(protracktor::VolumeNormalizer::maximisedGainFor(all) < protracktor::VolumeNormalizer::maximisedGainFor(first),
+            "the whole song did not lower the gain the start allowed");
+    });
+    check("Maximised through JNI uses the recurring peak and preserves stereo", [] {
+        Fixture f; f.decoder->left=.2f; f.decoder->right=.1f;
+        Java_com_przunk_protracktor_engine_NativeEngine_nativeSetNormalization(nullptr,nullptr,
+            reinterpret_cast<jlong>(&f.player),JNI_TRUE,20,-20,.4,JNI_TRUE,JNI_TRUE,.35);
+        f.player.start();
+        f.stream()->render(480);
+        const auto first=f.stream()->render();
+        require(std::abs(first[0]-.2f*protracktor::VolumeNormalizer::maximisedCeiling/.35f)<1e-6f,"wrong adaptive gain");
+        require(std::abs(first[0]/first[1]-2)<1e-5f,"stereo changed");
+    });
+    check("Maximised looks ahead across callbacks and drains a short final buffer", [] {
+        Fixture f; f.decoder->left=.1f; f.decoder->right=.05f;
+        f.player.setNormalization(true,{20,-20,.89,true,.7},true);
+        f.player.start();
+        const int delay=f.stream()->getSampleRate()/200;
+        f.stream()->render(delay*2);
+        f.decoder->left=.89f;
+        f.decoder->frameLimit=1;
+        const auto attack=f.stream()->render(delay);
+        require(!f.player.isFinished() && attack[0]>attack[attack.size()-2]+.01f,"missing look-ahead");
+        f.decoder->ended=true;
+        const auto tail=f.stream()->render(8);
+        require(f.player.isFinished() && tail[0]>.88f && tail[0]<=.891252f && tail[2]==0,
+            "delayed last frame was lost or clipped");
+    });
+    check("Maximised clears buffered audio on seek and restart", [] {
+        Fixture f; f.decoder->left=f.decoder->right=.5f;
+        f.player.setNormalization(true,{20,-20,.5,true},true);
+        f.player.start(); f.stream()->render(500);
+        f.decoder->left=f.decoder->right=0;
+        f.player.seek(4);
+        require(f.stream()->render(500).front()==0,"seek leaked old audio");
+        f.decoder->left=1; f.stream()->render(500);
+        f.decoder->left=0; f.player.restart();
+        require(f.stream()->render(500).front()==0,"restart leaked old audio");
+    });
+    check("whole-song corrections settle gradually in both directions without delaying peak protection", [] {
+        for (bool max : {false,true}) for (double delta : {-3.,3.}) {
+            Fixture f; f.decoder->left=f.decoder->right=.1f;
+            const double level=max ? -14. : -18.;
+            const double base=max ? protracktor::VolumeNormalizer::maximisedCeiling : .1;
+            f.player.setNormalization(true,{20,level,base,false},max);
+            f.player.start();
+            const int rate=f.stream()->getSampleRate();
+            require(std::abs(f.stream()->render(rate*2).back()-.1f)<1e-6,"wrong opening gain");
+            f.player.setNormalization(true,{180,level-delta,max ? base/std::pow(10.,delta/20.) : base,true},max);
+            const float early=f.stream()->render(rate/10).back();
+            require(std::abs(early-.1f)<.003f,"profile replacement stepped in 100 ms");
+            const double end=.1*std::pow(10.,delta/20.);
+            const double progress=(f.stream()->render(rate).back()-.1)/(end-.1);
+            require(progress>.2 && progress<.6,"no gradual correction");
+            require(std::abs(f.stream()->render(rate*2).back()-end)<1e-5,"correction never settled");
+            f.player.setNormalization(true,{200,level-6,.1,true},max);
+            f.stream()->render(rate/10);
+            f.decoder->left=2.f;
+            const float limit=max ? protracktor::VolumeNormalizer::maximisedCeiling : protracktor::VolumeNormalizer::ceiling;
+            const auto spike=f.stream()->render(rate/50);
+            require(spike.back()<=limit+1e-6 && spike[spike.size()-2]<=limit+1e-6,"peak guard waited for the ramp");
+            f.decoder->left=.1f;
+            require(f.stream()->render(rate/4).back()<=(max ? .064f : .05f),"live attenuation waited for the ramp");
+        }
     });
     check("a new subsong cannot inherit the previous tune's boost", [] {
         Fixture f; f.decoder->left=.01f; f.decoder->right=.01f;
