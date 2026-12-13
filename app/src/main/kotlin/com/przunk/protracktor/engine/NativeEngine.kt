@@ -231,7 +231,7 @@ object NativeEngine {
 
         fun setNormalization(volume: TrackVolume, profile: LoudnessProfile? = null) = nativeSetNormalization(
             handle(),volume.adjusts,profile?.seconds ?: 0.0,profile?.lufs ?: -100.0,profile?.peak ?: 0.0,
-            profile?.complete ?: false,volume == TrackVolume.MAXIMISED)
+            profile?.complete ?: false,volume == TrackVolume.MAXIMISED,profile?.recurringPeak ?: 0.0)
 
         fun loudnessProfile(): LoudnessProfile? = LoudnessProfile.fromNative(nativeLoudnessProfile(handle()))
 
@@ -285,7 +285,7 @@ object NativeEngine {
         companionNames: Array<String>, companionData: Array<ByteArray>, vblank: Boolean, subsong: Int, width: Int, cancelled: java.util.function.BooleanSupplier?): DoubleArray?
     @JvmStatic private external fun nativeLoudnessProfile(handle: Long): DoubleArray?
     @JvmStatic private external fun nativeSetNormalization(handle: Long, enabled: Boolean,
-        seconds: Double, lufs: Double, peak: Double, complete: Boolean, maximised: Boolean)
+        seconds: Double, lufs: Double, peak: Double, complete: Boolean, maximised: Boolean, recurringPeak: Double)
 
     @JvmStatic private external fun nativeRenderOpen(
         data: ByteArray,

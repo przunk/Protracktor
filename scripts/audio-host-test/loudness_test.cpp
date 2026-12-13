@@ -96,11 +96,37 @@ int main() {
         auto b=tone(44100,1,.1f); n.process(b.data(),b.size()/2,44100);
         require(!n.profile(true).complete,"partial rate-change measurement marked complete");
     });
-    test("Maximised matches integrated loudness when the peaks differ",[] {
-        for(auto p:{LoudnessProfile{122,-11.48,1.07,true},LoudnessProfile{181,-11.64,.724,true}}) {
-            double gain=VolumeNormalizer::maximisedGainFor(p);
-            require(std::abs(p.lufs+20*std::log10(gain)+14)<.01,"matched peaks instead of loudness");
-            require(p.peak*gain<=VolumeNormalizer::maximisedCeiling,"over ceiling");
+    test("Maximised distinguishes isolated and recurring peaks at the same sample maximum",[] {
+        for(int rate:{44100,48000}) {
+            auto x=tone(rate,30,.25f);
+            x[rate*4]=1;
+            LoudnessMeter rare; rare.process(x.data(),x.size()/2,rate);
+            for(size_t i=0;i<x.size();i+=rate/2) x[i]=1;
+            LoudnessMeter frequent; frequent.process(x.data(),x.size()/2,rate);
+            const float base=VolumeNormalizer::maximisedCeiling;
+            const auto high=VolumeNormalizer::maximisedGainFor(rare.profile(true));
+            require(high>base*1.4 && high<base*1.413,"isolated transient did not get the bounded lift");
+            require(std::abs(VolumeNormalizer::maximisedGainFor(frequent.profile(true))-base)<1e-6,
+                "recurring peaks were overdriven");
+        }
+    });
+    test("look-ahead bounds both channels across rates, wraps and the final drain",[] {
+        for(int rate:{8000,44100,48000,96000,192000}) {
+            PeakLimiter limiter;
+            limiter.start(rate);
+            const int delay=rate/200;
+            const float cap=VolumeNormalizer::maximisedCeiling;
+            auto signal=tone(rate,.5,1.35f);
+            std::vector<float> output(signal.size()+delay*2);
+            for(size_t i=0;i<signal.size();i+=2)
+                limiter.push(output.data()+i,signal[i],-.5f*signal[i],cap);
+            require(limiter.drain(output.data()+signal.size(),delay)==size_t(delay),"short drain");
+            require(limiter.pending()==0,"audio left after drain");
+            for(size_t i=0;i<signal.size();i+=2) {
+                const auto j=i+delay*2;
+                require(std::abs(output[j])<=cap+1e-6 && output[j+1]==-.5f*output[j],"unlinked or clipped");
+                require(std::abs(output[j])>=std::abs(signal[i])*.65f,"lost or shifted audio");
+            }
         }
     });
     test("a late profile cannot erase an observed peak until the mix changes",[] {

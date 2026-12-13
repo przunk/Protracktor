@@ -6,7 +6,7 @@ package com.przunk.protracktor.player
 /**
  * **How loud each track plays** (B74, 2026-12-06), one setting in place of the normalisation switch.
  *
- * - [MAXIMISED] aims at -14 LUFS with a -1 dBFS sample ceiling.
+ * - [MAXIMISED] uses recurring peaks to set gain and limits isolated transients to -1 dBFS.
  * - [EVEN] aims at -18 LUFS with a -2 dBFS sample ceiling.
  * - [AS_DECODED]: nothing changed.
  */

@@ -68,6 +68,25 @@ class LoudnessProfilesTest {
         assertNotEquals(LoudnessProfiles.key(b,0,100),LoudnessProfiles.key(b,1,100))
         assertNotEquals(LoudnessProfiles.key(b,0,100),LoudnessProfiles.key(b,0,0))
     }
+    @Test fun `adaptive profiles carry the recurring peak through JNI and protected cache records`() {
+        val values=doubleArrayOf(20.0,-23.0,.4,0.0,7.0,.31)
+        val adaptive=profile.copy(recurringPeak=.31)
+        assertEquals(adaptive,LoudnessProfile.fromNative(values))
+        val dir=temporary.newFolder()
+        val key=LoudnessProfiles.key(base(),7,100)
+        LoudnessProfiles(dir).write(key,adaptive)
+        assertEquals(adaptive,LoudnessProfiles(dir).read(key))
+        val file=File(dir,"$key.profile")
+        val bytes=file.readBytes()
+        bytes[36]=(bytes[36].toInt() xor 1).toByte()
+        file.writeBytes(bytes)
+        assertNull(LoudnessProfiles(dir).read(key))
+        for (invalid in listOf(.5,-.1,Double.NaN)) {
+            values[5]=invalid
+            assertNull(LoudnessProfile.fromNative(values))
+        }
+    }
+
     @Test fun `cache survives a new reader and prefers a complete or longer measurement`() {
         val dir=temporary.newFolder(); val key=LoudnessProfiles.key(base(),0,100)
         val cache=LoudnessProfiles(dir); cache.write(key,profile)

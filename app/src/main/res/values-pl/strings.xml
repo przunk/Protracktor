@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="settings_track_volume">Głośność utworów</string>
-    <string name="settings_track_volume_detail">Maksymalna wyrównuje głośność do wyższego poziomu, a Wyrównana do niższego. Utwory z silnymi szczytami mogą pozostać cichsze. Bez zmian zachowuje oryginalną głośność.</string>
+    <string name="settings_track_volume_detail">Maksymalna dopasowuje wzmocnienie do szczytów utworu i ogranicza krótkie skoki. Wyrównana zmniejsza różnice głośności między utworami. Bez zmian zachowuje oryginalną głośność.</string>
     <string name="settings_track_volume_as_decoded">Bez zmian</string>
     <string name="settings_track_volume_maximised">Maksymalna</string>
     <string name="settings_track_volume_even">Wyrównana</string>

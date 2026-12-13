@@ -41,6 +41,30 @@ phone at that checkpoint.
 fjortisfacials in the car. The [track volume review](VOLUME_NORMALIZATION.md#track-volume-review-on-2026-12-12)
 records the host reproduction, first-play differences and a proposed listening trial.
 
+**2026-12-13 — Android listening experiment.** The −14 LUFS trial matched the
+two tracks but turned Tempest down below its decoded level. Maximised now
+sets gain separately for each mix and subsong. It measures the highest sample
+in each active 100 ms span, rounds up to 0.25 dB and skips the highest 1%
+of spans. With fewer than 100 spans it uses the absolute peak. The extra lift
+is capped at 3 dB over peak matching, with a total boost cap of 20 dB.
+A stereo limiter looks ahead about 5 ms and releases over a 100 ms time
+constant. The −1 dBFS ceiling applies to samples. Inter-sample peaks and
+distortion already in the source can remain. Even still targets −18 LUFS.
+Both modes can refine the opening profile in the background. Corrections
+take three seconds unless a live peak needs faster protection. Android
+uses a new disposable cache to include the recurring peak.
+
+The host probe ran 103 decoded recordings through the native Android player
+with simulated output and complete profiles in Original stereo. The set
+included 48 ASMA tracks, 50 older test files and the five listening examples.
+All stayed within the sample ceiling. Median added gain over peak matching
+was 0.68 dB. Night Train measured −12.48 LUFS and Tempest fjortisfacials
+−9.14 LUFS. The gap grew from 3.23 to 3.34 LU. A more aggressive alternative
+tested on the first 53 files increased the gap to 3.62 LU and kept the
+limiter active longer, so it was discarded. Maximised does not equalise
+tracks. Device playback, audible distortion and car listening remain
+unchecked. Local measurements are in `dist/evidence/b74-adaptive/`.
+
 ## B75. A thin progress line under the floating controls — idea, raised 2026-12-06
 
 Raised by me on 2026-12-06: a minimal line, about 1 px, under the floating panel's buttons, showing how

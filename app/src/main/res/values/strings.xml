@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="settings_track_volume">Track volume</string>
-    <string name="settings_track_volume_detail">Maximised aims for a louder, more consistent level. Even uses a quieter target. Tracks with strong peaks may stay quieter. As decoded keeps the original level.</string>
+    <string name="settings_track_volume_detail">Maximised adjusts each track to its peaks and limits brief spikes. Even aims for consistent loudness across tracks. As decoded keeps the original level.</string>
     <string name="settings_track_volume_as_decoded">As decoded</string>
     <string name="settings_track_volume_maximised">Maximised</string>
     <string name="settings_track_volume_even">Even</string>

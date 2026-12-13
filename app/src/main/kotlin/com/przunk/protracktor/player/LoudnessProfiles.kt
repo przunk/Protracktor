@@ -12,12 +12,13 @@ import java.nio.file.StandardCopyOption
 import java.security.MessageDigest
 import java.util.zip.CRC32
 
-data class LoudnessProfile(val seconds: Double, val lufs: Double, val peak: Double, val complete: Boolean) {
+data class LoudnessProfile(val seconds: Double, val lufs: Double, val peak: Double, val complete: Boolean,
+    val recurringPeak: Double = 0.0) {
     val usable get() = seconds.isFinite() && seconds >= 0.4 && lufs.isFinite() && lufs in -70.0..30.0 &&
-        peak.isFinite() && peak > 0.0
+        peak.isFinite() && peak > 0.0 && recurringPeak in 0.0..peak
     companion object {
         fun fromNative(values: DoubleArray?): LoudnessProfile? = values?.takeIf { it.size >= 4 }
-            ?.let { LoudnessProfile(it[0], it[1], it[2], it[3] == 1.0) }?.takeIf { it.usable }
+            ?.let { LoudnessProfile(it[0], it[1], it[2], it[3] == 1.0, it.getOrNull(5) ?: 0.0) }?.takeIf { it.usable }
     }
 }
 
@@ -25,12 +26,22 @@ data class LoudnessProfile(val seconds: Double, val lufs: Double, val peak: Doub
 class LoudnessProfiles(private val directory: File) {
     @Synchronized fun read(key: String): LoudnessProfile? = runCatching {
         require(key.matches(Regex("[a-f0-9]{64}")))
-        DataInputStream(File(directory,"$key.profile").inputStream().buffered()).use {
-            val payload=ByteArray(29); it.readFully(payload)
+        val file=File(directory,"$key.profile")
+        // V1 is shared with WEB. V2 appends the measured peak percentile before the CRC.
+        val size=when (file.length()) {
+            37L -> 29
+            45L -> 37
+            else -> return null
+        }
+        DataInputStream(file.inputStream().buffered()).use {
+            val payload=ByteArray(size)
+            it.readFully(payload)
             check(it.readLong()==CRC32().apply { update(payload) }.value && it.read()==-1)
             DataInputStream(ByteArrayInputStream(payload)).use { data ->
-                check(data.readInt()==1)
-                LoudnessProfile(data.readDouble(),data.readDouble(),data.readDouble(),data.readBoolean()).takeIf { p -> p.usable }
+                val version=data.readInt()
+                check(version==if (size==37) 2 else 1)
+                LoudnessProfile(data.readDouble(),data.readDouble(),data.readDouble(),data.readBoolean(),
+                    if (version==2) data.readDouble() else 0.0).takeIf { p -> p.usable }
             }
         }
     }.getOrNull()
@@ -48,8 +59,9 @@ class LoudnessProfiles(private val directory: File) {
                 DataOutputStream(temporary.outputStream().buffered()).use {
                     val bytes=ByteArrayOutputStream()
                     DataOutputStream(bytes).use { data ->
-                        data.writeInt(1); data.writeDouble(profile.seconds); data.writeDouble(profile.lufs)
+                        data.writeInt(if (profile.recurringPeak>0) 2 else 1); data.writeDouble(profile.seconds); data.writeDouble(profile.lufs)
                         data.writeDouble(profile.peak); data.writeBoolean(profile.complete)
+                        if (profile.recurringPeak>0) data.writeDouble(profile.recurringPeak)
                     }
                     val payload=bytes.toByteArray(); it.write(payload)
                     it.writeLong(CRC32().apply { update(payload) }.value)

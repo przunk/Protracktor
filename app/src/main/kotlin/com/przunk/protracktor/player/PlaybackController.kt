@@ -296,7 +296,7 @@ class PlaybackController private constructor(private val context: Context) {
     })
     private val trackFileAccess = AndroidTrackFileAccess(context.contentResolver, remoteFiles)
     private val trackFiles = TrackFiles(trackFileAccess, backgroundWork, ::refreshOnPhone)
-    private val loudnessProfiles = LoudnessProfiles(java.io.File(context.cacheDir,"loudness-v1"))
+    private val loudnessProfiles = LoudnessProfiles(java.io.File(context.cacheDir,"loudness-v2"))
     private val loudnessPreparation = LoudnessPreparation(loudnessProfiles,
         { NativeEngine.backendsFingerprint() }) { bytes, name, companions, subsong, width, vblank, cancelled ->
         NativeEngine.measureLoudness(bytes, name, companions, subsong, width, vblank, cancelled)
@@ -384,7 +384,7 @@ class PlaybackController private constructor(private val context: Context) {
 
     private var wholeSongJob: Job? = null
 
-    /** Both targets need a representative level when a quiet intro ends. */
+    /** A quiet intro can hide both the typical level and the highest peaks. */
     private fun measureWholeSong() {
         wholeSongJob?.cancel()
         val volume = _state.value.trackVolume
