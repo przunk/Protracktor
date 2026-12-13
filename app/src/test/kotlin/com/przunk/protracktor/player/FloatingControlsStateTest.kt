@@ -33,10 +33,26 @@ class FloatingControlsStateTest {
         assertEquals("Space Debris", line(TrackRef("a", "Space Debris")) { it.copy(loadingTrack = true) })
     }
 
-    @Test fun `progress ticks do not change the panel projection`() {
-        val state = state()
-        assertEquals(FloatingControlsState.of(state), FloatingControlsState.of(state.copy(positionSeconds = 99.0)))
-        assertNotEquals(FloatingControlsState.of(state), FloatingControlsState.of(state.copy(playing = true)))
+    /** A tune of 200 s, described: the bar is its length. */
+    private fun playing(position: Double) = state().copy(metadata = mapOf("title" to "Song 2"),
+        durationSeconds = 200.0, positionSeconds = position)
+
+    @Test fun `a tick inside one step of the line leaves the panel as it is, a step redraws it (B75)`() {
+        val step = 200.0 / FloatingControlsState.PROGRESS_STEPS
+        assertEquals(FloatingControlsState.of(playing(100.0)), FloatingControlsState.of(playing(100.0 + step * .9)))
+        assertNotEquals(FloatingControlsState.of(playing(100.0)), FloatingControlsState.of(playing(100.0 + step)))
+        assertNotEquals(FloatingControlsState.of(playing(100.0)), FloatingControlsState.of(playing(100.0).copy(playing = true)))
+    }
+
+    @Test fun `the line runs against the dock's bar, and is empty or absent when there is nothing to show (B75)`() {
+        assertEquals(.5f, FloatingControlsState.of(playing(100.0)).progress!!, 0f)
+        assertEquals("past the end stays at the end", 1f, FloatingControlsState.of(playing(250.0)).progress!!, 0f)
+        // No length known: to where playback will stop, as the dock's bar runs.
+        val unknown = state().copy(metadata = mapOf("title" to "Song 2"), positionSeconds = 60.0, fallbackLengthSeconds = 240)
+        assertEquals(.25f, FloatingControlsState.of(unknown).progress!!, 0f)
+        assertEquals("not yet described", 0f, FloatingControlsState.of(state().copy(positionSeconds = 60.0)).progress!!, 0f)
+        assertEquals("loading", 0f, FloatingControlsState.of(playing(100.0).copy(loadingTrack = true)).progress!!, 0f)
+        assertNull("no tune, no line", FloatingControlsState.of(PlayerUiState()).progress)
     }
 
     @Test fun `pending saves and loading retain fixed semantic slots`() {

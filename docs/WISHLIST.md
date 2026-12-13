@@ -70,10 +70,24 @@ crackling hard to distinguish. Listening in the car is still pending.
 Track any further playback issues separately. The automated checks passed
 with 1,785 unit tests, 75 native audio checks and no lint errors.
 
-## B75. A thin progress line under the floating controls — idea, raised 2026-12-06
+## B75. A thin progress line under the floating controls — built on its branch, raised 2026-12-06
 
 Raised by me on 2026-12-06: a minimal line, about 1 px, under the floating panel's buttons, showing how
-far the tune has played. Not started.
+far the tune has played. Decided 2026-12-12: 2 dp rather than 1 px, which on a phone is thinner than a
+hair; at the bottom of the panel; only to look at, with seeking left to the app.
+
+**Built on `feature/b75-floating-progress`, 2026-12-14:** a 2 dp line under the buttons, inset like the
+tune's name. The played part is in the theme's primary colour, as on the collapsed dock's edge line, and
+the rest is faint. It runs against the same length as the dock's bar, so a tune nobody knows the length
+of runs to where playback will stop. It is empty while a tune loads, and absent with no tune. It has
+nothing to press, a finger on it drags the panel, and TalkBack does not stop on it. The panel is redrawn
+when the line moves by one of 400 steps, not on every position tick.
+**Checked:** `FloatingControlsStateTest` (the fraction, the bar's length, loading, no tune, the steps),
+`FloatingControlsPanelTest` (2 dp, under the buttons, inside the panel, drags, no action),
+`FloatingProgressLineTest` (the played part's drawn length at 0, a half and 0.9, from pixels),
+`FloatingPanelColoursTest` (played against the panel and the rest at least 3:1, four schemes, over black
+and white); each of ten rules broken once (`dist/evidence/b75-floating-progress/`). **Not checked:** the
+panel on the phone, over other apps, and how often it redraws there.
 
 ## B72. Left and right volume (balance) — merged into develop 2026-12-05, raised 2026-12-04
 

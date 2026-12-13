@@ -54,13 +54,34 @@ internal data class FloatingControlsState(
     val nextFile: Boolean,
     /** The tune, as the dock names it, with its author when known; blank when there is none (B71). */
     val tune: String = "",
+    /**
+     * How far the tune has played, 0 to 1, for the line under the buttons (B75); null draws no line.
+     * Counted in [PROGRESS_STEPS] steps rather than taken as it is: the position changes five times a
+     * second, and each change of this state redraws the whole panel in its own window. A step is a
+     * few pixels of the line, so nothing visible is lost.
+     */
+    val progress: Float? = null,
 ) {
     companion object {
+        const val PROGRESS_STEPS = 400
+
         fun of(state: PlayerUiState) = FloatingControlsState(
             state.current != null, state.playing, state.loadingTrack,
             state.canGoPrevious, state.canGoNext, PlaylistHeart.of(state),
-            state.canGoPreviousFile, state.canGoNextFile, tuneOf(state.current),
+            state.canGoPreviousFile, state.canGoNextFile, tuneOf(state.current), progressOf(state),
         )
+
+        /**
+         * Against the same length as the dock's bar ([PlayerUiState.bar]): a tune nobody knows the
+         * length of runs to where playback will stop. Empty while a tune loads; none with no tune.
+         */
+        private fun progressOf(state: PlayerUiState): Float? {
+            if (state.current == null && !state.loadingTrack) return null
+            val length = state.bar.seconds
+            if (state.loadingTrack || length <= 0.0) return 0f
+            val step = (state.positionSeconds * PROGRESS_STEPS / length).toInt().coerceIn(0, PROGRESS_STEPS)
+            return step / PROGRESS_STEPS.toFloat()
+        }
 
         private fun tuneOf(track: TrackRef?): String =
             listOfNotNull(track?.title, track?.displayAuthor).filter { it.isNotBlank() }.joinToString(" \u00b7 ")
