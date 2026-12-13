@@ -18,11 +18,11 @@ object NativeEngine {
 
     /**
      * Worker-only analysis, independent of the audible decoder and audio stream: the first twenty
-     * seconds, or with [whole] the whole song for its highest sample (B74).
+     * seconds, or the whole song when a cancellation probe is supplied.
      */
     fun measureLoudness(bytes: ByteArray, name: String, companions: List<Pair<String,ByteArray>>,
-        subsong: Int, width: Int, whole: Boolean = false): DoubleArray? = nativeMeasureLoudness(bytes,name,
-            companions.map { it.first }.toTypedArray(),companions.map { it.second }.toTypedArray(),false,subsong,width,whole)
+        subsong: Int, width: Int, vblank: Boolean, cancelled: java.util.function.BooleanSupplier?): DoubleArray? = nativeMeasureLoudness(bytes,name,
+            companions.map { it.first }.toTypedArray(),companions.map { it.second }.toTypedArray(),vblank,subsong,width,cancelled)
 
     init {
         System.loadLibrary("protracktor_engine")
@@ -282,7 +282,7 @@ object NativeEngine {
     ): Long
     @JvmStatic private external fun nativeClose(handle: Long)
     @JvmStatic private external fun nativeMeasureLoudness(bytes: ByteArray, name: String,
-        companionNames: Array<String>, companionData: Array<ByteArray>, vblank: Boolean, subsong: Int, width: Int, whole: Boolean): DoubleArray?
+        companionNames: Array<String>, companionData: Array<ByteArray>, vblank: Boolean, subsong: Int, width: Int, cancelled: java.util.function.BooleanSupplier?): DoubleArray?
     @JvmStatic private external fun nativeLoudnessProfile(handle: Long): DoubleArray?
     @JvmStatic private external fun nativeSetNormalization(handle: Long, enabled: Boolean,
         seconds: Double, lufs: Double, peak: Double, complete: Boolean, maximised: Boolean)

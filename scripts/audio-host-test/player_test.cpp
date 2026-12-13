@@ -490,6 +490,12 @@ int main() {
         require(std::abs(restored[0]-first[0]*4)<1e-6,"focus gain replaced normalization");
         require(std::abs(restored[0]/restored[1]-2)<1e-5,"stereo balance changed");
     });
+    check("cancelling whole-song analysis stops before the next decode block", [] {
+        Decoder decoder;
+        auto p=protracktor::analyseWholeSong(decoder,decoder.currentSubsong(),100,2000,5,
+            [&] { return decoder.renders>=6; });
+        require(decoder.renders==6 && !p.usable() && !p.complete,"cancelled analysis ran on or leaked a profile");
+    });
     check("the whole-song measurement finds a peak the first twenty seconds miss (B74)", [] {
         // Quiet for a minute, one loud moment, then the end: the kind of track Maximised must not misjudge.
         struct LatePeak : Decoder {

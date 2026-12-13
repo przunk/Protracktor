@@ -739,13 +739,26 @@ Java_com_przunk_protracktor_engine_NativeEngine_nativeRenderOpen(JNIEnv *env, jc
 JNIEXPORT jdoubleArray JNICALL
 Java_com_przunk_protracktor_engine_NativeEngine_nativeMeasureLoudness(JNIEnv *env, jclass, jbyteArray data,
     jstring fileName, jobjectArray companionNames, jobjectArray companionData, jboolean vblank, jint subsong, jint width,
-    jboolean whole) {
+    jobject cancellation) {
     return guarded<jdoubleArray>("measureLoudness", [&]() -> jdoubleArray {
         auto backend=openFromJava(env,data,fileName,companionNames,companionData,vblank,nullptr);
         if (!backend) return nullptr;
         const int selected=subsong<0?backend->currentSubsong():subsong;
-        const auto p=whole==JNI_TRUE ? protracktor::analyseWholeSong(*backend,selected,width) :
-            protracktor::analyseLoudness(*backend,selected,width);
+        protracktor::LoudnessProfile p;
+        if (cancellation) {
+            // Synchronous worker call. The Java reference never crosses an audio thread boundary.
+            const auto type=env->GetObjectClass(cancellation);
+            if (!type) return nullptr;
+            const auto poll=env->GetMethodID(type,"getAsBoolean","()Z");
+            if (!poll) return nullptr;
+            p=protracktor::analyseWholeSong(*backend,selected,width,60000,900,[&] {
+                const auto stop=env->CallBooleanMethod(cancellation,poll);
+                return env->ExceptionCheck() || stop==JNI_TRUE;
+            });
+            if (env->ExceptionCheck()) return nullptr;
+        } else {
+            p=protracktor::analyseLoudness(*backend,selected,width);
+        }
         const jdouble values[]={p.seconds,p.lufs,p.peak,p.complete?1.:0.,double(selected)};
         const auto result=env->NewDoubleArray(5);
         if (result) env->SetDoubleArrayRegion(result,0,5,values);

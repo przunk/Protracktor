@@ -35,11 +35,11 @@ class LoudnessProfiles(private val directory: File) {
         }
     }.getOrNull()
 
-    @Synchronized fun write(key: String, profile: LoudnessProfile) {
-        if (!profile.usable || !key.matches(Regex("[a-f0-9]{64}"))) return
+    @Synchronized fun write(key: String, profile: LoudnessProfile): LoudnessProfile {
+        if (!profile.usable || !key.matches(Regex("[a-f0-9]{64}"))) return profile
         val previous=read(key)
         if (previous != null && (previous.complete && !profile.complete ||
-                previous.complete == profile.complete && previous.seconds >= profile.seconds)) return
+                previous.complete == profile.complete && previous.seconds >= profile.seconds)) return previous
         runCatching {
             directory.mkdirs()
             val target=File(directory,"$key.profile")
@@ -59,10 +59,11 @@ class LoudnessProfiles(private val directory: File) {
             directory.listFiles { f -> f.name.matches(Regex("[a-f0-9]{64}\\.profile")) }
                 ?.sortedBy { it.lastModified() }?.dropLast(512)?.forEach { it.delete() }
         } // An evicted/unwritable measurement cache never prevents playback.
+        return profile
     }
 
     companion object {
-        fun contentKey(bytes: ByteArray, name: String, companions: List<Pair<String,ByteArray>>, revision: String): String {
+        fun contentKey(bytes: ByteArray, name: String, companions: List<Pair<String,ByteArray>>, revision: String, vblank: Boolean = false): String {
             val digest=MessageDigest.getInstance("SHA-256")
             fun part(data: ByteArray) {
                 val size=data.size
@@ -70,6 +71,8 @@ class LoudnessProfiles(private val directory: File) {
                 digest.update(data)
             }
             part("loudness-v1:$revision".toByteArray(Charsets.UTF_8))
+            // Keep the shared default identity, separate AMP overrides from ordinary playback.
+            if (vblank) part("timing:vblank".toByteArray(Charsets.UTF_8))
             part(name.toByteArray(Charsets.UTF_8)); part(bytes)
             companions.sortedBy { it.first }.forEach { (n,b) -> part(n.toByteArray(Charsets.UTF_8)); part(b) }
             return digest.digest().joinToString("") { it.toUByte().toString(16).padStart(2,'0') }
