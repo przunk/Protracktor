@@ -10,7 +10,7 @@ been overtaken by work already done, it says so.
 
 ---
 
-## B74. Track volume: each track maximised — built on a branch 2026-12-06, raised 2026-12-04
+## B74. Track volume: each track maximised — accepted 2026-12-14, raised 2026-12-04
 
 Raised by me on 2026-12-04: other apps play louder. A louder normalisation (B73, -14 LUFS with a
 limiter, on `feature/b73-louder-normalization`) was tried first: on the phone a loud SNDH (Jess, Snow
@@ -62,8 +62,13 @@ was 0.68 dB. Night Train measured −12.48 LUFS and Tempest fjortisfacials
 −9.14 LUFS. The gap grew from 3.23 to 3.34 LU. A more aggressive alternative
 tested on the first 53 files increased the gap to 3.62 LU and kept the
 limiter active longer, so it was discarded. Maximised does not equalise
-tracks. Device playback, audible distortion and car listening remain
-unchecked. Local measurements are in `dist/evidence/b74-adaptive/`.
+tracks. Local measurements are in `dist/evidence/b74-adaptive/`.
+
+**2026-12-14 — accepted for develop.** The initial phone listen with APK
+1.14.0 (1740, `1bcb4fc5`) sounded acceptable. The source material made
+crackling hard to distinguish. Listening in the car is still pending.
+Track any further playback issues separately. The automated checks passed
+with 1,785 unit tests, 75 native audio checks and no lint errors.
 
 ## B75. A thin progress line under the floating controls — idea, raised 2026-12-06
 
