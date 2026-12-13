@@ -226,7 +226,7 @@ public:
             // Never apply another mix's profile; reconsider the command when its width arrives.
             const float gain=prepared ? std::bit_cast<float>(static_cast<std::uint32_t>(normalization)) :
                 protracktor::VolumeNormalizer::gainFor({},maximised);
-            normalizer_.configureGain(enabled,gain,prepared,maximised);
+            normalizer_.configureGain(enabled,gain,prepared,maximised,/*smoothUpdates=*/true);
             if (!enabled) continuousMeasurement_=false;
             appliedNormalization_=normalization;
         }

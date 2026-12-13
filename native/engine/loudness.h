@@ -118,7 +118,12 @@ public:
     void configure(bool enabled, const LoudnessProfile& p={}) {
         configureGain(enabled,gainFor(p),p.usable());
     }
-    void configureGain(bool enabled,float gain,bool prepared,bool maximised=false) {
+    void configureGain(bool enabled,float gain,bool prepared,bool maximised=false,bool smoothUpdates=false) {
+        // A whole-song result can arrive during the opening. Spread that correction
+        // over three seconds, but keep setting and mix changes responsive.
+        const bool refining=smoothUpdates && started_ && enabled_ && enabled && prepared_ && prepared && maximised==maximised_;
+        correctionSeconds_=refining ? correctionDuration : 0.;
+        correctionGain_=gain_;
         enabled_=enabled; maximised_=maximised; target_=enabled ? gain : 1.f;
         if (!started_) gain_=target_;
         prepared_=prepared;
@@ -129,7 +134,7 @@ public:
     /** A live mix change invalidates statistics, not the gain currently reaching the listener. */
     void resetMeasurement() {
         continuous_=continuous_ && !hasMeasurement();
-        observedPeak_=0; meter_=LoudnessMeter(); prepared_=false; nextProbe_=3;
+        correctionSeconds_=0; observedPeak_=0; meter_=LoudnessMeter(); prepared_=false; nextProbe_=3;
     }
     bool hasMeasurement() const { return meter_.seconds()>0; }
     void process(float* audio, std::size_t frames, int rate) {
@@ -151,11 +156,23 @@ public:
         // A later worker result may know less about the peak than this playback already does.
         if (enabled_) {
             observedPeak_=std::max(observedPeak_,peak);
-            if (observedPeak_>0) target_=std::min(target_,limit/observedPeak_);
+            if (observedPeak_>0) {
+                const float bound=limit/observedPeak_;
+                if (gain_>bound) correctionSeconds_=0;
+                target_=std::min(target_,bound);
+            }
         }
         const float step=1.f/(std::max(rate,1)*0.1f);
+        const double frameSeconds=1./std::max(rate,1);
         for (std::size_t i=0;i<frames;++i) {
-            gain_+=std::clamp(target_-gain_,-step,step);
+            if (correctionSeconds_>0) {
+                // Keep sub-float steps and follow a tightening peak bound without jumping.
+                correctionGain_+=(target_-correctionGain_)*std::min(1.,frameSeconds/correctionSeconds_);
+                correctionSeconds_=std::max(0.,correctionSeconds_-frameSeconds);
+                gain_=static_cast<float>(correctionGain_);
+            } else {
+                gain_+=std::clamp(target_-gain_,-step,step);
+            }
             // Stereo-linked emergency guard, before focus ducking. Normally the measured peak
             // already limits trim; this catches a later transient outside the analysed prefix.
             const float left=std::isfinite(audio[2*i])?audio[2*i]:0;
@@ -171,6 +188,8 @@ private:
     bool enabled_=false, prepared_=false, started_=false, maximised_=false;
     bool continuous_=true;
     float gain_=1, target_=1, observedPeak_=0;
+    static constexpr double correctionDuration=3.;
+    double correctionSeconds_=0, correctionGain_=1;
     double nextProbe_=3;
     LoudnessMeter meter_;
 };

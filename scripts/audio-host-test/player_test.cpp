@@ -529,6 +529,30 @@ int main() {
         require(std::abs(first[0]-.2f*std::pow(10.,.3))<1e-6f,"wrong integrated gain");
         require(std::abs(first[0]/first[1]-2)<1e-5f,"stereo changed");
     });
+    check("whole-song corrections settle gradually in both directions without delaying peak protection", [] {
+        for (bool max : {false,true}) for (double delta : {-3.,3.}) {
+            Fixture f; f.decoder->left=f.decoder->right=.1f;
+            const double level=max ? -14. : -18.;
+            f.player.setNormalization(true,{20,level,.1,false},max);
+            f.player.start();
+            const int rate=f.stream()->getSampleRate();
+            require(std::abs(f.stream()->render(rate*2).back()-.1f)<1e-6,"wrong opening gain");
+            f.player.setNormalization(true,{180,level-delta,.1,true},max);
+            const float early=f.stream()->render(rate/10).back();
+            require(std::abs(early-.1f)<.003f,"profile replacement stepped in 100 ms");
+            const double end=.1*std::pow(10.,delta/20.);
+            const double progress=(f.stream()->render(rate).back()-.1)/(end-.1);
+            require(progress>.2 && progress<.6,"no gradual correction");
+            require(std::abs(f.stream()->render(rate*2).back()-end)<1e-5,"correction never settled");
+            f.player.setNormalization(true,{200,level-6,.1,true},max);
+            f.stream()->render(rate/10);
+            f.decoder->left=2.f;
+            const float limit=max ? protracktor::VolumeNormalizer::maximisedCeiling : protracktor::VolumeNormalizer::ceiling;
+            require(f.stream()->render()[0]<=limit+1e-6,"peak guard waited for the ramp");
+            f.decoder->left=.1f;
+            require(f.stream()->render(rate/4).back()<=.05f,"live attenuation waited for the ramp");
+        }
+    });
     check("a new subsong cannot inherit the previous tune's boost", [] {
         Fixture f; f.decoder->left=.01f; f.decoder->right=.01f;
         f.player.setNormalization(true,{20,-45,.01,true}); f.player.start();
