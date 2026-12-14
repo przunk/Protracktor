@@ -86,8 +86,9 @@ when the line moves by one of 400 steps, not on every position tick.
 `FloatingControlsPanelTest` (2 dp, under the buttons, inside the panel, drags, no action),
 `FloatingProgressLineTest` (the played part's drawn length at 0, a half and 0.9, from pixels),
 `FloatingPanelColoursTest` (played against the panel and the rest at least 3:1, four schemes, over black
-and white); each of ten rules broken once (`dist/evidence/b75-floating-progress/`). **Not checked:** the
-panel on the phone, over other apps, and how often it redraws there.
+and white); each of ten rules broken once (`dist/evidence/b75-floating-progress/`); the full forced suite
+on `fdbf7e56`, 1790 tests and lint clean. **On my phone**, APK 1744 (`fdbf7e56`), 2026-12-14: it looks
+good and I found no problems.
 
 ## B72. Left and right volume (balance) — merged into develop 2026-12-05, raised 2026-12-04
 
