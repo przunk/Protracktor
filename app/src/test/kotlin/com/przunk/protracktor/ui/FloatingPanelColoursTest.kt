@@ -48,6 +48,20 @@ class FloatingPanelColoursTest {
         }
     }
 
+    /** 3 to 1 is the measure for shapes rather than text: the played part must stand out from both. */
+    @Test fun `the progress line's played part stands out from the panel and from the rest of the line (B75)`() {
+        for ((name, scheme) in schemes) {
+            val colours = FloatingPanelColours.of(scheme)
+            for (under in listOf(Color.Black, Color.White)) {
+                val panel = colours.panel.compositeOver(under)
+                val rest = colours.unplayed.compositeOver(panel)
+                val played = colours.played.compositeOver(panel)
+                for ((what, ratio) in mapOf("panel" to contrast(played, panel), "rest" to contrast(played, rest)))
+                    assertTrue("$name over $under: played against $what $ratio", ratio >= 3f)
+            }
+        }
+    }
+
     @Test fun `each scheme gives its own panel`() {
         assertEquals(schemes.size, schemes.values.map { FloatingPanelColours.of(it).panel }.toSet().size)
     }

@@ -46,9 +46,9 @@ class FloatingColoursScreensTest {
     private val darkPanel = Color(0xDC101820)
 
     private fun today(scheme: ColorScheme) = FloatingPanelColours(darkPanel, Color.White, Color.White.copy(alpha = .8f),
-        Color.White.copy(alpha = .08f), Color.White)
+        Color.White.copy(alpha = .08f), Color.White, scheme.primary, Color.White.copy(alpha = .2f))
     private fun darkAccent(scheme: ColorScheme) = FloatingPanelColours(darkPanel, Color.White, Color.White.copy(alpha = .8f),
-        scheme.secondaryContainer, scheme.onSecondaryContainer)
+        scheme.secondaryContainer, scheme.onSecondaryContainer, scheme.primary, Color.White.copy(alpha = .2f))
     private fun darkLine(scheme: ColorScheme) = today(scheme).copy(tune = scheme.primary)
 
     @Composable private fun Map(dark: Boolean) = Canvas(Modifier.fillMaxSize()) {

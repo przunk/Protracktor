@@ -224,6 +224,42 @@ class FloatingControlsPanelTest {
             }
     }
 
+    private fun progress(value: Float?) { compose.runOnIdle { model.value = model.value.copy(progress = value) }; compose.waitForIdle() }
+
+    @Test fun `the progress line sits under the buttons, 2 dp, and only while there is one (B75)`() {
+        show()
+        compose.onNodeWithTag("floating-progress").assertDoesNotExist()
+        val without = panelHeight()
+        progress(.5f)
+        val line = compose.onNodeWithTag("floating-progress", useUnmergedTree = true).assertExists()
+        val bounds = line.fetchSemanticsNode().boundsInRoot
+        val panel = compose.onNodeWithTag("floating-panel").fetchSemanticsNode().boundsInRoot
+        val density = activity.get().resources.displayMetrics.density
+        assertEquals(2f, bounds.height / density, .01f)
+        assertTrue(bounds.left >= panel.left && bounds.right <= panel.right && bounds.bottom <= panel.bottom)
+        for (tag in listOf("previous", "play", "next", "heart"))
+            assertTrue(tag, compose.onNodeWithTag("floating-$tag").fetchSemanticsNode().boundsInRoot.bottom <= bounds.top)
+        assertTrue("the line adds little", (panelHeight() - without) / density <= 5f)
+
+        progress(0f)
+        compose.onNodeWithTag("floating-progress", useUnmergedTree = true).assertExists()
+        progress(null)
+        assertEquals(without, panelHeight())
+    }
+
+    @Test fun `the progress line is no stop for TalkBack, has nothing to press and drags the panel (B75)`() {
+        show()
+        progress(.5f)
+        compose.onNodeWithTag("floating-progress", useUnmergedTree = true).assertHasNoClickAction()
+        val node = compose.onNodeWithTag("floating-progress", useUnmergedTree = true).fetchSemanticsNode()
+        assertTrue("says nothing", node.config.none { it.key.name != "TestTag" })
+        gesture("progress")
+        assertTrue(events.isEmpty() && moves.isEmpty())
+        gesture("progress", Offset(40f, 0f))
+        assertTrue(moves.any { it.first != 0 })
+        assertTrue(events.isEmpty())
+    }
+
     @Test fun `the tune's line drags the panel and a tap on it does nothing`() {
         show()
         tune("Space Debris")

@@ -7,6 +7,7 @@ import android.content.Context
 import android.os.SystemClock
 import android.view.accessibility.AccessibilityManager
 import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -23,6 +24,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
@@ -32,6 +36,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.res.vectorResource
 import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.liveRegion
@@ -158,6 +163,7 @@ internal fun FloatingControlsPanel(
                         actions.forEach { FloatingActionButton(it, Modifier.weight(1f).heightIn(min = 64.dp)) }
                     }
                 }
+                state.progress?.let { FloatingProgressLine(it, colours) }
             }
         }
     }
@@ -174,6 +180,9 @@ internal data class FloatingPanelColours(
     val tune: Color,
     val button: Color,
     val onButton: Color,
+    /** The progress line (B75): what has played, and the faint rest of the tune. */
+    val played: Color,
+    val unplayed: Color,
 ) {
     companion object {
         fun of(scheme: ColorScheme) = FloatingPanelColours(
@@ -182,9 +191,34 @@ internal data class FloatingPanelColours(
             tune = scheme.onSurfaceVariant,
             button = scheme.secondaryContainer,
             onButton = scheme.onSecondaryContainer,
+            played = scheme.primary,
+            unplayed = scheme.onSurfaceVariant.copy(alpha = .2f),
         )
     }
 }
+
+/**
+ * **How far the tune has played** (B75, raised 2026-12-06): a thin line under the buttons, in the
+ * collapsed dock's colours. Only to look at: too thin to aim a finger at, and a finger on the panel
+ * drags it -- seeking stays in the app. Left out of TalkBack, which would otherwise stop on it between
+ * the buttons and the panel's actions; the app's own bar says where the tune is.
+ */
+@Composable
+private fun FloatingProgressLine(progress: Float, colours: FloatingPanelColours) {
+    Box(
+        Modifier.fillMaxWidth().padding(horizontal = 8.dp).height(FLOATING_PROGRESS_LINE)
+            .testTag("floating-progress").clearAndSetSemantics {}
+            .drawBehind {
+                val corner = CornerRadius(size.height / 2f)
+                drawRoundRect(colours.unplayed, cornerRadius = corner)
+                val played = progress.coerceIn(0f, 1f) * size.width
+                if (played > 0f) drawRoundRect(colours.played, size = Size(played, size.height), cornerRadius = corner)
+            },
+    )
+}
+
+/** 2 dp, not the 1 px first thought of: a physical pixel on a phone is thinner than a hair. */
+internal val FLOATING_PROGRESS_LINE = 2.dp
 
 private data class FloatingAction(
     val icon: ImageVector,
