@@ -67,6 +67,7 @@ fun RandomScreen(
     contentPadding: PaddingValues,
     modifier: Modifier = Modifier,
     onReroll: () -> Unit = {},
+    onPickDownloads: () -> Unit = {},
     onEnqueue: ((TrackRef) -> Unit)? = null,
     onUseForAlarms: ((TrackRef) -> Unit)? = null,
 ) {
@@ -80,11 +81,15 @@ fun RandomScreen(
             // is momentary -- entering rolls at once, so it is what a slow first fetch looks like
             // rather than a state anybody sits in. "Nothing to pick from" is a dead end, and a
             // screen that says "Rolling…" for ever while nothing arrives is a screen telling lies.
+            val rolling = state.rolling || state.randomMode && state.loadingTrack && !state.manualCurrent
+            val nothing = state.randomExhausted && !rolling
             Text(
                 text = stringResource(
                     when {
-                        state.randomMode && state.loadingTrack && !state.manualCurrent -> R.string.random_rolling
-                        state.randomExhausted -> R.string.random_nothing_to_pick
+                        rolling -> R.string.random_rolling
+                        nothing && !browse.hasCatalogueMusic -> R.string.random_nothing_held
+                        nothing && browse.randomScope != RandomScope.Everything -> R.string.random_nothing_to_pick
+                        // Everything, with an index here: it arrived after the dice looked.
                         else -> R.string.random_list_empty
                     }
                 ),
@@ -92,6 +97,16 @@ fun RandomScreen(
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.fillMaxWidth().padding(24.dp),
             )
+            // The way on (B76). The filter is the button in the heading above.
+            if (nothing) {
+                if (browse.hasCatalogueMusic) {
+                    OfferButton(PlayerIcons.Dice, stringResource(R.string.nav_random), onReroll,
+                        Modifier.padding(horizontal = 24.dp))
+                } else {
+                    OfferButton(PlayerIcons.Download, stringResource(R.string.download_pick_open), onPickDownloads,
+                        Modifier.padding(horizontal = 24.dp))
+                }
+            }
             return@Column
         }
 

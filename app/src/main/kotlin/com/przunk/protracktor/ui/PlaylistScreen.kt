@@ -63,6 +63,7 @@ import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
@@ -110,6 +111,9 @@ fun PlaylistScreen(
     onEnqueue: ((TrackRef) -> Unit)? = null,
     onUseForAlarms: ((TrackRef) -> Unit)? = null,
     searchQuery: String = "",
+    onRandom: () -> Unit = {},
+    /** A catalogue's index is here, so the empty screen offers its music, not its download (B76). */
+    hasCatalogue: Boolean = false,
 ) {
     if (state.queue.tracks.isEmpty()) {
         if (stateKnown) {
@@ -117,6 +121,8 @@ fun PlaylistScreen(
                 onBrowse = onBrowse,
                 onPickDownloads = onPickDownloads,
                 canBrowse = canBrowse,
+                onRandom = onRandom,
+                hasCatalogue = hasCatalogue,
                 contentPadding = contentPadding,
                 modifier = modifier,
             )
@@ -733,7 +739,9 @@ private fun TrackRow(
 private fun EmptyPlaylist(
     onBrowse: () -> Unit,
     onPickDownloads: () -> Unit,
+    onRandom: () -> Unit,
     canBrowse: Boolean,
+    hasCatalogue: Boolean,
     contentPadding: PaddingValues,
     modifier: Modifier = Modifier,
 ) {
@@ -752,34 +760,46 @@ private fun EmptyPlaylist(
             )
             Text(
                 text = stringResource(
-                    if (canBrowse) R.string.playlist_empty_body else R.string.playlist_empty_body_nothing_held
+                    when {
+                        hasCatalogue -> R.string.playlist_empty_body_catalogue
+                        canBrowse -> R.string.playlist_empty_body
+                        else -> R.string.playlist_empty_body_nothing_held
+                    }
                 ),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 textAlign = TextAlign.Center,
             )
-            // The same pair the top bar's actions and the follow-track button use, rather than
-            // the primary colour a bare `Button` defaults to. This is the same *offer* as Browse
-            // up there, and two controls that do the same thing should not be told apart by
-            // their colour.
-            Button(
-                onClick = if (canBrowse) onBrowse else onPickDownloads,
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = MaterialTheme.colorScheme.secondaryContainer,
-                    contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
-                ),
-            ) {
-                Icon(
-                    imageVector = if (canBrowse) PlayerIcons.Cloud else PlayerIcons.Download,
-                    contentDescription = null,
-                    modifier = Modifier.padding(end = 8.dp),
-                )
-                Text(
-                    stringResource(
-                        if (canBrowse) R.string.action_browse else R.string.download_pick_open
-                    )
-                )
+            if (hasCatalogue) {
+                OfferButton(PlayerIcons.Cloud, stringResource(R.string.action_browse), onBrowse)
+                OfferButton(PlayerIcons.Dice, stringResource(R.string.nav_random), onRandom)
+            } else if (canBrowse) {
+                OfferButton(PlayerIcons.Cloud, stringResource(R.string.action_browse), onBrowse)
+            } else {
+                OfferButton(PlayerIcons.Download, stringResource(R.string.download_pick_open), onPickDownloads)
             }
         }
+    }
+}
+
+/**
+ * The way on from an empty screen: an icon and a label, centred in the space.
+ *
+ * The same pair the top bar's actions and the follow-track button use, rather than the primary
+ * colour a bare `Button` defaults to. This is the same *offer* as Browse up there, and two controls
+ * that do the same thing should not be told apart by their colour.
+ */
+@Composable
+internal fun OfferButton(icon: ImageVector, label: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
+    Button(
+        onClick = onClick,
+        modifier = modifier,
+        colors = ButtonDefaults.buttonColors(
+            containerColor = MaterialTheme.colorScheme.secondaryContainer,
+            contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+        ),
+    ) {
+        Icon(icon, contentDescription = null, modifier = Modifier.padding(end = 8.dp))
+        Text(label)
     }
 }

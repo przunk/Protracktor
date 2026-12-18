@@ -186,7 +186,8 @@ That baseline's queue sheet is read-only and full-height, with row playback and 
 not removal/reordering. Reopening Random preserves its record and does not steal transport from
 an author collection. Next supplies ordinary new draws; double-tapping the dice starts a new
 Random record with the same filter. A single dice tap does nothing; provide help and accessibility.
-First-ever Random entry still starts automatically. C97's heard-history boundary is preserved.
+First-ever Random entry still starts automatically. Since B76 (2026-12-18) it draws first: what plays
+goes on until there is a pick, and stays if there is none. C97's heard-history boundary is preserved.
 
 [Full decisions, transitions, architecture, APK interchange and tests](QUEUE_EXPERIMENT.md).
 The historical test-only code-1221 exception ended before integration; all new builds use the

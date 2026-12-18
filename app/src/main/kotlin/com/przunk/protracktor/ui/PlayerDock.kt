@@ -209,7 +209,7 @@ fun PlayerDock(
                             .padding(start = 12.dp, top = 8.dp, bottom = 8.dp),
                     ) {
                             Text(
-                                text = loaded?.title ?: stringResource(if (state.loadingTrack && state.randomMode) R.string.random_rolling else R.string.dock_idle_title),
+                                text = loaded?.title ?: stringResource(if (state.rolling || state.loadingTrack && state.randomMode) R.string.random_rolling else R.string.dock_idle_title),
                                 // A title that does not fit scrolls rather than losing its end (A54); one
                                 // that fits stands still, which the marquee decides by measuring.
                                 modifier = Modifier.fillMaxWidth()

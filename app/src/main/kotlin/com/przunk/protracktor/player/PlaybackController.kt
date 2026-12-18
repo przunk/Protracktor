@@ -2190,7 +2190,7 @@ class PlaybackController private constructor(private val context: Context) {
 
     /** Reopening Random is navigation; only its first entry starts a session. */
     fun openRandom() {
-        if (randomSession == 0L) playRandom()
+        if (randomSession == 0L && !_state.value.rolling) playRandom()
     }
 
     /**
@@ -2232,16 +2232,52 @@ class PlaybackController private constructor(private val context: Context) {
         prepareRandomQueue()
     }
 
-    /** Explicit double-tap reset: new Random record, same filter, global History untouched. */
+    private var rollJob: Job? = null
+
+    /**
+     * Explicit double-tap reset: new Random record, same filter, global History untouched.
+     *
+     * **It looks before it stops anything** (B76). Stopping first left silence and a message when
+     * nothing was indexed; now the current tune goes on until there is a pick, and stays if there
+     * is none. Starting something else meanwhile, or pausing, calls the draw off.
+     */
     fun playRandom() {
         if (alarmBlocksPlayback { playRandom() }) return
+        cancelRoll()
+        val epoch = playbackEpoch
+        _state.update { it.copy(rolling = true, randomExhausted = false) }
+        val roll = scope.launch(start = kotlinx.coroutines.CoroutineStart.LAZY) {
+            try {
+                val picks = sampleRandom(READ_AHEAD)
+                when {
+                    epoch != playbackEpoch -> Unit
+                    picks.isEmpty() -> sayNothingToPick()
+                    else -> startRandomSession(picks)
+                }
+            } finally {
+                // A newer draw owns the flag once it has replaced this one.
+                if (rollJob === coroutineContext[Job]) cancelRoll()
+            }
+        }
+        rollJob = roll
+        roll.start()
+    }
+
+    private fun cancelRoll() {
+        val roll = rollJob ?: return
+        rollJob = null
+        roll.cancel()
+        _state.update { it.copy(rolling = false) }
+    }
+
+    private fun startRandomSession(picks: List<TrackRef>) {
         val epoch = ++playbackEpoch
         stopPlayback()
         randomHistory.clear()
         randomSession++
         failedRandomPicks = 0
         _state.update { it.preparingRandom(randomSession) }
-        launchRandomAdvance(epoch)
+        launchRandomAdvance(epoch, drawn = picks)
     }
 
     private fun randomNext(placement: SchedulePlacement = SchedulePlacement.APPEND, autoPlay: Boolean = true) {
@@ -2252,9 +2288,12 @@ class PlaybackController private constructor(private val context: Context) {
     }
 
     private fun launchRandomAdvance(epoch: Long, placement: SchedulePlacement = SchedulePlacement.REPLACE,
-        autoPlay: Boolean = true) {
+        autoPlay: Boolean = true, drawn: List<TrackRef> = emptyList()) {
         scope.launch {
-            try { advanceRandom(epoch, placement, autoPlay) }
+            try {
+                if (drawn.isNotEmpty()) randomHistory.fill(drawn.size, overdraw = 1) { drawn }
+                advanceRandom(epoch, placement, autoPlay)
+            }
             finally {
                 if (epoch == playbackEpoch) _state.update { it.copy(loadingTrack = false) }
             }
@@ -2312,16 +2351,7 @@ class PlaybackController private constructor(private val context: Context) {
             pick = randomHistory.advance()
         }
         if (pick == null) {
-            // Which sentence depends on the scope, because "nothing is indexed" is only true of
-            // the unnarrowed dice. The chips are disabled when they would draw nothing, so a
-            // narrowed dice that comes back empty means the index went away underneath it -- and
-            // being told to index a catalogue, having just indexed one, teaches nothing.
-            val empty = when (_browse.value.randomScope) {
-                is RandomScope.Everything -> localized.getString(R.string.notice_random_nothing_indexed)
-                is RandomScope.OnPlatform -> localized.getString(R.string.notice_random_nothing_for_platform)
-                is RandomScope.Favourites -> localized.getString(R.string.notice_random_no_favourites)
-            }
-            _state.update { it.copy(message = Message(empty), randomExhausted = true) }
+            sayNothingToPick()
             return
         }
 
@@ -2330,6 +2360,19 @@ class PlaybackController private constructor(private val context: Context) {
         // No suspension between cursor publication and handing that same pick to playback.
         playTransient(pick, placement = placement, autoPlay = autoPlay)
         prepareRandomQueue()
+    }
+
+    private fun sayNothingToPick() {
+        // Which sentence depends on the scope, because "nothing is indexed" is only true of
+        // the unnarrowed dice. The chips are disabled when they would draw nothing, so a
+        // narrowed dice that comes back empty means the index went away underneath it -- and
+        // being told to index a catalogue, having just indexed one, teaches nothing.
+        val empty = when (_browse.value.randomScope) {
+            is RandomScope.Everything -> localized.getString(R.string.notice_random_nothing_indexed)
+            is RandomScope.OnPlatform -> localized.getString(R.string.notice_random_nothing_for_platform)
+            is RandomScope.Favourites -> localized.getString(R.string.notice_random_no_favourites)
+        }
+        _state.update { it.copy(message = Message(empty), randomExhausted = true) }
     }
 
     /** Replenish speculation at the end of the heard record, even when replaying its middle. */
@@ -2341,19 +2384,19 @@ class PlaybackController private constructor(private val context: Context) {
         }
     }
 
-    private suspend fun fillRandomQueue(ahead: Int) {
+    private suspend fun fillRandomQueue(ahead: Int) = randomHistory.fill(ahead, OVERDRAW, ::sampleRandom)
+
+    private suspend fun sampleRandom(count: Int): List<TrackRef> {
         val scope = _browse.value.randomScope
         val platforms = when (scope) {
             is RandomScope.Everything, is RandomScope.Favourites -> emptySet()
             is RandomScope.OnPlatform -> setOf(scope.platformId)
         }
-        randomHistory.fill(ahead, OVERDRAW) { count ->
-            catalogues.randomSample(
-                count,
-                platforms = platforms,
-                favouritesOnly = scope is RandomScope.Favourites,
-            ).map(CatalogueTracks::referenceOf)
-        }
+        return catalogues.randomSample(
+            count,
+            platforms = platforms,
+            favouritesOnly = scope is RandomScope.Favourites,
+        ).map(CatalogueTracks::referenceOf)
     }
 
     /**
@@ -2369,7 +2412,8 @@ class PlaybackController private constructor(private val context: Context) {
         playlistSession.scheduleSave()
         randomHistory.changeScope()
         publishRandomPicks()
-        if (_state.value.randomMode) {
+        if (_state.value.rolling) playRandom()
+        else if (_state.value.randomMode) {
             if (_state.value.loadingTrack && openJob == null && alarmBootstrap == null) randomNext()
             else prepareRandomQueue()
         }
@@ -2507,6 +2551,12 @@ class PlaybackController private constructor(private val context: Context) {
     fun searchFor(query: String) = browseWorkflow.searchFor(query)
 
     fun setSearchScope(scope: SearchScope) = browseWorkflow.setSearchScope(scope)
+
+    /** Search within one archive, from its row in the list of catalogues (B76). */
+    fun searchCatalogue(id: String) {
+        openDomain(BrowseDomain.SEARCH)
+        browseWorkflow.narrowSearchTo(id)
+    }
 
     private fun refreshPlatformCounts() = catalogueBrowser.refreshPlatformCounts()
 
@@ -3231,6 +3281,7 @@ class PlaybackController private constructor(private val context: Context) {
             return
         }
         if (_state.value.playing) {
+            cancelRoll() // as in pause()
             sampleListening()
             listening.baseline(open.positionSeconds(), playing = false)
             open.stop()
@@ -3275,6 +3326,7 @@ class PlaybackController private constructor(private val context: Context) {
 
     /** Stops playing without forgetting what was loaded. Used by the notification's stop action. */
     private fun cancelPendingPlayback() {
+        cancelRoll()
         retireAlarmIntent()
         ++playbackEpoch
         stopPlayback()
@@ -3282,6 +3334,8 @@ class PlaybackController private constructor(private val context: Context) {
     }
 
     fun pause() {
+        // Pausing while the dice looks means "no music", not "not this tune".
+        cancelRoll()
         if (alarmBootstrap != null || _state.value.loadingTrack) {
             cancelPendingPlayback()
             return
@@ -3322,6 +3376,8 @@ class PlaybackController private constructor(private val context: Context) {
     // --- internals ----------------------------------------------------------------------------
 
     private fun handleTrackEnded(confirmedEnd: Boolean = true) {
+        // The dice are looking for what comes next. If they find nothing, the next tick asks again.
+        if (_state.value.rolling) return
         // The unknown-length timeout is not evidence that a short tune was heard through.
         sampleListening(completed = confirmedEnd)
         // A file with more tunes in it runs on into the next one, but only in "play all". Off, a

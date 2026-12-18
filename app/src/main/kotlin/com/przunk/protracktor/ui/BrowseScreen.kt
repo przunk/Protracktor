@@ -118,6 +118,7 @@ fun BrowseScreen(
     onDownloadSongMetadata: () -> Unit,
     onDownloadReplayRoutines: () -> Unit,
     onOpenCatalogue: (CatalogueSummary) -> Unit,
+    onSearchCatalogue: (String) -> Unit = {},
     onOpenGroup: (String) -> Unit,
     onRandom: () -> Unit,
     onChooseRandomScope: () -> Unit,
@@ -302,6 +303,7 @@ fun BrowseScreen(
                     onDownloadSongMetadata = onDownloadSongMetadata,
                     onDownloadReplayRoutines = onDownloadReplayRoutines,
                     onOpenCatalogue = onOpenCatalogue,
+                    onSearchCatalogue = onSearchCatalogue,
                     onOpenGroup = onOpenGroup,
                     filter = filter,
                     below = below,
@@ -801,6 +803,7 @@ private fun OnlineDomain(
     onDownloadSongMetadata: () -> Unit,
     onDownloadReplayRoutines: () -> Unit,
     onOpenCatalogue: (CatalogueSummary) -> Unit,
+    onSearchCatalogue: (String) -> Unit,
     onOpenGroup: (String) -> Unit,
     filter: String,
     below: TunesBelow,
@@ -987,10 +990,13 @@ private fun OnlineDomain(
                     },
                     // Only openable once there is an index. Tapping an empty catalogue and landing
                     // on an empty list would teach nothing about why.
-                    modifier = if (catalogue.indexed && !catalogue.isOnlineOnly) {
-                        Modifier.clickable { onOpenCatalogue(catalogue) }
-                    } else {
-                        Modifier
+                    // A live archive has no list to open, so its row opens Search on it (B76).
+                    modifier = when {
+                        catalogue.isOnlineOnly -> Modifier.clickable(
+                            onClickLabel = stringResource(R.string.domain_search_title),
+                        ) { onSearchCatalogue(catalogue.id) }
+                        catalogue.indexed -> Modifier.clickable { onOpenCatalogue(catalogue) }
+                        else -> Modifier
                     },
                 )
             }

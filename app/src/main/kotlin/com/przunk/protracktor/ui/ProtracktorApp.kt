@@ -703,6 +703,7 @@ fun ProtracktorApp(
                         onDownloadSongMetadata = viewModel::downloadSongMetadata,
                         onDownloadReplayRoutines = viewModel::downloadReplayRoutines,
                         onOpenCatalogue = viewModel::openCatalogue,
+                        onSearchCatalogue = viewModel::searchCatalogue,
                         onOpenGroup = viewModel::openGroup,
                         // **Open, not just play.** Starting a tune and dropping back onto a playlist
                         // behind glass says nothing about what the dice did; this opens the record it is
@@ -757,6 +758,7 @@ fun ProtracktorApp(
                         listState = randomState,
                         onPlayAt = viewModel::playRandomAt,
                         onReroll = viewModel::playRandom,
+                        onPickDownloads = { choosingDownloads = true },
                         onEnqueue = { viewModel.enqueueTrack(it) },
                         onUseForAlarms = (viewModel::useForAlarms).takeIf { com.przunk.protracktor.alarms.api.MusicAlarms.enabled },
                         onRemoveAt = viewModel::removeRandomAt,
@@ -793,6 +795,8 @@ fun ProtracktorApp(
                         // Nothing indexed and no folder granted means Browse opens on a list of
                         // archives that all say "no index" -- a way in that leads nowhere.
                         canBrowse = browse.hasSomethingToBrowse,
+                        hasCatalogue = browse.hasCatalogueMusic,
+                        onRandom = { openTab(ShellTab.RANDOM) },
                         // Both halves: the playlist comes from one read and what is held from
                         // another, and the empty screen must not speak before either has landed.
                         stateKnown = state.restored && browse.knowsWhatIsHeld,
@@ -886,6 +890,8 @@ fun ProtracktorApp(
             onDownloadFavourites = viewModel::downloadFavourites,
             onPick = {
                 viewModel.setRandomScope(it)
+                // Chosen over a Random that found nothing: the new filter is the way on from there.
+                if (atRandom) viewModel.openRandom()
                 choosingRandomScope = false
             },
             onDismiss = { choosingRandomScope = false },

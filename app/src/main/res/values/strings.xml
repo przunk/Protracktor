@@ -67,11 +67,13 @@
     <string name="random_playing_title">Playing at random</string>
     <string name="random_filter">Filter</string>
     <string name="random_rolling">Rolling…</string>
-    <string name="random_nothing_to_pick">Nothing to pick from. Index a catalogue, or widen the filter.</string>
+    <string name="random_nothing_to_pick">Nothing to pick from with this filter. Choose another one.</string>
+    <string name="random_nothing_held">Nothing to pick from yet. Download a catalogue and Random has music to choose from.</string>
 
     <string name="playlist_default_name">Playlist</string>
     <string name="playlist_empty_title">Nothing here yet</string>
     <string name="playlist_empty_body">Browse to download one of the online catalogues, or add a folder of modules from this phone.</string>
+    <string name="playlist_empty_body_catalogue">There is music in Browse. Add tunes from there, or let Random choose.</string>
     <string name="playlist_empty_body_nothing_held">Nothing to browse yet. Download a catalogue and half a million tracks are yours to look through, offline.</string>
 
     <plurals name="track_count">
@@ -306,7 +308,7 @@
     <string name="search_no_catalogues">No catalogue is indexed yet.</string>
     <string name="field_file">File</string>
 
-    <string name="browse_title">Add music</string>
+    <string name="browse_title">Browse</string>
 
     <string name="browsing_author">Browsing author</string>
     <string name="browse_body">Pick a folder and everything playable inside it is added, subfolders included.</string>

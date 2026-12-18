@@ -830,4 +830,36 @@ class BrowseWorkflowTest {
         assertTrue(f.browse.value.tracks.isEmpty())
         assertEquals(1, f.liveResults.size)
     }
+
+    // B76: The Mod Archive's row in the list of catalogues opens Search on it.
+
+    @Test fun `an archive's row narrows Search to it and Back returns to the list with the old scope`() = runBlocking {
+        val f = Fixture(this)
+        f.browse.update { it.copy(searchScope = SearchScope.Local) }
+        f.workflow.openDomain(BrowseDomain.SEARCH)
+        f.workflow.narrowSearchTo(ModArchive.id)
+        assertEquals(SearchScope.Online(setOf(ModArchive.id)), f.browse.value.searchScope)
+        assertEquals("", f.browse.value.query)
+        assertTrue(f.browse.value.tracks.isEmpty())
+        assertFalse(f.browse.value.searched)
+        assertTrue(f.workflow.browseBack())
+        assertEquals(BrowseDomain.ONLINE, f.browse.value.domain)
+        assertEquals(SearchScope.Local, f.browse.value.searchScope)
+        assertNull(f.browse.value.searchFromCatalogue)
+        drain()
+    }
+
+    @Test fun `a scope changed by hand after the archive's row makes it an ordinary search`() = runBlocking {
+        val f = Fixture(this)
+        f.workflow.openDomain(BrowseDomain.SEARCH)
+        f.workflow.narrowSearchTo(ModArchive.id)
+        f.workflow.setSearchScope(SearchScope.ByPlatform())
+        assertTrue(f.workflow.browseBack())
+        assertEquals(BrowseDomain.SEARCH, f.browse.value.domain)
+        assertEquals(SearchScope.Everywhere, f.browse.value.searchScope)
+        f.workflow.setSearchScope(SearchScope.Local)
+        f.workflow.openDomain(BrowseDomain.HISTORY)
+        assertEquals(SearchScope.Local, f.browse.value.searchScope)
+        drain()
+    }
 }

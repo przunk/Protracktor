@@ -15,7 +15,9 @@ been overtaken by work already done, it says so.
 From a friend's review of the interface, made with Codex. First steps for a new listener, the track's details
 and the queue's rows, the playing row's contrast, and "not heard yet" in Random, in three stages:
 [the plan](PLAN_UX_2026-12.md), with what was declined. For later, not planned: a whole playlist downloaded
-for offline use; recently visited authors and games. Nothing is built.
+for offline use; recently visited authors and games.
+
+**Stage 1 is built on `feature/b76-first-steps`, 2026-12-18**, and waits for my check on the phone.
 
 ## B74. Track volume: each track maximised — accepted 2026-12-14, raised 2026-12-04
 

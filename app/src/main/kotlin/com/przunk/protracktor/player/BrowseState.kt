@@ -99,6 +99,8 @@ data class BrowseState(
     val arrivedByJump: Boolean = false,
     /** Saved places opens a complete route in one step; Back returns to that list. */
     val returnToSavedPlaces: Boolean = false,
+    /** Search was opened on one archive from the list of catalogues; leaving it undoes that (B76). */
+    val searchFromCatalogue: SearchFromCatalogue? = null,
     /** How many SID tunes HVSC has given us a length for. Zero until the database is downloaded. */
     val songLengthCount: Int = 0,
     /** How many tunes the songdb metadata table describes. Zero until it is downloaded. */
@@ -240,7 +242,11 @@ data class BrowseState(
      * decides is only what the *empty playlist* offers as the way on.
      */
     val hasSomethingToBrowse: Boolean
-        get() = catalogues.any { it.trackCount > 0 } || folders.isNotEmpty()
+        get() = hasCatalogueMusic || folders.isNotEmpty()
+
+    /** Whether a catalogue's index is here: what Random draws from. */
+    val hasCatalogueMusic: Boolean
+        get() = catalogues.any { it.trackCount > 0 }
 
     /**
      * Whether both halves of the songdb tick are here: the metadata and, since A52, the lengths.
