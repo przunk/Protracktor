@@ -10,6 +10,13 @@ been overtaken by work already done, it says so.
 
 ---
 
+## B76. Interface changes from the December review — planned 2026-12-18
+
+From a friend's review of the interface, made with Codex. First steps for a new listener, the track's details
+and the queue's rows, the playing row's contrast, and "not heard yet" in Random, in three stages:
+[the plan](PLAN_UX_2026-12.md), with what was declined. For later, not planned: a whole playlist downloaded
+for offline use; recently visited authors and games. Nothing is built.
+
 ## B74. Track volume: each track maximised — accepted 2026-12-14, raised 2026-12-04
 
 Raised by me on 2026-12-04: other apps play louder. A louder normalisation (B73, -14 LUFS with a
