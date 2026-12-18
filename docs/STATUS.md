@@ -114,6 +114,20 @@ and whether its map is newer than the one of 2026-11-22.
 **Closed 2026-12-05:** the phone was running an older build than APK 1709, as I found in Settings → About;
 with 1709 the folders are there, MTM among them.
 
+## C151 One native crash in the YM2612 emulator on 1.4.0 — cause not confirmed, reported by Play 2026-11-02
+
+Play Console shows one occurrence: `SIGSEGV` in `Ym2612_NukedImpl::OPN2_Generate` of
+`libprotracktor_engine.so`, version 1304 (1.4.0), Google Pixel 6a, Android 16 (SDK 36). It is the only
+occurrence I have seen there, and Play shows only that one frame. The file and the action are not known.
+The YM2612 is the Mega Drive's sound chip, so the tune was probably a VGM, VGZ or GYM.
+
+**Likely, not confirmed: C140's race** (a tune closed while it seeks). In 1.4.0 the seek ran on a worker
+(`PlaybackController`, `seekTo` under `Dispatchers.IO`) while `nativeClose` deleted the player with nothing
+to make it wait, and a seek in game-music-emu renders up to the new place, through this function. C140 was
+fixed in 1.10.0. One frame cannot tell a seek from ordinary playback or a loudness measurement, so a
+different fault is not ruled out. No code changed. Return to it if Play shows this function on 1.10.0 or
+later, or a trace with more frames.
+
 ## C149 A shell test can run out of time while the app starts — open, seen 2026-11-30
 
 `BrowseRootNavigationTest`, *Browse opens root after walking out of an online author*, failed once in the full
