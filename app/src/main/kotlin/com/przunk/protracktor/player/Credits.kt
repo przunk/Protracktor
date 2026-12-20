@@ -37,14 +37,10 @@ internal object Credits {
 
     /** The author to show for [track], by the rule above, or blank when nothing names one. */
     fun author(track: TrackRef): String {
-        val stored = named(track, track.author)
         val catalogue = Catalogue.owning(track.id)
-            ?: return stored ?: track.subtitle.substringAfterLast('/').substringAfterLast(" \u00b7 ")
+            ?: return named(track, track.author) ?: track.subtitle.substringAfterLast('/').substringAfterLast(" \u00b7 ")
         val path = catalogue.pathFrom(track.id).orEmpty()
-        val key = catalogue.authorKeyOf(path)
-        // What the row learned by opening the file, or was given by an imported list: not Browse's
-        // folder, which a catalogue row carries in the same field until then.
-        val learned = stored?.takeIf { it != key }
+        val learned = learnedOf(track, track.author)
         return when (val credit = catalogue.creditFor(path)) {
             is ArchiveCredit.Filed -> filed(credit).ifEmpty { learned.orEmpty() }
             // Until the file is opened, the folder is all there is.
@@ -71,8 +67,15 @@ internal object Credits {
      * The author a row keeps once its file has been opened. An archive that has credited somebody keeps
      * its credit: nothing learned replaces it. Otherwise what was learned, if anything was.
      */
-    fun adopted(ref: TrackRef, described: Map<String, String>, found: SongDbMetadata.Entry?): String {
-        val learned = learned(ref.id, described, found) ?: return ref.author
+    fun adopted(ref: TrackRef, described: Map<String, String>, found: SongDbMetadata.Entry?): String =
+        kept(ref, learned(ref.id, described, found))
+
+    /**
+     * The author [ref] keeps against one [learned] when a file was opened, now or earlier (C154): the
+     * archive's credit stays, otherwise what was learned, and with nothing learned the row's own.
+     */
+    fun kept(ref: TrackRef, learned: String?): String {
+        if (learned == null) return ref.author
         val catalogue = Catalogue.owning(ref.id) ?: return learned
         val credited = when (val credit = catalogue.creditFor(catalogue.pathFrom(ref.id).orEmpty())) {
             is ArchiveCredit.InFile -> false
@@ -81,6 +84,17 @@ internal object Credits {
             ArchiveCredit.InRow -> named(ref, ref.author) != null
         }
         return if (credited) ref.author else learned
+    }
+
+    /**
+     * [value], held in [track]'s author field, as something learned about [track] -- by opening its file,
+     * or from an imported list -- or null. Not Browse's folder, which a catalogue row carries in the
+     * same field until it is opened, and not a name for nobody.
+     */
+    fun learnedOf(track: TrackRef, value: String): String? {
+        val named = named(track, value) ?: return null
+        val catalogue = Catalogue.owning(track.id) ?: return named
+        return named.takeIf { it != catalogue.authorKeyOf(catalogue.pathFrom(track.id).orEmpty()) }
     }
 
     private fun filed(credit: ArchiveCredit.Filed) = credit.names.map(String::trim).filter(::known).joinToString(" & ")

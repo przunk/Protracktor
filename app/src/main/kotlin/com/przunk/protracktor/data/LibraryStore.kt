@@ -121,7 +121,7 @@ class LibraryStore(context: Context) {
     // --- tracks -------------------------------------------------------------------------------
 
     suspend fun tracksIn(playlistId: Long): List<TrackRef> = withContext(Dispatchers.IO) {
-        helper.readableDatabase.rawQuery(
+        val stored = helper.readableDatabase.rawQuery(
             """
             SELECT t.id, t.title, t.subtitle, t.size, t.file_name, t.author
             FROM playlist_tracks pt
@@ -146,6 +146,29 @@ class LibraryStore(context: Context) {
                 }
             }
         }
+        mended(stored)
+    }
+
+    /**
+     * [rows] with what History learned of each, kept from now on (C154). Before C154 a tune played
+     * outside its playlists taught them nothing, and a playlist written with less took back what they
+     * knew; History kept it all the same. Each row is mended at its first read, and then holds it.
+     */
+    private fun mended(rows: List<TrackRef>): List<TrackRef> {
+        if (rows.isEmpty()) return rows
+        val known = knownIn(helper.readableDatabase, rows.map { it.id })
+        val mended = rows.map { com.przunk.protracktor.player.KnownTracks.merge(it, known[it.id].orEmpty()) }
+        val changed = mended.filterIndexed { i, row -> row !== rows[i] }
+        if (changed.isNotEmpty()) helper.writableDatabase.transaction {
+            changed.forEach { row ->
+                update("tracks", ContentValues().apply {
+                    put("title", row.title)
+                    put("author", row.author)
+                    put("file_name", row.fileNameOrTitle)
+                }, "id = ?", arrayOf(row.id))
+            }
+        }
+        return mended
     }
 
     /**
@@ -186,6 +209,48 @@ class LibraryStore(context: Context) {
     }
 
     /**
+     * What opening a tune taught, written to its shared row, so every playlist holding it says it from
+     * now on -- not only the one open when it played (C154). A null leaves that field as it is; a tune
+     * in no playlist has no row, and History keeps it instead.
+     */
+    suspend fun learn(id: String, title: String?, author: String?) = withContext(Dispatchers.IO) {
+        if (title == null && author == null) return@withContext
+        // A row from before `file_name` was kept holds its file's name only as the title: it is kept as
+        // the file name before a real title takes its place. SQLite reads every old value first.
+        helper.writableDatabase.execSQL(
+            "UPDATE tracks SET file_name = CASE WHEN file_name = '' THEN title ELSE file_name END, " +
+                "title = COALESCE(?, title), author = COALESCE(?, author) WHERE id = ?",
+            arrayOf<Any?>(title, author, id),
+        )
+    }
+
+    /**
+     * The earlier records of each of [ids], the best first: its shared playlist row, then History's,
+     * which every opening writes (C154). A tune nothing has seen is absent.
+     */
+    suspend fun known(ids: Collection<String>): Map<String, List<TrackRef>> = withContext(Dispatchers.IO) {
+        knownIn(helper.readableDatabase, ids)
+    }
+
+    private fun knownIn(db: android.database.sqlite.SQLiteDatabase, ids: Collection<String>): Map<String, List<TrackRef>> {
+        val out = HashMap<String, MutableList<TrackRef>>()
+        // SQLite's limit on bound arguments is 999 on older phones.
+        for (chunk in ids.distinct().chunked(500)) {
+            val marks = chunk.joinToString(",") { "?" }
+            for (table in listOf("tracks" to "id", "play_history" to "track_id")) {
+                db.rawQuery("SELECT ${table.second}, title, file_name, author FROM ${table.first} WHERE ${table.second} IN ($marks)",
+                    chunk.toTypedArray()).use { row ->
+                    while (row.moveToNext()) {
+                        out.getOrPut(row.getString(0)) { mutableListOf() } += TrackRef(row.getString(0), row.getString(1),
+                            fileName = row.getString(2), author = row.getString(3))
+                    }
+                }
+            }
+        }
+        return out
+    }
+
+    /**
      * Makes the stored playlist match [tracks] exactly, order included.
      *
      * Replacing wholesale rather than diffing: the in-memory list is the truth the user is looking
@@ -204,8 +269,11 @@ class LibraryStore(context: Context) {
         // what is left is a gap in `position` and a list shorter than the caller thinks.
         val unique = tracks.distinctBy { it.id }
         helper.writableDatabase.transaction {
+            // C154: what earlier openings taught stays. A row written with less -- a tune added again
+            // from Search, an imported list -- takes the learned title and author, not the reverse.
+            val known = knownIn(this, unique.map { it.id })
             delete("playlist_tracks", "playlist_id = ?", arrayOf(playlistId.toString()))
-            unique.forEachIndexed { position, track ->
+            unique.map { com.przunk.protracktor.player.KnownTracks.merge(it, known[it.id].orEmpty()) }.forEachIndexed { position, track ->
                 // **Never REPLACE this row** (`docs/STATUS.md` C41). SQLite's REPLACE is a DELETE
                 // and an INSERT, `playlist_tracks.track_id` references it `ON DELETE CASCADE`, and
                 // foreign keys are on -- so re-writing a track already in another playlist deletes

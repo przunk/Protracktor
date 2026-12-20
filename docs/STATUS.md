@@ -114,6 +114,41 @@ and whether its map is newer than the one of 2026-11-22.
 **Closed 2026-12-05:** the phone was running an older build than APK 1709, as I found in Settings → About;
 with 1709 the folders are there, MTM among them.
 
+## C154 A tune I had played showed only part of its details again in a playlist — fixed 2026-12-20 on `fix/c154-learned-metadata`, waits for the phone
+
+Reported by me on 2026-12-20, with APK 1753: a saved playlist shows a tune's full details only once I play
+it, some tunes I had certainly played show partial details after the app starts again, and what a file says
+should be kept once it has been played rather than read again each time.
+
+**Cause.** A playlist row is one shared row per tune (`tracks`), whichever playlists hold it. What opening a
+file teaches, its title and author, reached that row in one way only: by rewriting the playlist open at that
+moment, and only if the tune was in it. So:
+
+- a tune played from Random, Search or History, or while another playlist was open, taught nothing to the
+  playlists holding it;
+- every write of a playlist rewrote the shared row with what that write held, so a tune added again from a
+  list that showed less (the file name, no author) took the learned details away from every playlist holding
+  it, until it was played from one of them again;
+- History recorded every opening, but playlists never read it.
+
+Separately, songdb's author is learned only since C153 (APK 1753): tunes played before it lack that author
+until they are played again.
+
+**Fixed:** opening a tune writes its title and author to its shared row, whichever list it played from. A
+playlist's write keeps what was learned (`KnownTracks`), taking from History what a tune learned before it
+was in any playlist, and added rows show it at once. No schema change.
+
+Corrected after the review of the branch on 2026-12-21: rows written before this fix kept their partial
+details until the tune was played again, though History knew it. Reading a playlist now fills each row from
+History and keeps what it found in the row, so clearing History later does not take it back. A row old
+enough to hold its file's name only as its title keeps that name when it learns a real title.
+
+**Checked** on the host: `KnownTracksTest`, `LearnedRowsStoreTest` (real SQLite: two playlists, a write with
+less, History, an old playlist mended when read) and `LearnedAuthorControllerTest` (the real controller: a playlist that is not open learns, an
+added tune shows what was learned); seven negative controls, the first two restoring the old behaviour
+(`dist/evidence/c154/breaks.log`). **Not checked:** the phone. A tune in no playlist keeps what it learned only
+in History, so clearing History forgets it there.
+
 ## C153 Authors: a tune's own text over the archive's, folders read as names, songdb's left out — fixed 2026-12-20 on `feature/b76-track-details`, waits for the phone
 
 Found on 2026-12-20 while I checked B76's stage 2 (APK 1752, `4fa9230d`), whose new line under the title and

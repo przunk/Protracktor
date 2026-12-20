@@ -2737,6 +2737,23 @@ class PlaybackController private constructor(private val context: Context) {
     }
 
     /**
+     * The added rows as fully as earlier openings know them (C154). The write already keeps what was
+     * learned; this shows it at once, instead of after the next start.
+     */
+    private fun showKnown(ids: List<String>) {
+        scope.launch {
+            val known = store.known(ids)
+            if (known.isEmpty()) return@launch
+            _state.update { state ->
+                state.queue.tracks.filter { it.id in known }.fold(state) { updated, row ->
+                    val merged = KnownTracks.merge(row, known.getValue(row.id))
+                    if (merged === row) updated else updated.withLearnedTrack(merged)
+                }
+            }
+        }
+    }
+
+    /**
      * Creates a new playlist and immediately adds [tracks] to it (B18).
      */
     fun createPlaylistAndAdd(name: String, tracks: List<TrackRef>) {
@@ -2855,6 +2872,7 @@ class PlaybackController private constructor(private val context: Context) {
             // Bind the accepted additions to this playlist before another activation can begin.
             playlistSession.writeTracks()
         }
+        if (added > 0) showKnown(found.map { it.id })
 
         // Adding appends to the end, so without this nothing visibly happens -- which matters more
         // now that the confirming message was deliberately removed.
@@ -3973,8 +3991,15 @@ class PlaybackController private constructor(private val context: Context) {
 
         val newTitle = realTitle.ifBlank { ref.title }
         // songdb's credit before the file's own, and neither over an archive's (B76): `Credits`.
-        val newAuthor = Credits.adopted(ref, described, found)
+        val learnedAuthor = Credits.learned(ref.id, described, found)
+        val newAuthor = Credits.kept(ref, learnedAuthor)
         val improved = ref.copy(title = newTitle, author = newAuthor, fileName = ref.fileNameOrTitle)
+        // Kept with the tune itself, in every playlist that holds it, whichever list it played from:
+        // what is learned once is not learned again (C154). Asked even when this row knew it already,
+        // because another playlist's copy of the tune may not.
+        if (realTitle.isNotBlank() || learnedAuthor != null) {
+            scope.launch { store.learn(ref.id, realTitle.ifBlank { null }, newAuthor.takeIf { learnedAuthor != null }) }
+        }
         if (newTitle == ref.title && newAuthor == ref.author) return improved
 
         _state.update { it.withLearnedTrack(improved) }
