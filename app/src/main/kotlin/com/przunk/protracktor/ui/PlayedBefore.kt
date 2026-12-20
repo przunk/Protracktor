@@ -30,7 +30,6 @@ internal fun TrackLeadingStatus(playedBefore: Boolean?, primary: @Composable () 
             Icon(
                 PlayerIcons.History,
                 contentDescription = stringResource(R.string.played_before),
-                tint = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.align(Alignment.BottomCenter).size(12.dp),
             )
         }

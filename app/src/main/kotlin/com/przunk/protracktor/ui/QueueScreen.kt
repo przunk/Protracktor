@@ -12,7 +12,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.Icon
 import androidx.compose.material3.ListItem
@@ -38,6 +38,7 @@ import com.przunk.protracktor.R
 import com.przunk.protracktor.player.LearnedTitles
 import com.przunk.protracktor.player.PlaybackRow
 import com.przunk.protracktor.player.PlayerUiState
+import com.przunk.protracktor.player.QueueRowText
 import com.przunk.protracktor.player.QueueSource
 import com.przunk.protracktor.player.QueueSourceNavigation
 import com.przunk.protracktor.player.RepeatMode
@@ -68,6 +69,9 @@ fun QueueScreen(
     }
     val pendingIds = remember(state.schedule.pending) { state.schedule.pending.map { it.id } }
     val reorder = rememberManualQueueReorder(listState, pendingIds, state.schedule.generation, onMovePending)
+    val lines = remember(rows, state.learnedTitles) {
+        QueueRowText.lines(rows.map { LearnedTitles.display(it.track, state.learnedTitles) })
+    }
     val haptics = rememberHaptics()
     var info by remember { mutableStateOf<TrackRef?>(null) }
     info?.let { TrackInfoDialog(it, { info = null }, it.id in state.listenedIds) }
@@ -91,7 +95,7 @@ fun QueueScreen(
                 modifier = Modifier.padding(horizontal = 20.dp, vertical = 4.dp))
         if (rows.isEmpty()) Text(stringResource(R.string.queue_pending_empty), Modifier.padding(20.dp))
         LazyColumn(state = listState, modifier = Modifier.weight(1f).testTag("playback-list"), contentPadding = PaddingValues(bottom = 24.dp)) {
-            items(rows, key = { row -> if (row is PlaybackRow.Source) "${state.schedule.generation}:${row.key}" else row.key }) { row ->
+            itemsIndexed(rows, key = { _, row -> if (row is PlaybackRow.Source) "${state.schedule.generation}:${row.key}" else row.key }) { index, row ->
                 val manual = row as? PlaybackRow.Manual
                 val track = LearnedTitles.display(row.track, state.learnedTitles)
                 val fromHistory = manual?.request?.fromHistory ?: active.fromHistory
@@ -115,8 +119,8 @@ fun QueueScreen(
                     ListItem(
                         headlineContent = { Text(track.title, maxLines = 1, overflow = TextOverflow.Ellipsis,
                             fontWeight = if (row.playing) FontWeight.Bold else FontWeight.Normal) },
-                        supportingContent = { Text(listOf(track.displayAuthor, LearnedTitles.sourceLine(track))
-                            .filter { it.isNotBlank() }.joinToString(" · "), maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                        supportingContent = lines[index].takeIf { it.isNotBlank() }?.let { line ->
+                            { Text(line, maxLines = 1, overflow = TextOverflow.Ellipsis) } },
                         leadingContent = { Column {
                             if (row.playing) Icon(PlayerIcons.Play, stringResource(R.string.a11y_now_playing_row), Modifier.size(24.dp))
                             if (manual != null) Icon(PlayerIcons.QueueAdd, stringResource(R.string.queue_manual_current),
@@ -130,7 +134,7 @@ fun QueueScreen(
                                 onLater = pendingIds.getOrNull(pendingIndex + 1)?.let { target ->
                                     { onMovePending(pendingIds[pendingIndex], target) } })
                         }) else null,
-                        colors = ListItemDefaults.colors(containerColor = rowColor),
+                        colors = if (row.playing) playingRowColours() else ListItemDefaults.colors(containerColor = rowColor),
                         modifier = Modifier.background(rowColor).combinedClickable(
                             onLongClick = { haptics.gestureStart(); info = track }, onLongClickLabel = infoLabel, onClick = {
                                 when (row) {

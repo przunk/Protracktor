@@ -92,6 +92,46 @@ class ShellScreensTest : PlaybackShellTest() {
     @Test fun `first steps`() = firstSteps("en")
     @Test @Config(qualifiers = "pl-w360dp-h800dp-xhdpi") fun `first steps in Polish`() = firstSteps("pl")
 
+    /** B76, stage 2: the queue's rows, look-alikes among them, and the details with the line under the title. */
+    private fun reading(locale: String) {
+        fun modland(path: String, title: String, author: String) = TrackRef("https://modland.com/pub/modules/$path", title,
+            subtitle = "Modland/" + path.substringBeforeLast('/'), author = author, fileName = path.substringAfterLast('/'))
+        val queue = listOf(
+            TrackRef("amp://D/Dax/MOD.house.gz", "House of the rising sun", subtitle = "AMP (Amiga Music Preservation)/D/Dax",
+                author = "Dax", fileName = "MOD.house"),
+            modland("Protracker/4-Mat/elysium.mod", "Elysium", "4-Mat"),
+            modland("Protracker/4-Mat/untitled-1.mod", "untitled", "4-Mat"),
+            modland("Protracker/4-Mat/untitled-2.mod", "untitled", "4-Mat"),
+            TrackRef("content://shell.screens/own.mod", "Night drive", subtitle = "Music/Suno", fileName = "night drive.mod"),
+        )
+        for (theme in listOf(AppTheme.LIGHT, AppTheme.DARK)) {
+            val suffix = "$locale-${theme.name.lowercase()}"
+            shell(theme)
+            val playing = player.value.copy(queue = PlayQueue(queue).startAt(0), playback = null,
+                metadata = mapOf("title" to queue[0].title, "format" to "ProTracker MOD", "year" to "1992",
+                    "tracker" to "ProTracker 2.3", "channels" to "4", "patterns" to "38", "samples" to "21"))
+            compose.runOnIdle { player.value = playing }
+            frame(400)
+            compose.onNodeWithTag("queue-toggle").performClick()
+            shot("b76-queue-$suffix")
+            compose.runOnIdle {
+                activity.get().setContent {
+                    ProtracktorTheme(theme, dynamicColour = false) {
+                        androidx.compose.material3.Surface(androidx.compose.ui.Modifier.fillMaxSize()) {
+                            com.przunk.protracktor.ui.NowPlaying(state = playing, onSeek = {}, onShowInPlaylist = {},
+                                onShowNeighbours = {}, onShareFile = {}, onShareAudio = {}, onShareLink = {},
+                                onUseForAlarms = {}, onAddToOtherPlaylist = {})
+                        }
+                    }
+                }
+            }
+            shot("b76-details-$suffix")
+        }
+    }
+
+    @Test fun `reading a tune`() = reading("en")
+    @Test @Config(qualifiers = "pl-w360dp-h800dp-xhdpi") fun `reading a tune in Polish`() = reading("pl")
+
     private fun pictures(locale: String) {
         for (theme in listOf(AppTheme.LIGHT, AppTheme.DARK)) {
             val suffix = "$locale-${theme.name.lowercase()}"

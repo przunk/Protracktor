@@ -8,14 +8,18 @@ internal object NowPlayingText {
     fun subtitle(state: PlayerUiState, loading: String, idle: String): String {
         if (state.loadingTrack) return loading
         val track = state.current ?: return idle
-        val machine = Platforms.forFileName(track.fileName)?.name
-        val author = track.displayAuthor
-        val lead = author.ifBlank { machine ?: state.metadata["format"].orEmpty() }
-        // Without an author the platform replaces the format rather than repeating it.
-        return listOfNotNull(
-            lead,
-            machine.takeIf { author.isNotBlank() },
-            state.releaseYear.takeIf { it.isNotBlank() },
-        ).filter(String::isNotBlank).joinToString(" \u00b7 ")
+        // With neither an author nor a platform the format says what it can.
+        val format = state.metadata["format"].orEmpty()
+            .takeIf { track.displayAuthor.isBlank() && Platforms.forFileName(track.fileName) == null }
+        return listOfNotNull(format, about(state)).filter(String::isNotBlank).joinToString(SEPARATOR)
     }
+
+    /** Author, platform and year of the current tune, each only when known (B76). */
+    fun about(state: PlayerUiState): String {
+        val track = state.current ?: return ""
+        return listOfNotNull(track.displayAuthor, Platforms.forFileName(track.fileName)?.name, state.releaseYear)
+            .filter(String::isNotBlank).joinToString(SEPARATOR)
+    }
+
+    private const val SEPARATOR = " \u00b7 "
 }

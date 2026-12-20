@@ -10,6 +10,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.przunk.protracktor.R
@@ -17,6 +18,7 @@ import com.przunk.protracktor.player.PlayQueue
 import com.przunk.protracktor.player.PlayerUiState
 import com.przunk.protracktor.player.TrackRef
 import org.junit.After
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
@@ -49,6 +51,36 @@ class NowPlayingSharedTextUiTest {
         compose.onNodeWithText("Author · Amiga · 1992").assertIsDisplayed()
         compose.runOnIdle { state.value = state.value.copy(loadingTrack = true) }
         compose.onNodeWithText(activity.get().getString(R.string.dock_loading)).assertIsDisplayed()
+    }
+
+    private fun details(track: TrackRef, vararg metadata: Pair<String, String>) {
+        activity.get().setContent { MaterialTheme { NowPlaying(PlayerUiState(queue = PlayQueue(listOf(track)).startAt(0),
+            metadata = mapOf(*metadata)), onSeek = {}, onShowInPlaylist = {}, onShowNeighbours = {}, onShareFile = {},
+            onShareAudio = {}, onShareLink = {}) } }
+        compose.waitForIdle()
+    }
+    private fun top(text: String) = compose.onNodeWithText(text).fetchSemanticsNode().boundsInRoot.top
+
+    @Test fun `the details say who, on what and when under the title, and the file below the actions`() {
+        details(TrackRef("song", "Song title", subtitle = "Modland/Protracker/Treks", fileName = "song.mod", author = "Treks"),
+            "year" to "1992", "artist" to "Treks", "format" to "ProTracker MOD")
+        compose.onNodeWithText("Treks \u00b7 Amiga \u00b7 1992").assertIsDisplayed()
+        val file = top("Modland/Protracker/Treks/song.mod")
+        assertTrue(top("Song title") < top("Treks \u00b7 Amiga \u00b7 1992"))
+        assertTrue(top(activity.get().getString(R.string.np_short_show_in_playlist)) < file)
+        assertTrue(file < top("ProTracker MOD"))
+        // Said once: the author and the year have no row of their own.
+        compose.onNodeWithText("Treks").assertDoesNotExist()
+        compose.onNodeWithText("1992").assertDoesNotExist()
+    }
+
+    @Test fun `an artist the file names differently keeps its row, and nothing known leaves no line`() {
+        details(TrackRef("song", "Song title", subtitle = "Modland/Protracker/4-Mat", fileName = "song.mod", author = "4-Mat"),
+            "artist" to "Matthew Simmonds")
+        compose.onNodeWithText("4-Mat \u00b7 Amiga").assertIsDisplayed()
+        compose.onNodeWithText("Matthew Simmonds").assertExists()
+        details(TrackRef("content://x", "Song title", fileName = "song.zzz"))
+        compose.onNodeWithTag("now-playing-about").assertDoesNotExist()
     }
 
     @Test

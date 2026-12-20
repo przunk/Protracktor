@@ -1763,7 +1763,6 @@ private fun BrowseTrackRow(
                         cachedHere -> Icon(
                             PlayerIcons.OnPhone,
                             contentDescription = stringResource(R.string.a11y_cached_here),
-                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
                             modifier = Modifier.size(18.dp),
                         )
                     }
@@ -1810,7 +1809,7 @@ private fun BrowseTrackRow(
             }
         },
         colors = if (playing) {
-            ListItemDefaults.colors(containerColor = MaterialTheme.colorScheme.secondaryContainer)
+            playingRowColours()
         } else {
             ListItemDefaults.colors()
         },

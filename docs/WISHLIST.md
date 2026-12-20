@@ -17,7 +17,11 @@ and the queue's rows, the playing row's contrast, and "not heard yet" in Random,
 [the plan](PLAN_UX_2026-12.md), with what was declined. For later, not planned: a whole playlist downloaded
 for offline use; recently visited authors and games.
 
-**Stage 1 is built on `feature/b76-first-steps`, 2026-12-18**, and waits for my check on the phone.
+**Stage 1 is built on `feature/b76-first-steps`, 2026-12-18.** I checked it on the phone on 2026-12-20; it
+stays as built. The check showed C152 (a local folder left over in Search), fixed on the same branch, and
+that fix waits for the phone.
+
+**Stage 2 is built on `feature/b76-track-details`, 2026-12-20**, on top of stage 1, and waits for my check.
 
 ## B74. Track volume: each track maximised — accepted 2026-12-14, raised 2026-12-04
 

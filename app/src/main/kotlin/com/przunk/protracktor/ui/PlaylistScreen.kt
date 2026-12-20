@@ -659,7 +659,6 @@ private fun TrackRow(
                         Icon(
                             imageVector = PlayerIcons.DragHandle,
                             contentDescription = stringResource(R.string.a11y_reorder, track.title),
-                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
                             modifier = handle.padding(horizontal = 8.dp),
                         )
                     }
@@ -667,7 +666,7 @@ private fun TrackRow(
             }
         },
         colors = if (playing) {
-            ListItemDefaults.colors(containerColor = MaterialTheme.colorScheme.secondaryContainer)
+            playingRowColours()
         } else {
             ListItemDefaults.colors()
         },
