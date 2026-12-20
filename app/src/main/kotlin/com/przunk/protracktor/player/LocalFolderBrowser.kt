@@ -55,7 +55,7 @@ internal class LocalFolderBrowser(
             // The index goes with the grant. Keeping rows for a tree we can no longer read would
             // leave a browsable list of files that cannot be opened.
             store.forgetIndex(uri)
-            browse.update { it.copy(folders = store.grantedFolders(), openFolder = null, tracks = emptyList()) }
+            browse.update { BrowseNavigation.leavingFolder(it).copy(folders = store.grantedFolders(), tracks = emptyList()) }
         }
     }
 
@@ -120,6 +120,6 @@ internal class LocalFolderBrowser(
     }
 
     fun closeFolder() = browse.update {
-        it.copy(openFolder = null, tracks = emptyList(), loading = false, navigationVisit = it.navigationVisit + 1)
+        BrowseNavigation.leavingFolder(it).copy(tracks = emptyList(), loading = false, navigationVisit = it.navigationVisit + 1)
     }
 }

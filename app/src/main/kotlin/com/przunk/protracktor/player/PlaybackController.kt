@@ -1875,16 +1875,7 @@ class PlaybackController private constructor(private val context: Context) {
             val before = _browse.value
             val search = BrowseNavigation.searchToReturnTo(before, fromBrowse)
             val owner = BrowseReadOwner.begin(_browse) {
-                it.copy(
-                    domain = BrowseDomain.ONLINE,
-                    openCatalogue = summary,
-                    openFormat = located.format,
-                    openAuthor = located.author,
-                    groups = emptyList(),
-                    tracks = emptyList(),
-                    loading = true,
-                    arrivedByJump = true,
-                )
+                BrowseNavigation.jumpingTo(it, summary, located.format, located.author)
             }
             _showBrowse.tryEmit(Unit)
 

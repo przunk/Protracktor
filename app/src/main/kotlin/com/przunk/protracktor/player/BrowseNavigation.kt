@@ -3,6 +3,8 @@
 
 package com.przunk.protracktor.player
 
+import com.przunk.protracktor.data.CatalogueSummary
+
 /**
  * Moving around Browse, as state transitions and nothing else.
  *
@@ -24,14 +26,13 @@ object BrowseNavigation {
      * Scroll positions remain UI-owned: returning to a catalogue level retains its place (A20).
      * An explicit History entry starts a new scroll visit; paging does not (C107).
      */
-    fun enteringDomain(current: BrowseState, domain: BrowseDomain): BrowseState = current.copy(
+    fun enteringDomain(current: BrowseState, domain: BrowseDomain): BrowseState = leavingFolder(current).copy(
         domain = domain,
         navigationVisit = current.navigationVisit + 1,
         loading = false,
         openCatalogue = null,
         openFormat = null,
         openAuthor = null,
-        openFolder = null,
         groups = emptyList(),
         tracks = emptyList(),
         historyTotal = 0,
@@ -39,8 +40,6 @@ object BrowseNavigation {
         historyVisit = if (domain == BrowseDomain.HISTORY) current.historyVisit + 1 else current.historyVisit,
         historyQuery = if (domain == BrowseDomain.HISTORY) "" else current.historyQuery,
         historyReadFailed = false,
-        folderUnscanned = false,
-        folderStale = false,
         // A jump is a place you were put, not one you walked to. Choosing a domain by hand ends it.
         arrivedByJump = false,
         returnToSavedPlaces = false,
@@ -56,6 +55,30 @@ object BrowseNavigation {
         // come through here, so a search survives being walked away from and returned to.
         query = "",
     )
+
+    /**
+     * The local folder and **everything that came with it**, gone together. Every way out of a folder
+     * goes through here: its tree used to be cleared by Back alone, and a list draws whatever folders
+     * the state holds, so a folder inside `Suno` stood at the top of Search, where pressing it did
+     * nothing (C152).
+     */
+    fun leavingFolder(state: BrowseState): BrowseState = state.copy(
+        openFolder = null, folderAll = emptyList(), folderRoot = "", folderAt = "", subfolders = emptyList(),
+        folderUnscanned = false, folderStale = false,
+    )
+
+    /** "More from this author": straight into the author's folder, from wherever Browse was. */
+    fun jumpingTo(state: BrowseState, catalogue: CatalogueSummary, format: String, author: String): BrowseState =
+        leavingFolder(state).copy(
+            domain = BrowseDomain.ONLINE,
+            openCatalogue = catalogue,
+            openFormat = format,
+            openAuthor = author,
+            groups = emptyList(),
+            tracks = emptyList(),
+            loading = true,
+            arrivedByJump = true,
+        )
 
     /**
      * What a jump to an author's folder should return to, or null when there is nothing to return to.

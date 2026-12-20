@@ -164,8 +164,8 @@ internal class BrowseWorkflow(
             // Up the folder's own tree first, a level at a time, and out of it only from its top.
             current.openFolder != null && LocalTree.parent(current.folderAt, current.folderRoot) != null ->
                 { state -> actions.localLevel(state, LocalTree.parent(current.folderAt, current.folderRoot)!!) }
-            current.openFolder != null -> { state -> state.copy(openFolder = null, tracks = emptyList(),
-                folderAll = emptyList(), subfolders = emptyList(), loading = false) }
+            current.openFolder != null -> { state -> BrowseNavigation.leavingFolder(state)
+                .copy(tracks = emptyList(), loading = false) }
             // Search keeps its results and its query; every other domain drops them.
             current.domain == BrowseDomain.SEARCH -> { state -> state.copy(domain = BrowseDomain.ROOT, loading = false) }
             current.domain != BrowseDomain.ROOT -> { state -> state.copy(domain = BrowseDomain.ROOT,

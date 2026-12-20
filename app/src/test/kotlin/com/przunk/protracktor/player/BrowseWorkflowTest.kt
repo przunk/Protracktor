@@ -603,7 +603,8 @@ class BrowseWorkflowTest {
         assertEquals(rendered.copy(navigationVisit = before.navigationVisit + 1), f.browse.value)
         assertEquals(listOf("level:Music"), f.events)
         assertTrue(f.workflow.browseBack())
-        assertEquals(rendered.copy(openFolder = null, tracks = emptyList(), folderAll = emptyList(), subfolders = emptyList(),
+        assertEquals(rendered.copy(openFolder = null, tracks = emptyList(), folderAll = emptyList(),
+            folderRoot = "", folderAt = "", subfolders = emptyList(), folderUnscanned = false, folderStale = false,
             navigationVisit = before.navigationVisit + 2), f.browse.value)
         assertEquals(listOf("level:Music"), f.events)
     }

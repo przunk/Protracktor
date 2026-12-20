@@ -62,6 +62,24 @@ class FirstStepsUiTest : PlaybackShellTest() {
         compose.onNodeWithText(ModArchive.displayName).assertExists()
     }
 
+    @Test fun `a local folder's own folders do not follow into Search, History or a catalogue`() {
+        for (tab in listOf("search", "history")) {
+            compose.onNodeWithTag("nav-browse").performClick()
+            frame(300)
+            compose.runOnIdle {
+                browse.value = browse.value.copy(domain = BrowseDomain.LOCAL,
+                    openFolder = com.przunk.protracktor.data.GrantedFolder("content://first.steps/Suno", "Suno"),
+                    folderAll = listOf("Suno/Chiptune" to tune), folderRoot = "Suno", folderAt = "Suno",
+                    subfolders = listOf(LocalTree.Folder("Chiptune", "Suno/Chiptune", 42)), loading = false)
+            }
+            frame(300)
+            compose.onNodeWithText("Chiptune").assertIsDisplayed()
+            compose.runOnIdle { controller.openDomain(if (tab == "search") BrowseDomain.SEARCH else BrowseDomain.HISTORY) }
+            frame(500)
+            compose.onNodeWithText("Chiptune").assertDoesNotExist()
+        }
+    }
+
     @Test fun `an empty playlist with a catalogue here offers its music`() {
         show(held)
         compose.onNodeWithText(text(R.string.playlist_empty_body_catalogue)).assertIsDisplayed()

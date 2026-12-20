@@ -114,6 +114,23 @@ and whether its map is newer than the one of 2026-11-22.
 **Closed 2026-12-05:** the phone was running an older build than APK 1709, as I found in Settings → About;
 with 1709 the folders are there, MTM among them.
 
+## C152 A folder of my own stood at the top of Search — fixed 2026-12-20 on `feature/b76-first-steps`, waits for the phone
+
+Found on 2026-12-20 while I checked B76 (APK 1749, `7cd26252`). I had browsed the local folder `Suno`,
+which holds a folder `Chiptune` with 42 tunes. After that, Search opened with `Chiptune` already at the
+top, kept it above The Mod Archive's results, and pressing it did nothing.
+
+**Cause.** Leaving a local folder by choosing another place cleared the folder and its tunes but not its
+tree, and every list draws whatever folders the state holds. Pressing one did nothing, because the folder it
+belonged to was no longer open. Only Back cleared the tree. So History, an online author's tunes and
+"More from this author" could show it too, and forgetting a folder left it as well. **Not new in B76**: the
+same code is in `develop`; opening Search from The Mod Archive's row only made it easy to meet.
+
+**Fixed:** one rule, `BrowseNavigation.leavingFolder`, clears the folder with its tree, and every way out
+goes through it. **Checked:** reproduced first in `BrowseNavigationTest` and, in the real shell,
+`FirstStepsUiTest`; both failed before the fix. Two older tests had written the partial clearing down as
+expected and were corrected. **Not checked:** the phone.
+
 ## C151 One native crash in the YM2612 emulator on 1.4.0 — cause not confirmed, reported by Play 2026-11-02
 
 Play Console shows one occurrence: `SIGSEGV` in `Ym2612_NukedImpl::OPN2_Generate` of
