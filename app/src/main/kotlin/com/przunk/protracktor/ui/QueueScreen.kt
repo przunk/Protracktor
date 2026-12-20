@@ -28,6 +28,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -38,7 +40,7 @@ import com.przunk.protracktor.R
 import com.przunk.protracktor.player.LearnedTitles
 import com.przunk.protracktor.player.PlaybackRow
 import com.przunk.protracktor.player.PlayerUiState
-import com.przunk.protracktor.player.QueueRowText
+import com.przunk.protracktor.player.TrackRowText
 import com.przunk.protracktor.player.QueueSource
 import com.przunk.protracktor.player.QueueSourceNavigation
 import com.przunk.protracktor.player.RepeatMode
@@ -69,8 +71,12 @@ fun QueueScreen(
     }
     val pendingIds = remember(state.schedule.pending) { state.schedule.pending.map { it.id } }
     val reorder = rememberManualQueueReorder(listState, pendingIds, state.schedule.generation, onMovePending)
-    val lines = remember(rows, state.learnedTitles) {
-        QueueRowText.lines(rows.map { LearnedTitles.display(it.track, state.learnedTitles) })
+    // Worded as the playlist words them, by the same function (B76).
+    val resources = LocalContext.current.resources
+    val lines = remember(rows, state.learnedTitles, LocalConfiguration.current) {
+        TrackRowText.lines(rows.map { LearnedTitles.display(it.track, state.learnedTitles) }) { n ->
+            resources.getQuantityString(R.plurals.subsongs_count, n, n)
+        }
     }
     val haptics = rememberHaptics()
     var info by remember { mutableStateOf<TrackRef?>(null) }

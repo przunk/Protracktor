@@ -21,7 +21,9 @@ for offline use; recently visited authors and games.
 stays as built. The check showed C152 (a local folder left over in Search), fixed on the same branch, and
 that fix waits for the phone.
 
-**Stage 2 is built on `feature/b76-track-details`, 2026-12-20**, on top of stage 1, and waits for my check.
+**Stage 2 is built on `feature/b76-track-details`, 2026-12-20**, on top of stage 1. My check of APK 1752 the
+same day found the authors wrong in the details and the queue, and the playlist wording rows differently
+(C153); corrected on the branch, it waits for my check again.
 
 ## B74. Track volume: each track maximised — accepted 2026-12-14, raised 2026-12-04
 

@@ -783,6 +783,13 @@ transport slots via session extras so Android 13+ cannot move the heart into a m
 or Next slot. Availability still derives from the existing playback state. Host call-recording
 evidence does not establish actual controller delivery or lock-screen UI.
 
+`Credits` owns the author rule (B76, C153), read through `TrackRef.displayAuthor` by every place that names
+one: the archive's credit (`Catalogue.creditFor`: Modland's folder read by its measured layout, AMP's
+composers; the file's header for HVSC, SNDH and ASMA), then songdb's, then the file's field, then a local
+file's folder. `TrackRef.author` stays storage: Browse's folder until a tune is opened, then what
+`Credits.adopted` keeps. Modland's credit is read from the address, so rows saved earlier need no rewrite.
+`TrackRowText` words the line of the queue, the playlist and Random alike; Browse keeps its path.
+
 `NowPlayingText` owns the dock/notification author-platform-year subtitle rule. The dock supplies
 localised status strings; `PlaybackPresentation` resolves them through the selected app locale.
 That factory builds the actual notification and session metadata/state, with bold title spans,

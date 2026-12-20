@@ -17,6 +17,28 @@ data class CatalogueEntry(
 )
 
 /**
+ * Where an archive keeps its credit for one tune, which is what decides the author the app names
+ * (`player/Credits.kt`, B76).
+ */
+sealed interface ArchiveCredit {
+    /**
+     * In its folders: the author, and a co-author where it files one, as written there. Empty, or
+     * names that mean nobody (`_unknown`), where the folders credit nobody.
+     */
+    data class Filed(val names: List<String>) : ArchiveCredit
+
+    /**
+     * In each file's own header, which the collection itself keeps (HVSC, SNDH, ASMA). [folder] is the
+     * author's folder, all there is to show until the file is opened -- or null where the collection
+     * files by something else, a letter or a game, which is no author.
+     */
+    data class InFile(val folder: String?) : ArchiveCredit
+
+    /** In the row its index gave the tune: AMP's composers, UnExoticA's game and composer. */
+    data object InRow : ArchiveCredit
+}
+
+/**
  * An online archive of retro music.
  *
  * Each of these publishes its contents differently, which is why parsing is part of the definition
@@ -30,6 +52,15 @@ sealed class Catalogue(
 ) {
     /** The URL a track is fetched from. */
     abstract fun urlFor(path: String): String
+
+    /** Where this archive credits the tune at [path] (B76). Its index row, unless it says otherwise. */
+    open fun creditFor(path: String): ArchiveCredit = ArchiveCredit.InRow
+
+    /**
+     * The author column the index gives [path], which is Browse's folder and not always a name:
+     * `Pro Tracker 3/Macros`. Null for an archive whose column is not made from the path.
+     */
+    open fun authorKeyOf(path: String): String? = null
 
     /**
      * The inverse of [urlFor]: the catalogue path a reference points at, or null if it is not ours.
@@ -198,6 +229,60 @@ object Modland : Catalogue(
 
     override fun pathFrom(id: String): String? = pathSegments(id)?.joinToString("/")
 
+    /**
+     * "Format/Author/title" is the convention, but co-authors, games and unknown authors give deeper
+     * and shallower paths. Taking the first segment as the format and everything between as the
+     * author keeps them all browsable instead of dropping them -- which is why this is a folder to
+     * browse and not a name to show ([creditFor] is that).
+     */
+    override fun authorKeyOf(path: String): String {
+        val parts = path.split('/')
+        return if (parts.size >= 3) parts.subList(1, parts.size - 1).joinToString("/") else ""
+    }
+
+    /**
+     * The author Modland files [path] under, read the way its folders run (B76):
+     * `Format/Author/title`, with a co-author's `coop-Name` or a game's folder between the author and
+     * the file. Measured over the whole index on 2026-12-20 (517,920 paths, `allmods.zip` of that day):
+     *
+     * - three roots put one more level first ([ONE_LEVEL_FIRST]), and their second segment is never an
+     *   author: the tracker in `Spectrum` (22,684 of its 22,689 files lie below one), the format in
+     *   `Ad Lib` (all 3,769) and the machine in `Video Game Music` (all 14,203);
+     * - a co-author is a folder named `coop-…` (6,608 files under 75 roots) or `coop …` (49) below
+     *   the author;
+     * - every other folder below the author is a game or a group's release, not a person
+     *   (`Nintendo SPC/4-Mat/Micro Machines/…`), and is left out;
+     * - `HVSC` and `SNDH`: HVSC files by category and letter (`HVSC/MUSICIANS/H/Hubbard_Rob`) and SNDH by
+     *   `Surname_Firstname` (57% of its 614 author folders). Both mirror collections that keep each
+     *   tune's credit in its header, so the header is the archive's credit there. Until a file is
+     *   opened its folder is shown, and only an author's: HVSC's `DEMOS` (3,058) and `GAMES` (1,531)
+     *   file by letter (`HVSC/GAMES/0-9/007_Car_Chase.sid`), so they show nobody; below a musician's
+     *   folder is a group's member or a set of tunes, so the musician's own folder, the fourth
+     *   segment, is named; SNDH's author is always the second segment, with 1,001 of its 5,484 files
+     *   in folders below it (`SNDH/505/DMA/Again.sndh`).
+     *
+     * The names are returned as written, `_unknown` included: whether one means nobody is
+     * `Credits.known`'s rule, not a second copy of it here.
+     */
+    override fun creditFor(path: String): ArchiveCredit {
+        val parts = path.split('/')
+        when (parts.first()) {
+            "HVSC" -> return ArchiveCredit.InFile(parts.getOrNull(3)?.takeIf { parts[1] == "MUSICIANS" && parts.size >= 5 })
+            "SNDH" -> return ArchiveCredit.InFile(parts[1].takeIf { parts.size >= 3 })
+        }
+        val at = if (parts.first() in ONE_LEVEL_FIRST) 2 else 1
+        // An author's folder has the file, at least, below it.
+        if (parts.size < at + 2) return ArchiveCredit.Filed(emptyList())
+        val partner = parts[at + 1].takeIf { parts.size >= at + 3 }
+            ?.takeIf { it.startsWith("coop-", ignoreCase = true) || it.startsWith("coop ", ignoreCase = true) }
+            ?.drop(5)?.trim()
+        return ArchiveCredit.Filed(listOfNotNull(parts[at], partner))
+    }
+
+    /** Roots whose second segment is a tracker, a format or a machine, and the author comes third. */
+    private val ONE_LEVEL_FIRST = setOf("Spectrum", "Ad Lib", "Video Game Music")
+
+
     private fun pathSegments(id: String): List<String>? {
         if (!id.startsWith(FILE_BASE)) return null
         // Decoded segment by segment rather than whole, so a literal "+" in a filename survives:
@@ -244,16 +329,7 @@ object Modland : Catalogue(
 
             val title = path.substringAfterLast('/')
 
-            // "Format/Author/title" is the convention, but coop releases and unknown authors give
-            // deeper and shallower paths. Taking the first segment as the format and everything
-            // between as the author keeps both readable instead of dropping them.
-            val parts = path.split('/')
-            val format = parts.firstOrNull().orEmpty()
-            val author = when {
-                parts.size >= 3 -> parts.subList(1, parts.size - 1).joinToString("/")
-                else -> ""
-            }
-            return CatalogueEntry(path, format, author, title, size)
+            return CatalogueEntry(path, path.substringBefore('/'), authorKeyOf(path), title, size)
         }
     }
 }
@@ -306,6 +382,21 @@ object Asma : Catalogue(
 
     override fun pathFrom(id: String): String? = id.removePrefix("asma://").takeIf { it != id }
 
+    override fun authorKeyOf(path: String): String {
+        val parts = path.split('/')
+        return if (parts.size >= 4) parts.subList(2, parts.size - 1).joinToString("/") else ""
+    }
+
+    /**
+     * The SAP header's `AUTHOR`, which ASMA keeps, is the credit (B76). Until a file is opened, the
+     * folder names its author only under `Composers`, whose folders are `Surname_Firstname`; the other
+     * sections -- Games, Unknown, Misc, Groups -- file by something that is not known to be a person.
+     */
+    override fun creditFor(path: String): ArchiveCredit {
+        val parts = path.split('/')
+        return ArchiveCredit.InFile(parts.getOrNull(2)?.takeIf { parts[1] == "Composers" && parts.size >= 4 })
+    }
+
     override val isArchive: Boolean get() = true
 
     override fun parseIndex(bytes: ByteArray): List<CatalogueEntry> {
@@ -324,7 +415,7 @@ object Asma : Catalogue(
                 entries += CatalogueEntry(
                     path = path,
                     format = parts.getOrElse(1) { "" },
-                    author = if (parts.size >= 4) parts.subList(2, parts.size - 1).joinToString("/") else "",
+                    author = authorKeyOf(path),
                     title = title,
                     size = entry.size.coerceAtLeast(0),
                 )

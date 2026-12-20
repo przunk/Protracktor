@@ -83,6 +83,22 @@ class NowPlayingSharedTextUiTest {
         compose.onNodeWithTag("now-playing-about").assertDoesNotExist()
     }
 
+    /** B76, the two tunes from the phone with APK 1752. */
+    @Test fun `the archive's author leads the line and the file's own text keeps its row`() {
+        val path = "Spectrum/Pro Tracker 3/Macros/exp-2.pt3"
+        details(TrackRef(com.przunk.protracktor.net.Modland.urlFor(path), "2DN BLIN (some rmx by Macros)",
+            subtitle = "Modland/Spectrum/Pro Tracker 3/Macros", fileName = "exp-2.pt3", author = "I PREFERE TO BE AT SHADOW"),
+            "artist" to "I PREFERE TO BE AT SHADOW")
+        compose.onNodeWithText("Macros \u00b7 ZX Spectrum").assertIsDisplayed()
+        compose.onNodeWithText("I PREFERE TO BE AT SHADOW").assertExists()
+        // The Mod Archive's elysium, with songdb's author learned on opening it.
+        details(TrackRef("https://api.modarchive.org/downloads.php?moduleid=37812#elysium.mod", "elysium",
+            subtitle = "The Mod Archive/MOD", fileName = "elysium.mod", author = "Jester"),
+            "artist" to "Jester", "year" to "1991")
+        compose.onNodeWithText("Jester \u00b7 Amiga \u00b7 1991").assertIsDisplayed()
+        compose.onNodeWithText("Jester").assertDoesNotExist()
+    }
+
     @Test
     @Config(qualifiers = "pl-w360dp-h800dp-xhdpi")
     fun `actual dock retains the Polish idle subtitle`() {
