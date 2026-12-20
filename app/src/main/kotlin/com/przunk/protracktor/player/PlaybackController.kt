@@ -227,7 +227,8 @@ class PlaybackController private constructor(private val context: Context) {
     private val pairedAtStart = Appearance.pairedEndpoint(context) != null
 
     private val _browse = MutableStateFlow(
-        BrowseState(pairedBrowser = pairedAtStart, webPlayer = Appearance.webPlayer(context)),
+        BrowseState(pairedBrowser = pairedAtStart, webPlayer = Appearance.webPlayer(context),
+            randomUnheard = Appearance.randomUnheard(context)),
     )
     val browse: StateFlow<BrowseState> = _browse.asStateFlow()
 
@@ -741,7 +742,18 @@ class PlaybackController private constructor(private val context: Context) {
      */
     private val randomHistory = RandomHistory()
     private var randomSession = 0L
+    /**
+     * Which playback is current: every start, stop and change of what plays moves it on.
+     *
+     * **Moving it on calls off a draw under way** (B76). The draw already dropped its result when this
+     * moved, but its flag stayed up -- and with it a changed filter's "draw again", which then put a
+     * new Random list in place of the music chosen meanwhile, and a tune's end waited for nothing.
+     */
     private var playbackEpoch = 0L
+        set(value) {
+            field = value
+            cancelRoll()
+        }
 
     /** Read-ahead remains invisible; only the played record and its cursor reach the view. */
     private fun publishRandomPicks() {
@@ -2224,6 +2236,8 @@ class PlaybackController private constructor(private val context: Context) {
     }
 
     private var rollJob: Job? = null
+    /** What the draw under way is for, so that a filter changed meanwhile asks for the same again. */
+    private var rollAgain: () -> Unit = {}
 
     /**
      * Explicit double-tap reset: new Random record, same filter, global History untouched.
@@ -2234,17 +2248,40 @@ class PlaybackController private constructor(private val context: Context) {
      */
     fun playRandom() {
         if (alarmBlocksPlayback { playRandom() }) return
+        roll(again = ::playRandom) { epoch ->
+            val picks = sampleRandom(READ_AHEAD)
+            when {
+                epoch != playbackEpoch -> Unit
+                picks.isEmpty() -> sayNothingToPick(::playRandom)
+                else -> startRandomSession(picks)
+            }
+        }
+    }
+
+    /**
+     * Next under "Not heard yet" looks first too: the unheard tunes can run out, and the one playing
+     * must not stop for nothing (B76). A tune that has ended has nothing to keep, and goes straight on.
+     */
+    private fun lookThenNext(placement: SchedulePlacement, autoPlay: Boolean) {
+        roll(again = { lookThenNext(placement, autoPlay) }) { epoch ->
+            prepareNextPick()
+            when {
+                epoch != playbackEpoch -> Unit
+                randomHistory.hasNext -> randomNext(placement, autoPlay)
+                else -> sayNothingToPick(::nextFile)
+            }
+        }
+    }
+
+    /** Runs [draw] while whatever plays goes on. Only the latest one counts, and it can be called off. */
+    private fun roll(again: () -> Unit, draw: suspend (epoch: Long) -> Unit) {
         cancelRoll()
+        rollAgain = again
         val epoch = playbackEpoch
         _state.update { it.copy(rolling = true, randomExhausted = false) }
         val roll = scope.launch(start = kotlinx.coroutines.CoroutineStart.LAZY) {
             try {
-                val picks = sampleRandom(READ_AHEAD)
-                when {
-                    epoch != playbackEpoch -> Unit
-                    picks.isEmpty() -> sayNothingToPick()
-                    else -> startRandomSession(picks)
-                }
+                draw(epoch)
             } finally {
                 // A newer draw owns the flag once it has replaced this one.
                 if (rollJob === coroutineContext[Job]) cancelRoll()
@@ -2330,19 +2367,19 @@ class PlaybackController private constructor(private val context: Context) {
     private suspend fun advanceRandom(epoch: Long, placement: SchedulePlacement, autoPlay: Boolean) {
         if (epoch != playbackEpoch) return
         val generation = randomHistory.generation
-        // Replaying history or a prepared pick must not wait for another database query.
-        if (!randomHistory.hasNext) fillRandomQueue(1)
+        // Replaying history or a prepared pick must not wait for another draw.
+        prepareNextPick()
         if (generation != randomHistory.generation || epoch != playbackEpoch) return
         var pick = randomHistory.advance()
         val active = _state.value.activePlayback
         while (pick != null && active.entryIds.getOrNull(randomHistory.cursor) in active.omitted) {
             val beforeFill = randomHistory.generation
-            if (!randomHistory.hasNext) fillRandomQueue(1)
+            prepareNextPick()
             if (beforeFill != randomHistory.generation || epoch != playbackEpoch) return
             pick = randomHistory.advance()
         }
         if (pick == null) {
-            sayNothingToPick()
+            sayNothingToPick(::nextFile)
             return
         }
 
@@ -2353,7 +2390,26 @@ class PlaybackController private constructor(private val context: Context) {
         prepareRandomQueue()
     }
 
-    private fun sayNothingToPick() {
+    /** A pick ready for Next. Under "Not heard yet" one read ahead may have been heard since. */
+    private suspend fun prepareNextPick() {
+        if (_browse.value.randomUnheard && !randomHistory.nextIsRecorded) randomHistory.dropHeardAhead(::heardAmong)
+        if (!randomHistory.hasNext) fillRandomQueue(1)
+    }
+
+    /** [again] is what was asked for: "Include heard tunes" in the notice does it without the switch. */
+    private fun sayNothingToPick(again: () -> Unit) {
+        val allHeard = _browse.value.randomUnheard && scopeHasTunes
+        if (allHeard) {
+            val epoch = playbackEpoch
+            _state.update { it.copy(randomExhausted = true, randomAllHeard = true,
+                message = Message(localized.getString(R.string.notice_random_all_heard),
+                    actionLabel = localized.getString(R.string.random_include_heard)) {
+                    setRandomUnheard(false)
+                    // Something else started since the notice keeps playing.
+                    if (epoch == playbackEpoch) again()
+                }) }
+            return
+        }
         // Which sentence depends on the scope, because "nothing is indexed" is only true of
         // the unnarrowed dice. The chips are disabled when they would draw nothing, so a
         // narrowed dice that comes back empty means the index went away underneath it -- and
@@ -2363,7 +2419,7 @@ class PlaybackController private constructor(private val context: Context) {
             is RandomScope.OnPlatform -> localized.getString(R.string.notice_random_nothing_for_platform)
             is RandomScope.Favourites -> localized.getString(R.string.notice_random_no_favourites)
         }
-        _state.update { it.copy(message = Message(empty), randomExhausted = true) }
+        _state.update { it.copy(message = Message(empty), randomExhausted = true, randomAllHeard = false) }
     }
 
     /** Replenish speculation at the end of the heard record, even when replaying its middle. */
@@ -2377,7 +2433,22 @@ class PlaybackController private constructor(private val context: Context) {
 
     private suspend fun fillRandomQueue(ahead: Int) = randomHistory.fill(ahead, OVERDRAW, ::sampleRandom)
 
+    /** Whether the last "Not heard yet" draw found any music in the filter, heard or not. */
+    private var scopeHasTunes = false
+
     private suspend fun sampleRandom(count: Int): List<TrackRef> {
+        if (!_browse.value.randomUnheard) return sampleScope(count)
+        return UnheardDraw.draw(count, ::sampleScope, ::heardAmong, history::listenedCount)
+            .also { scopeHasTunes = it.scopeHasTunes }.picks
+    }
+
+    /** After the writes under way: a short tune counts as heard at its end, just when this is asked. */
+    private suspend fun heardAmong(ids: Set<String>): Set<String> {
+        historyWrites.written()
+        return history.listenedAmong(ids)
+    }
+
+    private suspend fun sampleScope(count: Int): List<TrackRef> {
         val scope = _browse.value.randomScope
         val platforms = when (scope) {
             is RandomScope.Everything, is RandomScope.Favourites -> emptySet()
@@ -2401,9 +2472,21 @@ class PlaybackController private constructor(private val context: Context) {
         _browse.update { it.copy(randomScope = scope) }
         // A setting, so it is written like one.
         playlistSession.scheduleSave()
+        randomFilterChanged()
+    }
+
+    /** "Not heard yet" (B76): beside the scope, kept until switched off. As [setRandomScope] for the picks. */
+    fun setRandomUnheard(on: Boolean) {
+        if (_browse.value.randomUnheard == on) return
+        Appearance.selectRandomUnheard(context, on)
+        _browse.update { it.copy(randomUnheard = on) }
+        randomFilterChanged()
+    }
+
+    private fun randomFilterChanged() {
         randomHistory.changeScope()
         publishRandomPicks()
-        if (_state.value.rolling) playRandom()
+        if (_state.value.rolling) rollAgain()
         else if (_state.value.randomMode) {
             if (_state.value.loadingTrack && openJob == null && alarmBootstrap == null) randomNext()
             else prepareRandomQueue()
@@ -3367,10 +3450,11 @@ class PlaybackController private constructor(private val context: Context) {
     // --- internals ----------------------------------------------------------------------------
 
     private fun handleTrackEnded(confirmedEnd: Boolean = true) {
+        // The unknown-length timeout is not evidence that a short tune was heard through. Asked before
+        // anything waits: a tune that ended while the dice looked has been heard all the same.
+        sampleListening(completed = confirmedEnd)
         // The dice are looking for what comes next. If they find nothing, the next tick asks again.
         if (_state.value.rolling) return
-        // The unknown-length timeout is not evidence that a short tune was heard through.
-        sampleListening(completed = confirmedEnd)
         // A file with more tunes in it runs on into the next one, but only in "play all". Off, a
         // 256-subsong file behaves like any other track and the playlist keeps moving, which is
         // why off is the default. The rule itself, including what repeat-one means here, is in
@@ -3391,12 +3475,12 @@ class PlaybackController private constructor(private val context: Context) {
             SubsongAdvance.Next.FileFinished -> Unit
         }
 
-        applyScheduledStep(_state.value.schedule.next(_state.value.activePlayback, completed = true))
+        applyScheduledStep(_state.value.schedule.next(_state.value.activePlayback, completed = true), ended = true)
     }
 
-    private fun applyScheduledStep(step: ScheduledStep, autoPlay: Boolean = true) {
+    private fun applyScheduledStep(step: ScheduledStep, autoPlay: Boolean = true, ended: Boolean = false) {
         when (step) {
-            is ScheduledStep.Context -> applyQueueStep(step.step, step.placement, autoPlay)
+            is ScheduledStep.Context -> applyQueueStep(step.step, step.placement, autoPlay, ended)
             is ScheduledStep.Select -> {
                 sampleListening()
                 val anchor = step.schedule.contextForSelection(step.occurrence, _state.value.activePlayback)
@@ -3411,10 +3495,13 @@ class PlaybackController private constructor(private val context: Context) {
         }
     }
 
-    private fun applyQueueStep(step: QueueStep, placement: SchedulePlacement, autoPlay: Boolean) {
+    private fun applyQueueStep(step: QueueStep, placement: SchedulePlacement, autoPlay: Boolean, ended: Boolean) {
         when (step) {
             is QueueStep.Play -> activateQueue(step.queue, placement, autoPlay)
-            QueueStep.RandomNext -> {
+            QueueStep.RandomNext -> if (!ended && _browse.value.randomUnheard && !randomHistory.nextIsRecorded &&
+                !_state.value.loadingTrack && (_state.value.playing || track != null)) {
+                lookThenNext(placement, autoPlay)
+            } else {
                 _state.update { it.copy(playing = false) }
                 randomNext(placement, autoPlay)
             }

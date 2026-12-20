@@ -758,6 +758,7 @@ fun ProtracktorApp(
                         listState = randomState,
                         onPlayAt = viewModel::playRandomAt,
                         onReroll = viewModel::playRandom,
+                        onIncludeHeard = { viewModel.setRandomUnheard(false); viewModel.playRandom() },
                         onPickDownloads = { choosingDownloads = true },
                         onEnqueue = { viewModel.enqueueTrack(it) },
                         onUseForAlarms = (viewModel::useForAlarms).takeIf { com.przunk.protracktor.alarms.api.MusicAlarms.enabled },
@@ -888,6 +889,10 @@ fun ProtracktorApp(
             browse = browse,
             filters = randomFilters,
             onDownloadFavourites = viewModel::downloadFavourites,
+            onUnheard = {
+                viewModel.setRandomUnheard(it)
+                if (atRandom) viewModel.openRandom()
+            },
             onPick = {
                 viewModel.setRandomScope(it)
                 // Chosen over a Random that found nothing: the new filter is the way on from there.

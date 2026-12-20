@@ -25,6 +25,9 @@ that fix waits for the phone.
 same day found the authors wrong in the details and the queue, and the playlist wording rows differently
 (C153); corrected on the branch, it waits for my check again.
 
+**Stage 3 is built on `feature/b76-random-unheard`, 2026-12-20**, on top of stage 2. On the phone I saw its
+switch; what it leaves out is checked on the host only, since by ear it would take hearing a whole catalogue.
+
 ## B74. Track volume: each track maximised — accepted 2026-12-14, raised 2026-12-04
 
 Raised by me on 2026-12-04: other apps play louder. A louder normalisation (B73, -14 LUFS with a
@@ -935,7 +938,8 @@ On 2026-10-07 the owner identified this as user feedback being addressed and ref
 five seconds of playback, a discreet indication outside the playlist, initial seeding from
 existing History, and clearing the status together with History. Random must not exclude heard
 tracks. Current History records decoder opening, not five seconds, so future qualification needs
-an explicit rule without losing the existing History behaviour.
+an explicit rule without losing the existing History behaviour. (Since B76, 2026-12-18, leaving them out is an
+option in Random's filter, off by default.)
 
 [Task plan](PLAN_PLAYED_BEFORE.md): requirements, current-code evidence, migration/clear semantics,
 implementation stages and test criteria. The owner confirmed the remaining rules: hiding is

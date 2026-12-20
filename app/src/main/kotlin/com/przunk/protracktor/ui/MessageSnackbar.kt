@@ -21,7 +21,7 @@ internal fun MessageSnackbar(
         LaunchedEffect(it.id) {
             val result = host.showSnackbar(
                 message = it.text,
-                actionLabel = if (it.actionLabel == PlaybackController.UNDO) undoLabel else null,
+                actionLabel = if (it.actionLabel == PlaybackController.UNDO) undoLabel else it.actionLabel,
                 duration = SnackbarDuration.Short,
             )
             if (result == SnackbarResult.ActionPerformed) {

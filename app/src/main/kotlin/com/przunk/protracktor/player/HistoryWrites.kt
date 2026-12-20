@@ -64,6 +64,13 @@ internal class HistoryWrites(
         return done
     }
 
+    /** Returns once everything asked for so far is written, or failed. */
+    suspend fun written() {
+        val reached = CompletableDeferred<Unit>()
+        commands.trySend { reached.complete(Unit) }.getOrThrow()
+        reached.await()
+    }
+
     private fun enqueue(ticket: Long, write: suspend () -> Unit) {
         commands.trySend {
             if (ticket == generation) {

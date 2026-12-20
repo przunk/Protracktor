@@ -428,6 +428,11 @@
     <string name="random_filters_loading">Sprawdzanie dostępnych filtrów…</string>
     <string name="random_filters_failed">Nie udało się sprawdzić dostępnych filtrów. Spróbuj ponownie.</string>
     <string name="random_filters_retry">Ponów</string>
+    <string name="random_unheard">Jeszcze niesłuchane</string>
+    <string name="random_unheard_short">jeszcze niesłuchane</string>
+    <string name="random_unheard_body">Pomija utwory już przesłuchane, dopóki tego nie wyłączysz.</string>
+    <string name="random_all_heard">Z tym filtrem wszystko jest już przesłuchane. Uwzględnij przesłuchane albo wybierz inny filtr.</string>
+    <string name="random_include_heard">Uwzględnij przesłuchane</string>
     <string name="random_scope_everything">Wszystkiego</string>
     <string name="action_send_to_browser">WEB</string>
     <string name="action_send_as_link">Wyślij zamiast tego linkiem</string>
@@ -536,6 +541,7 @@
     <string name="open_failed_companion">\"%1$s\" potrzebuje obok siebie pliku %2$s, a tego nie udało się pobrać.</string>
     <string name="open_failed_needs_players">\"%1$s\" potrzebuje amigowych procedur odtwarzających. Pobierz je w Browse → Katalogi online.</string>
     <string name="notice_random_gave_up">Kilka losowań z rzędu nie chciało się otworzyć. Zatrzymuję się tutaj.</string>
+    <string name="notice_random_all_heard">Z tym filtrem nie ma już nic niesłuchanego.</string>
     <string name="notice_random_nothing_indexed">Nic nie jest jeszcze zaindeksowane. Najpierw zaindeksuj katalog.</string>
     <string name="notice_random_nothing_for_platform">Nic nie zaindeksowano dla tej platformy.</string>
     <string name="notice_random_no_favourites">Żadnego z ulubionych nie ma w twoim indeksie Modland.</string>

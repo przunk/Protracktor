@@ -50,7 +50,8 @@ schema cleanup is a separate, tested migration. Merge and publication still requ
 - The indicator must be genuinely discreet. A small non-interactive icon or another subtle
   treatment is possible; do not add a prominent badge or extra button to every row.
 - Do not skip, suppress, rank down or filter previously played tracks in Random. Its selection,
-  heard queue, speculative preparation and navigation remain unchanged.
+  heard queue, speculative preparation and navigation remain unchanged. **Amended 2026-12-18 (B76):** this
+  stays the default; "Not heard yet" in Random's filter leaves them out while I have it on.
 - Existing persistent History entries seed the status on the first run of the new version.
 - Clearing History also clears the listened status; it must not survive in a separate hidden store.
 - Hide the mark in playlist views only; show it in Browse/search and Random regardless of

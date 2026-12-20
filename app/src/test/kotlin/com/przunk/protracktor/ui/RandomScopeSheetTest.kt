@@ -9,6 +9,8 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.assertIsOff
+import androidx.compose.ui.test.assertIsOn
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
@@ -80,6 +82,7 @@ class RandomScopeSheetTest {
                         browse = browse.value,
                         filters = filters,
                         onPick = { picked = it; visible.value = false },
+                        onUnheard = { browse.value = browse.value.copy(randomUnheard = it) },
                         onDownloadFavourites = { download() },
                         onDismiss = { visible.value = false },
                     )
@@ -310,5 +313,19 @@ class RandomScopeSheetTest {
         compose.runOnIdle { oldRead.complete(RandomFilterAvailability(emptyMap(), 0, 0)) }
         compose.onNodeWithText("Amiga").assertIsEnabled()
         compose.onNodeWithText("Download").assertDoesNotExist()
+    }
+
+    @Test fun `Not heard yet switches beside the scope and leaves the sheet open`() {
+        show()
+        val row = compose.onNode(androidx.compose.ui.test.isToggleable())
+        row.assertIsOff()
+        row.performClick()
+        compose.waitForIdle()
+        row.assertIsOn()
+        // All of it, not a sliver at the screen's edge, which counts as displayed.
+        val at = compose.onNodeWithText("Not heard yet").fetchSemanticsNode()
+        org.junit.Assert.assertTrue("${at.boundsInRoot}", at.boundsInRoot.bottom <= 1600f)
+        assertEquals(null, picked)
+        assertEquals(true, visible.value)
     }
 }

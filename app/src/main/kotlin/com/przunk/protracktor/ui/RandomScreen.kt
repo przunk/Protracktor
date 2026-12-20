@@ -67,6 +67,7 @@ fun RandomScreen(
     contentPadding: PaddingValues,
     modifier: Modifier = Modifier,
     onReroll: () -> Unit = {},
+    onIncludeHeard: () -> Unit = {},
     onPickDownloads: () -> Unit = {},
     onEnqueue: ((TrackRef) -> Unit)? = null,
     onUseForAlarms: ((TrackRef) -> Unit)? = null,
@@ -83,10 +84,12 @@ fun RandomScreen(
             // screen that says "Rolling…" for ever while nothing arrives is a screen telling lies.
             val rolling = state.rolling || state.randomMode && state.loadingTrack && !state.manualCurrent
             val nothing = state.randomExhausted && !rolling
+            val allHeard = nothing && browse.randomUnheard && state.randomAllHeard
             Text(
                 text = stringResource(
                     when {
                         rolling -> R.string.random_rolling
+                        allHeard -> R.string.random_all_heard
                         nothing && !browse.hasCatalogueMusic -> R.string.random_nothing_held
                         nothing && browse.randomScope != RandomScope.Everything -> R.string.random_nothing_to_pick
                         // Everything, with an index here: it arrived after the dice looked.
@@ -99,7 +102,10 @@ fun RandomScreen(
             )
             // The way on (B76). The filter is the button in the heading above.
             if (nothing) {
-                if (browse.hasCatalogueMusic) {
+                if (allHeard) {
+                    OfferButton(PlayerIcons.History, stringResource(R.string.random_include_heard), onIncludeHeard,
+                        Modifier.padding(horizontal = 24.dp))
+                } else if (browse.hasCatalogueMusic) {
                     OfferButton(PlayerIcons.Dice, stringResource(R.string.nav_random), onReroll,
                         Modifier.padding(horizontal = 24.dp))
                 } else {
@@ -186,7 +192,7 @@ private fun RandomHeader(
             // What is set, not what is playing. A pick read ahead under the old scope keeps that
             // scope, so a line reading "playing: Amiga" could be wrong for up to three tunes.
             Text(
-                text = randomScopeLabel(browse),
+                text = randomFilterLabel(browse),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 maxLines = 1,
@@ -222,6 +228,13 @@ internal val SESSION_HEADER_HEIGHT = 72.dp
  * of quietly leaving the two a few pixels apart.
  */
 internal val SESSION_HEADER_EDGE = 16.dp
+
+/** The scope, and "not heard yet" while that is on: it outlives lists and restarts, so it is always said (B76). */
+@Composable
+private fun randomFilterLabel(browse: BrowseState): String = listOfNotNull(
+    randomScopeLabel(browse),
+    stringResource(R.string.random_unheard_short).takeIf { browse.randomUnheard },
+).joinToString(" · ")
 
 /** What the dice is set to pick from, in words, for wherever that has to be shown. */
 @Composable

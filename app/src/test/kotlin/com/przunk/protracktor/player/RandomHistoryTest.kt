@@ -235,4 +235,22 @@ class RandomHistoryTest {
         assertEquals(tune("heard-1"), history.advance())
         assertEquals(4, history.playedPicks.size)
     }
+
+    @Test fun `picks read ahead and heard since are dropped, the record is not`() = runBlocking {
+        val history = heard(2)
+        history.fill(3, 4) { listOf(tune("a"), tune("b"), tune("c")) }
+        assertEquals(false, history.nextIsRecorded)
+        history.dropHeardAhead { setOf("heard-1", "a", "c").intersect(it) }
+        assertEquals(listOf(tune("heard-1"), tune("heard-2")), history.playedPicks)
+        assertEquals(listOf(tune("b")), history.upcoming(5))
+        history.select(0)
+        assertTrue(history.nextIsRecorded)
+    }
+
+    @Test fun `a filter changed during that check leaves the new read-ahead alone`() = runBlocking {
+        val history = heard(1)
+        history.fill(1, 4) { listOf(tune("a")) }
+        history.dropHeardAhead { history.changeScope(); history.fill(1, 4) { listOf(tune("a")) }; setOf("a") }
+        assertEquals(listOf(tune("a")), history.upcoming(5))
+    }
 }

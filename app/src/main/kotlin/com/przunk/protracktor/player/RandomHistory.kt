@@ -21,6 +21,8 @@ internal class RandomHistory {
     val current: TrackRef? get() = tracks.getOrNull(cursor)
     val playedPicks: List<TrackRef> get() = tracks.take(played + 1)
     val hasNext: Boolean get() = nextIndex <= tracks.lastIndex
+    /** Whether Next replays something already in the list rather than taking a new pick. */
+    val nextIsRecorded: Boolean get() = nextIndex <= played
 
     fun clear() {
         generation++
@@ -74,6 +76,16 @@ internal class RandomHistory {
     }
 
     fun upcoming(count: Int): List<TrackRef> = tracks.drop(nextIndex).take(count)
+
+    /** Drops picks read ahead and heard since, from another list or an earlier copy of the same pick (B76). */
+    suspend fun dropHeardAhead(heardAmong: suspend (Set<String>) -> Set<String>) {
+        val ahead = tracks.drop(played + 1).mapTo(mutableSetOf()) { it.id }
+        if (ahead.isEmpty()) return
+        val requestedAt = generation
+        val heard = heardAmong(ahead)
+        if (requestedAt != generation || heard.isEmpty()) return
+        tracks.subList(played + 1, tracks.size).removeAll { it.id in heard }
+    }
 
     /** A result from a superseded scope, cursor or session must never enter the live record. */
     suspend fun fill(ahead: Int, overdraw: Int, sample: suspend (Int) -> List<TrackRef>) {

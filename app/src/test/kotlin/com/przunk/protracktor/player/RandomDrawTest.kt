@@ -42,9 +42,15 @@ class RandomDrawTest {
     @Before fun start() {
         // An earlier trial's user preference must never override the compiled catalogue gate.
         app.getSharedPreferences("protracktor_preferences", android.content.Context.MODE_PRIVATE)
-            .edit().putBoolean("amp_enabled", false).commit()
+            .edit().putBoolean("amp_enabled", false).remove("random_unheard").commit()
         Amp.access.setEnabled(true)
         Appearance.selectCacheAhead(app, CacheAhead.OFF)
+        // The process keeps one database, so the last test's heard tunes would still be heard here.
+        ProtracktorDatabase.of(app).writableDatabase.delete("play_history", null, null)
+        open()
+    }
+
+    private fun open() {
         controller = PlaybackController.get(app)
         await { controller.state.value.restored && controller.browse.value.knowsWhatIsHeld }
         val before = state.value
@@ -54,7 +60,9 @@ class RandomDrawTest {
             playing = true, positionSeconds = 12.5, metadata = mapOf("title" to "B"))
     }
 
-    @After fun stop() {
+    @After fun stop() = close()
+
+    private fun close() {
         Amp.access.setEnabled(true)
         if (::controller.isInitialized) {
             val scope = ReflectionHelpers.getField<CoroutineScope>(controller, "scope")
@@ -75,7 +83,9 @@ class RandomDrawTest {
             if (condition()) return
             Thread.sleep(5)
         }
-        fail("Controller did not reach the expected host state")
+        val now = state.value
+        fail("Controller did not reach the expected host state: said=${now.message?.text} rolling=${now.rolling} " +
+            "loading=${now.loadingTrack} playing=${now.playing} picks=${now.randomPicks.map { it.title }} at=${now.randomIndex}")
     }
 
     private val session get() = ReflectionHelpers.getField<Long>(controller, "randomSession")
@@ -179,6 +189,22 @@ class RandomDrawTest {
         assertEquals(0L, session)
     }
 
+    /** B76 review: the draw is called off at once, so a filter changed then does not bring Random back. */
+    @Test fun `something else started during the draw stays, whatever the filter does next`() {
+        index()
+        duringDraw(controller::openRandom) {
+            controller.playAt(0)
+            assertFalse(state.value.rolling)
+            controller.setRandomUnheard(true)
+            assertFalse(state.value.rolling)
+        }
+        drawn()
+        repeat(40) { shadowOf(Looper.getMainLooper()).idle(); Thread.sleep(5) }
+        assertEquals("A", state.value.current!!.title)
+        assertFalse(state.value.randomMode)
+        assertEquals(0L, session)
+    }
+
     @Test fun `pausing during the draw calls it off`() {
         index()
         var at = 0L
@@ -216,5 +242,145 @@ class RandomDrawTest {
         assertTrue(state.value.randomPicks.isEmpty())
         assertEquals(app.getString(com.przunk.protracktor.R.string.notice_random_nothing_for_platform), state.value.message!!.text)
         assertEquals("B", state.value.current!!.title)
+    }
+
+    // --- "Not heard yet" (stage 3) ---
+
+    private fun string(id: Int) = app.getString(id)
+    private fun address(name: String) = "content://random.draw.test/$name.mod"
+    private fun index(vararg names: String) {
+        val db = ProtracktorDatabase.of(app).writableDatabase
+        db.execSQL("INSERT OR IGNORE INTO catalogues(id, display_name, indexed_at) VALUES('draw-test', 'Draw test', 1)")
+        for (name in names) db.execSQL("INSERT INTO catalogue_tracks(catalogue_id, path, format, author, title, size) " +
+            "VALUES('draw-test', '${address(name)}', 'Protracker', 'Someone', '$name.mod', 1)")
+    }
+    private fun hear(vararg names: String) = kotlinx.coroutines.runBlocking {
+        val store = com.przunk.protracktor.data.HistoryStore(app)
+        for (name in names) { store.record(address(name), name, "", "$name.mod", "", 0); store.qualify(address(name)) }
+    }
+    private fun drawnTitles() = state.value.randomPicks.map { it.title }.toSet()
+    private fun said(id: Int) = await { state.value.message?.text == string(id) && !state.value.rolling && !state.value.loadingTrack }
+    /** Random after its picks would not open, with the last one made to play. */
+    private fun playingRandom() {
+        controller.openRandom()
+        settled()
+        state.value = state.value.copy(playing = true, positionSeconds = 12.5, message = null)
+    }
+
+    @Test fun `heard tunes are drawn until the switch, and then left out`() {
+        index("heard-1", "fresh", "heard-2"); hear("heard-1", "heard-2")
+        controller.openRandom()
+        settled()
+        assertEquals(setOf("heard-1.mod", "fresh.mod", "heard-2.mod"), drawnTitles())
+        controller.setRandomUnheard(true)
+        state.value = state.value.copy(message = null)
+        controller.playRandom()
+        settled()
+        assertEquals(setOf("fresh.mod"), drawnTitles())
+    }
+
+    @Test fun `with everything heard the music goes on, and the notice can include heard tunes`() {
+        index("one", "two"); hear("one", "two")
+        controller.setRandomUnheard(true)
+        val before = state.value
+        controller.openRandom()
+        said(com.przunk.protracktor.R.string.notice_random_all_heard)
+        assertUntouched(before)
+        assertTrue(state.value.randomExhausted && state.value.randomAllHeard)
+        assertEquals(string(com.przunk.protracktor.R.string.random_include_heard), state.value.message!!.actionLabel)
+        state.value.message!!.action!!()
+        settled()
+        assertEquals(setOf("one.mod", "two.mod"), drawnTitles())
+        assertFalse(controller.browse.value.randomUnheard)
+        assertFalse(Appearance.randomUnheard(app))
+    }
+
+    @Test fun `an empty filter is not called heard`() {
+        controller.setRandomUnheard(true)
+        controller.openRandom()
+        said(com.przunk.protracktor.R.string.notice_random_nothing_indexed)
+        assertFalse(state.value.randomAllHeard)
+    }
+
+    @Test fun `Next with nothing unheard left keeps the tune that plays`() {
+        index("one")
+        controller.setRandomUnheard(true)
+        playingRandom()
+        hear("one")
+        val before = state.value
+        controller.nextFile()
+        said(com.przunk.protracktor.R.string.notice_random_all_heard)
+        assertUntouched(before)
+        assertEquals(before.randomPicks, state.value.randomPicks)
+    }
+
+    @Test fun `a tune that ends with nothing unheard left stops and says so once`() {
+        index("one")
+        controller.setRandomUnheard(true)
+        playingRandom()
+        hear("one")
+        ReflectionHelpers.callInstanceMethod<Unit>(controller, "handleTrackEnded",
+            ReflectionHelpers.ClassParameter.from(Boolean::class.javaPrimitiveType, true))
+        said(com.przunk.protracktor.R.string.notice_random_all_heard)
+        assertFalse(state.value.playing)
+        assertFalse(state.value.rolling)
+    }
+
+    @Test fun `a pick read ahead and heard since is not played`() {
+        index("one", "two")
+        controller.setRandomUnheard(true)
+        playingRandom()
+        val before = state.value.randomPicks.size
+        val record = ReflectionHelpers.getField<RandomHistory>(controller, "randomHistory")
+        record.changeScope()
+        // Not blocking: the player's own read-ahead may hold the record, and needs this thread to let go.
+        val filled = CoroutineScope(Dispatchers.Main).launch {
+            record.fill(1, 1) { listOf(TrackRef(address("one"), "one.mod")) }
+        }
+        await { filled.isCompleted }
+        assertEquals(listOf("one.mod"), record.upcoming(5).map { it.title })
+        hear("one")
+        controller.nextFile()
+        settled()
+        assertEquals(setOf("two.mod"), state.value.randomPicks.drop(before).map { it.title }.toSet())
+    }
+
+    @Test fun `the switch survives a restart, and a cleared History makes everything unheard`() {
+        index("one"); hear("one")
+        controller.setRandomUnheard(true)
+        close()
+        open()
+        index("one") // the start removes a catalogue it does not know
+        assertTrue(controller.browse.value.randomUnheard)
+        controller.openRandom()
+        said(com.przunk.protracktor.R.string.notice_random_all_heard)
+        controller.clearHistory()
+        said(com.przunk.protracktor.R.string.notice_history_cleared)
+        controller.playRandom()
+        settled()
+        assertEquals(setOf("one.mod"), drawnTitles())
+        assertTrue(controller.browse.value.randomUnheard)
+    }
+
+    @Test fun `switched during a draw, the same draw starts again under the switch`() {
+        index("one"); hear("one")
+        duringDraw(controller::openRandom) {
+            controller.setRandomUnheard(true)
+            assertTrue(state.value.rolling)
+        }
+        said(com.przunk.protracktor.R.string.notice_random_all_heard)
+        assertTrue(state.value.randomPicks.isEmpty())
+        assertEquals("B", state.value.current!!.title)
+    }
+
+    @Test fun `switched during a Next, it is Next again and not a new list`() {
+        index("one", "two")
+        controller.setRandomUnheard(true)
+        playingRandom()
+        hear("one", "two")
+        val session = session
+        duringDraw(controller::nextFile) { controller.setRandomUnheard(false); assertTrue(state.value.rolling) }
+        settled()
+        assertEquals(session, this.session)
     }
 }
