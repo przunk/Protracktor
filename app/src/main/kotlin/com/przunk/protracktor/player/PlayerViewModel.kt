@@ -216,6 +216,8 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application) 
     fun setSearchScope(scope: SearchScope) = controller.setSearchScope(scope)
     fun searchCatalogue(id: String) = controller.searchCatalogue(id)
     fun setRandomScope(scope: RandomScope) = controller.setRandomScope(scope)
+
+    fun setRandomUnheard(on: Boolean) = controller.setRandomUnheard(on)
     fun toggleSearchPlatform(id: String) = controller.toggleSearchPlatform(id)
     fun toggleSearchCatalogue(id: String) = controller.toggleSearchCatalogue(id)
     fun runSearch() = controller.runSearch()

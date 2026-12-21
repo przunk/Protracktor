@@ -142,4 +142,19 @@ class FirstStepsUiTest : PlaybackShellTest() {
         compose.onNodeWithText(text(R.string.random_rolling)).assertIsDisplayed()
         inScreen(R.string.nav_random).assertDoesNotExist()
     }
+
+    @Test fun `Random says its switch is on, and with everything heard offers to include heard tunes`() {
+        emptyRandom(RandomScope.Everything, held)
+        compose.onNodeWithText("Everything").assertIsDisplayed()
+        compose.runOnIdle {
+            player.value = player.value.copy(randomAllHeard = true)
+            browse.value = browse.value.copy(randomUnheard = true)
+        }
+        frame(300)
+        compose.onNodeWithText("Everything · not heard yet").assertIsDisplayed()
+        compose.onNodeWithText(text(R.string.random_all_heard)).assertIsDisplayed()
+        inScreen(R.string.random_include_heard).performClick()
+        frame(300)
+        compose.runOnIdle { org.junit.Assert.assertFalse(browse.value.randomUnheard) }
+    }
 }

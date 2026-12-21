@@ -573,7 +573,7 @@ class CatalogueStore(context: Context) {
      * Several at once, for reading ahead.
      *
      * One query rather than [count] of them, and it cannot hand back the same track twice inside a
-     * batch. `ORDER BY RANDOM()` scans the table, so asking once for three costs what asking once
+     * batch. A random order scans the table, so asking once for three costs what asking once
      * for one does -- and a third of what three separate calls would.
      */
     /**
@@ -597,7 +597,7 @@ class CatalogueStore(context: Context) {
             val (where, arguments) = randomWhere(catalogueIds, platforms, favouritesOnly)
             helper.readableDatabase.rawQuery(
                 "SELECT catalogue_id, path, format, author, title, size FROM catalogue_tracks" +
-                    "$where ORDER BY RANDOM() LIMIT $count",
+                    "$where ORDER BY ${randomOrder()} LIMIT $count",
                 arguments,
             ).use { it.toTracks() }
         }
@@ -619,6 +619,20 @@ class CatalogueStore(context: Context) {
             )
         }
     }
+}
+
+/**
+ * A random order that is **the same each time the one statement runs** (B76).
+ *
+ * `RANDOM()` is not: Android reads a result over about 2 MB in parts and runs the query again for each,
+ * so a large sample repeated some rows and missed others. Rows are ordered by a hash of their rowid
+ * instead, with numbers picked here for each draw. Multiplied and squared: with either alone the rows
+ * drawn together lie at equal steps in the index, which is the same few authors over and over.
+ */
+private fun randomOrder(): String {
+    val prime = 2_147_483_647L
+    val x = "((rowid * ${kotlin.random.Random.nextLong(1, prime)} + ${kotlin.random.Random.nextLong(prime)}) % $prime)"
+    return "$x * $x % $prime, rowid"
 }
 
 /**

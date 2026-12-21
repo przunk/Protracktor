@@ -80,6 +80,8 @@ data class PlayerUiState(
      * is a screen lying about what it is doing.
      */
     val randomExhausted: Boolean = false,
+    /** With [randomExhausted]: there was music to pick from, and "Not heard yet" left all of it out (B76). */
+    val randomAllHeard: Boolean = false,
     /**
      * A new Random list is being drawn. Apart from [loadingTrack], because whatever plays goes on
      * playing until there is a pick to put in its place (B76).

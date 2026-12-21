@@ -49,6 +49,7 @@ object Appearance {
     private const val TRACK_VOLUME = "track_volume"
     private const val FLOATING_CONTROLS = "floating_controls_enabled"
     private const val DOCK_COLLAPSED = "dock_collapsed"
+    private const val RANDOM_UNHEARD = "random_unheard"
     private const val HINTS_SEEN = "hints_seen"
     private const val WELCOME_SEEN = "welcome_seen"
     private const val NAV_SLOT_FIRST = "nav_slot_first"
@@ -205,6 +206,13 @@ object Appearance {
 
     fun selectDockCollapsed(context: Context, collapsed: Boolean) {
         prefs(context).edit().putBoolean(DOCK_COLLAPSED, collapsed).apply()
+    }
+
+    /** Random leaves out what has been heard (B76). Off until switched on, and then on until switched off. */
+    fun randomUnheard(context: Context): Boolean = prefs(context).getBoolean(RANDOM_UNHEARD, false)
+
+    fun selectRandomUnheard(context: Context, on: Boolean) {
+        prefs(context).edit().putBoolean(RANDOM_UNHEARD, on).apply()
     }
 
     /** The one-time hints already shown and dismissed (B50), by key. Read through `ui.Hints`. */

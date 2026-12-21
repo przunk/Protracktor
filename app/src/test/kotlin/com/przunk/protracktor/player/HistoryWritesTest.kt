@@ -4,6 +4,7 @@
 package com.przunk.protracktor.player
 
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -55,5 +56,22 @@ class HistoryWritesTest {
         runCurrent()
         assertEquals(listOf("record:a", "qualify:a"), events)
         assertEquals(2L, writes.revision.value.number)
+    }
+
+    @Test fun `written waits for the writes before it, a failed one included`() = runTest {
+        val gate = CompletableDeferred<Unit>()
+        var failures = 0
+        val writes = HistoryWrites(backgroundScope, record = { gate.await() }, qualify = { error("disk") }, erase = {},
+            failed = { failures++ })
+        writes.record(TrackRef("a", "Title"), writes.generation)
+        writes.qualify(ListeningSession.Qualified("a", writes.generation))
+        var done = false
+        backgroundScope.launch { writes.written(); done = true }
+        runCurrent()
+        assertFalse(done)
+        gate.complete(Unit)
+        runCurrent()
+        assertTrue(done)
+        assertEquals(1, failures)
     }
 }

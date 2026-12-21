@@ -181,6 +181,8 @@ data class BrowseState(
     val platformCounts: Map<String, Int> = emptyMap(),
     /** What the dice picks from. Not persisted: see [RandomScope]. */
     val randomScope: RandomScope = RandomScope.Everything,
+    /** The dice leave out what has been heard (B76). An app preference, so it outlives lists and restarts. */
+    val randomUnheard: Boolean = false,
     /**
      * Whether a search has been run for the scope now shown.
      *

@@ -136,6 +136,13 @@ class HistoryStore(context: Context) {
         )
     }
 
+    /** How many tunes have been listened to, in any archive. */
+    suspend fun listenedCount(): Int = withContext(Dispatchers.IO) {
+        helper.readableDatabase.rawQuery("SELECT COUNT(*) FROM play_history WHERE listened = 1", null).use { row ->
+            if (row.moveToFirst()) row.getInt(0) else 0
+        }
+    }
+
     suspend fun listenedAmong(ids: Set<String>): Set<String> =
         presentationAmong(ids).filterValues { it.listened }.keys
 

@@ -5,7 +5,7 @@ package com.przunk.protracktor.player
 
 /**
  * A notice with a unique id so identical consecutive texts can appear separately.
- * [actionLabel] carries an optional action token; the UI localizes the Undo token.
+ * [actionLabel] carries an optional action: the Undo token, which the UI localizes, or its words.
  */
 data class Message(
     val text: String,

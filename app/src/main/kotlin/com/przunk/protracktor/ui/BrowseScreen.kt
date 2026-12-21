@@ -9,6 +9,10 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -406,6 +410,9 @@ private fun DomainChooser(
                 is RandomScope.Everything -> null
                 is RandomScope.Favourites -> stringResource(R.string.random_scope_favourites)
                 is RandomScope.OnPlatform -> Platforms.byId(scope.platformId)?.name
+            }.let { name ->
+                listOfNotNull(name, stringResource(R.string.random_unheard_short).takeIf { browse.randomUnheard })
+                    .joinToString(" · ").ifEmpty { null }
             }
             DomainRow(
                 icon = PlayerIcons.Dice,
@@ -539,99 +546,130 @@ internal fun RandomScopeSheet(
     browse: BrowseState,
     filters: RandomFilterState,
     onPick: (RandomScope) -> Unit,
+    onUnheard: (Boolean) -> Unit,
     onDownloadFavourites: () -> Unit,
     onDismiss: () -> Unit,
 ) {
     val available = filters.availability
-    ModalBottomSheet(onDismissRequest = onDismiss) {
-        Text(
-            text = stringResource(R.string.random_scope_title),
-            style = MaterialTheme.typography.titleMedium,
-            modifier = Modifier.padding(horizontal = 24.dp, vertical = 8.dp),
-        )
-        FlowRow(
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 4.dp),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            StateChip(
-                selected = browse.randomScope is RandomScope.Everything,
-                onClick = { onPick(RandomScope.Everything) },
-                label = { Text(stringResource(R.string.random_scope_everything)) },
+    // Open in full: half way up, "Not heard yet" was under the screen's edge, with nothing to say so.
+    ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+    ) {
+        Column(Modifier.verticalScroll(rememberScrollState())) {
+            Text(
+                text = stringResource(R.string.random_scope_title),
+                style = MaterialTheme.typography.titleMedium,
+                modifier = Modifier.padding(horizontal = 24.dp, vertical = 8.dp),
             )
-            // Beside "Everything" rather than among the platforms, because it is not one: it cuts
-            // across every machine in the list. Disabled with a reason the sheet can show, since a
-            // chip that is simply dead is the complaint the platform chips already earned.
-            StateChip(
-                selected = browse.randomScope is RandomScope.Favourites,
-                enabled = available != null && available.favouriteCount > 0,
-                onClick = { onPick(RandomScope.Favourites) },
-                label = { Text(stringResource(R.string.random_scope_favourites)) },
-            )
-            Platforms.all.forEach { platform ->
-                val held = available?.platformCounts?.get(platform.id) ?: 0
+            FlowRow(
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 4.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
                 StateChip(
-                    selected = (browse.randomScope as? RandomScope.OnPlatform)?.platformId == platform.id,
-                    enabled = held > 0,
-                    onClick = { onPick(RandomScope.OnPlatform(platform.id)) },
-                    label = { Text(platform.name) },
+                    selected = browse.randomScope is RandomScope.Everything,
+                    onClick = { onPick(RandomScope.Everything) },
+                    label = { Text(stringResource(R.string.random_scope_everything)) },
                 )
-            }
-        }
-
-        if (available == null || filters.loading || filters.failed) {
-            Row(
-                modifier = Modifier.padding(horizontal = 24.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Text(
-                    text = stringResource(
-                        if (filters.failed) R.string.random_filters_failed else R.string.random_filters_loading
-                    ),
-                    style = MaterialTheme.typography.bodySmall,
-                    modifier = Modifier.weight(1f),
+                // Beside "Everything" rather than among the platforms, because it is not one: it cuts
+                // across every machine in the list. Disabled with a reason the sheet can show, since a
+                // chip that is simply dead is the complaint the platform chips already earned.
+                StateChip(
+                    selected = browse.randomScope is RandomScope.Favourites,
+                    enabled = available != null && available.favouriteCount > 0,
+                    onClick = { onPick(RandomScope.Favourites) },
+                    label = { Text(stringResource(R.string.random_scope_favourites)) },
                 )
-                if (filters.failed) {
-                    LabelledAction(
-                        icon = PlayerIcons.Refresh,
-                        label = stringResource(R.string.random_filters_retry),
-                        onClick = filters.retry,
-                        slim = true,
+                Platforms.all.forEach { platform ->
+                    val held = available?.platformCounts?.get(platform.id) ?: 0
+                    StateChip(
+                        selected = (browse.randomScope as? RandomScope.OnPlatform)?.platformId == platform.id,
+                        enabled = held > 0,
+                        onClick = { onPick(RandomScope.OnPlatform(platform.id)) },
+                        label = { Text(platform.name) },
                     )
                 }
             }
-        }
 
-        // Only a completed read can distinguish a missing list from an unindexed catalogue.
-        if (available != null && available.favouriteCount == 0) {
-            val downloading = browse.indexing.containsKey(DownloadKeys.FAVOURITES)
-            Row(
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Text(
-                    text = stringResource(
-                        if (available.favouritesListed > 0) R.string.random_scope_favourites_unindexed
-                        else R.string.random_scope_favourites_missing
-                    ),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.weight(1f),
-                )
-                if (available.favouritesListed == 0) {
-                    LabelledAction(
-                        icon = PlayerIcons.Download,
-                        label = stringResource(
-                            if (downloading) R.string.random_scope_favourites_downloading
-                            else R.string.random_scope_favourites_download
+            if (available == null || filters.loading || filters.failed) {
+                Row(
+                    modifier = Modifier.padding(horizontal = 24.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(
+                        text = stringResource(
+                            if (filters.failed) R.string.random_filters_failed else R.string.random_filters_loading
                         ),
-                        onClick = onDownloadFavourites,
-                        enabled = !downloading,
-                        slim = true,
+                        style = MaterialTheme.typography.bodySmall,
+                        modifier = Modifier.weight(1f),
                     )
+                    if (filters.failed) {
+                        LabelledAction(
+                            icon = PlayerIcons.Refresh,
+                            label = stringResource(R.string.random_filters_retry),
+                            onClick = filters.retry,
+                            slim = true,
+                        )
+                    }
                 }
             }
+
+            // Beside the scope rather than one more of them: it combines with every chip above (B76). The
+            // sheet stays open, so both can be set in one visit.
+            val haptics = rememberHaptics()
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(16.dp),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .toggleable(value = browse.randomUnheard, role = androidx.compose.ui.semantics.Role.Switch) {
+                        haptics.toggle(it); onUnheard(it)
+                    }
+                    .padding(horizontal = 24.dp, vertical = 12.dp),
+            ) {
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(stringResource(R.string.random_unheard), style = MaterialTheme.typography.bodyLarge)
+                    Text(
+                        text = stringResource(R.string.random_unheard_body),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+                androidx.compose.material3.Switch(checked = browse.randomUnheard, onCheckedChange = null)
+            }
+
+            // Only a completed read can distinguish a missing list from an unindexed catalogue.
+            if (available != null && available.favouriteCount == 0) {
+                val downloading = browse.indexing.containsKey(DownloadKeys.FAVOURITES)
+                Row(
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(
+                        text = stringResource(
+                            if (available.favouritesListed > 0) R.string.random_scope_favourites_unindexed
+                            else R.string.random_scope_favourites_missing
+                        ),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.weight(1f),
+                    )
+                    if (available.favouritesListed == 0) {
+                        LabelledAction(
+                            icon = PlayerIcons.Download,
+                            label = stringResource(
+                                if (downloading) R.string.random_scope_favourites_downloading
+                                else R.string.random_scope_favourites_download
+                            ),
+                            onClick = onDownloadFavourites,
+                            enabled = !downloading,
+                            slim = true,
+                        )
+                    }
+                }
+            }
+            Spacer(Modifier.height(24.dp))
         }
-        Spacer(Modifier.height(24.dp))
     }
 }
 

@@ -410,6 +410,11 @@
     <string name="random_filters_loading">Checking available filters…</string>
     <string name="random_filters_failed">Could not check available filters. Try again.</string>
     <string name="random_filters_retry">Retry</string>
+    <string name="random_unheard">Not heard yet</string>
+    <string name="random_unheard_short">not heard yet</string>
+    <string name="random_unheard_body">Leaves out tunes you have listened to, until you switch this off.</string>
+    <string name="random_all_heard">You have heard everything this filter picks from. Include heard tunes or choose another filter.</string>
+    <string name="random_include_heard">Include heard tunes</string>
     <string name="random_scope_everything">Everything</string>
     <!-- **WEB, and the same word in Polish.** It is the name of the other half of this project,
          not a sentence about where something is going. The prose around it still says "browser",
@@ -517,6 +522,7 @@
     <string name="open_failed_companion">\"%1$s\" needs %2$s beside it, and it could not be fetched.</string>
     <string name="open_failed_needs_players">\"%1$s\" needs the Amiga replay routines. Download them from Browse → Online catalogues.</string>
     <string name="notice_random_gave_up">Several picks in a row would not open. Stopping here.</string>
+    <string name="notice_random_all_heard">Nothing unheard is left with this filter.</string>
     <string name="notice_random_nothing_indexed">Nothing is indexed yet. Index a catalogue first.</string>
     <string name="notice_random_nothing_for_platform">Nothing indexed for that platform.</string>
     <string name="notice_random_no_favourites">None of the favourites are in your Modland index.</string>
