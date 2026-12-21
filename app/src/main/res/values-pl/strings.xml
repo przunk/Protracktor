@@ -67,11 +67,13 @@
     <string name="random_playing_title">Odtwarzanie losowe</string>
     <string name="random_filter">Filtr</string>
     <string name="random_rolling">Losuję…</string>
-    <string name="random_nothing_to_pick">Nie ma z czego losować. Zaindeksuj katalog albo poszerz filtr.</string>
+    <string name="random_nothing_to_pick">Z tym filtrem nie ma z czego losować. Wybierz inny.</string>
+    <string name="random_nothing_held">Nie ma jeszcze z czego losować. Pobierz katalog, a będzie w czym wybierać.</string>
 
     <string name="playlist_default_name">Playlista</string>
     <string name="playlist_empty_title">Jeszcze tu pusto</string>
     <string name="playlist_empty_body">Wejdź w Przeglądaj, aby pobrać jeden z katalogów online, albo dodaj folder z modułami z tego telefonu.</string>
+    <string name="playlist_empty_body_catalogue">Muzyka jest w Przeglądaj. Dodaj stamtąd utwory albo użyj Losuj.</string>
     <string name="playlist_empty_body_nothing_held">Nie ma jeszcze czego przeglądać. Pobierz katalog, a dostaniesz pół miliona utworów do przejrzenia — bez sieci.</string>
 
     <plurals name="track_count">
@@ -173,7 +175,7 @@
     <string name="search_no_catalogues">Żaden katalog nie jest jeszcze zaindeksowany.</string>
     <string name="field_file">Plik</string>
 
-    <string name="browse_title">Dodaj muzykę</string>
+    <string name="browse_title">Przeglądaj</string>
 
     <string name="browsing_author">Przeglądasz autora</string>
     <string name="browse_body">Wskaż katalog, a wszystko, co da się odtworzyć, zostanie dodane — razem z podkatalogami.</string>

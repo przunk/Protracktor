@@ -49,7 +49,8 @@ class ShellNavigationUiTest : PlaybackShellTest() {
         // The bar above says where this is: Search, not Browse's own title.
         compose.onNode(hasText(application.getString(R.string.nav_search)) and !hasAnyAncestor(hasTestTag("shell-navigation")))
             .assertExists()
-        compose.onNodeWithText(application.getString(R.string.browse_title)).assertDoesNotExist()
+        compose.onNode(hasText(application.getString(R.string.browse_title)) and !hasAnyAncestor(hasTestTag("shell-navigation")))
+            .assertDoesNotExist()
         // Search's top is the tab's top: Back leaves, rather than walking to Browse's start.
         back()
         atPlaylist()

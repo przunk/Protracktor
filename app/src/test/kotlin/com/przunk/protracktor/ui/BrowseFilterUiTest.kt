@@ -34,7 +34,9 @@ class BrowseFilterUiTest : PlaybackShellTest() {
     private val tunes = listOf("MOD.Nk-SaveTheFunky", "MOD.Nk-Other", "MOD.Nk-Third").map { title ->
         TrackRef("amp://N/Nork/$title.gz", title, author = "Nork", fileName = "$title.gz")
     }
-    private val title get() = application.getString(R.string.browse_title)
+    /** The bar's title, which reads like the Browse tab below it. */
+    private fun titleNode() = compose.onNode(hasText(application.getString(R.string.browse_title)) and
+        !hasAnyAncestor(hasTestTag("shell-navigation")))
 
     private fun authorsOfMod() {
         compose.onNodeWithText(application.getString(R.string.action_browse)).performClick()
@@ -52,13 +54,13 @@ class BrowseFilterUiTest : PlaybackShellTest() {
 
     @Test fun `Search narrows the authors, and Back drops the keyboard, then Search, then nothing else`() {
         authorsOfMod()
-        compose.onNodeWithText(title).assertExists()
+        titleNode().assertExists()
         compose.onNodeWithTag("browse-search-action")
             .assert(hasText(application.getString(R.string.playlist_search_action), substring = false).or(
                 hasAnyDescendant(hasText(application.getString(R.string.playlist_search_action)))))
             .performClick()
         frame(300)
-        compose.onNodeWithText(title).assertDoesNotExist()
+        titleNode().assertDoesNotExist()
         compose.onNodeWithTag("browse-search-action").assertDoesNotExist()
         compose.onNodeWithTag("browse-filter-field").assertIsFocused().performTextInput("NORK")
         frame(300)
@@ -71,7 +73,7 @@ class BrowseFilterUiTest : PlaybackShellTest() {
         compose.onNodeWithText("Nooze").assertDoesNotExist()
         back()
         compose.onNodeWithTag("browse-filter-field").assertDoesNotExist()
-        compose.onNodeWithText(title).assertExists()
+        titleNode().assertExists()
         compose.onNodeWithText("Nooze").assertExists()
         compose.runOnIdle { assertEquals("MOD", browse.value.openFormat) }
     }

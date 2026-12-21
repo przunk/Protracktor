@@ -67,6 +67,31 @@ class ShellScreensTest : PlaybackShellTest() {
             .also { view.draw(android.graphics.Canvas(it)) }.saveAs(name)
     }
 
+    /** B76: the empty playlist and the empty Random, with a catalogue here and without one. */
+    private fun firstSteps(locale: String) {
+        val held = com.przunk.protracktor.data.CatalogueSummary("modland", "Modland", trackCount = 9, indexedAt = 1L)
+        for (theme in listOf(AppTheme.LIGHT, AppTheme.DARK)) {
+            shell(theme)
+            for (catalogues in listOf(listOf(held), emptyList())) {
+                val suffix = "${if (catalogues.isEmpty()) "nothing" else "catalogue"}-$locale-${theme.name.lowercase()}"
+                compose.onNodeWithTag("nav-playlist").performClick()
+                compose.runOnIdle {
+                    player.value = PlayerUiState(restored = true, randomExhausted = true)
+                    browse.value = browse.value.copy(catalogues = catalogues, knowsWhatIsHeld = true,
+                        randomScope = RandomScope.OnPlatform("c64"))
+                }
+                shot("b76-playlist-$suffix")
+                compose.onNodeWithTag("nav-random").performClick()
+                frame(400)
+                compose.runOnIdle { player.value = PlayerUiState(restored = true, randomExhausted = true) }
+                shot("b76-random-$suffix")
+            }
+        }
+    }
+
+    @Test fun `first steps`() = firstSteps("en")
+    @Test @Config(qualifiers = "pl-w360dp-h800dp-xhdpi") fun `first steps in Polish`() = firstSteps("pl")
+
     private fun pictures(locale: String) {
         for (theme in listOf(AppTheme.LIGHT, AppTheme.DARK)) {
             val suffix = "$locale-${theme.name.lowercase()}"

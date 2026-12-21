@@ -5,6 +5,10 @@ package com.przunk.protracktor.ui
 import android.app.Application
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.hasAnyAncestor
+import androidx.compose.ui.test.hasTestTag
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -94,7 +98,7 @@ class BrowseRootNavigationTest : PlaybackShellTest() {
     }
 
     private fun reopen(route: BrowseState, playing: Boolean, backs: Int) {
-        compose.onNodeWithText("Browse").performClick()
+        compose.onNodeWithTag("nav-browse").performClick()
         frame()
         val snapshot = route.copy(tracks = listOf(tune), knowsWhatIsHeld = true)
         seed(snapshot, QueueSource.Collection(requireNotNull(SessionSource.of(snapshot))), playing)
@@ -103,7 +107,7 @@ class BrowseRootNavigationTest : PlaybackShellTest() {
         compose.runOnIdle { assertPlaybackUnchanged(before) }
         repeat(2) {
             // Exercise the actual shell action, not a standalone callback wired only by the test.
-            compose.onNodeWithText("Browse").performClick()
+            compose.onNodeWithTag("nav-browse").performClick()
             frame()
             rootIsDisplayed()
             compose.runOnIdle { assertPlaybackUnchanged(before) }
@@ -120,7 +124,7 @@ class BrowseRootNavigationTest : PlaybackShellTest() {
             assertTrue(ReflectionHelpers.getField<MutableSharedFlow<Unit>>(controller, "_showBrowse").tryEmit(Unit))
         }
         frame()
-        compose.onNodeWithText("Add music").assertIsDisplayed()
+        compose.onNode(hasText("Browse") and !hasAnyAncestor(hasTestTag("shell-navigation"))).assertIsDisplayed()
         compose.onNodeWithText("Online catalogues").assertDoesNotExist()
         compose.runOnIdle {
             assertEquals(destination.domain, browse.value.domain)
@@ -132,8 +136,8 @@ class BrowseRootNavigationTest : PlaybackShellTest() {
             assertPlaybackUnchanged(before)
         }
         back(toolbar = true)
-        compose.onNodeWithText("Browse").assertIsDisplayed()
-        compose.onNodeWithText("Browse").performClick()
+        compose.onNodeWithTag("nav-browse").assertIsDisplayed()
+        compose.onNodeWithTag("nav-browse").performClick()
         frame()
         rootIsDisplayed()
         compose.runOnIdle { assertPlaybackUnchanged(before) }
@@ -156,7 +160,7 @@ class BrowseRootNavigationTest : PlaybackShellTest() {
         frame()
         val before = player.value
         repeat(2) {
-            compose.onNodeWithText("Browse").performClick()
+            compose.onNodeWithTag("nav-browse").performClick()
             frame()
             rootIsDisplayed()
             // Browse's own Random row: the navigation bar has a Random tab too (redesign E1).

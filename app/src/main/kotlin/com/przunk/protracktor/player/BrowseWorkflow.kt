@@ -130,6 +130,13 @@ internal class BrowseWorkflow(
             return false
         }
 
+        // Opened from an archive's row: back to the list that row is in. Once the scope has been
+        // changed by hand it is an ordinary search, and the rule below applies.
+        if (current.domain == BrowseDomain.SEARCH && current.searchFromCatalogue?.opened == current.searchScope) {
+            openDomain(BrowseDomain.ONLINE)
+            return true
+        }
+
         // Inside search there is one level, and it is the scope. The filter row and the results are
         // the same screen -- filters above, list below -- so there is nothing to navigate between;
         // the only thing that can be undone is having narrowed the search. Back widens it, which is
@@ -157,8 +164,8 @@ internal class BrowseWorkflow(
             // Up the folder's own tree first, a level at a time, and out of it only from its top.
             current.openFolder != null && LocalTree.parent(current.folderAt, current.folderRoot) != null ->
                 { state -> actions.localLevel(state, LocalTree.parent(current.folderAt, current.folderRoot)!!) }
-            current.openFolder != null -> { state -> state.copy(openFolder = null, tracks = emptyList(),
-                folderAll = emptyList(), subfolders = emptyList(), loading = false) }
+            current.openFolder != null -> { state -> BrowseNavigation.leavingFolder(state)
+                .copy(tracks = emptyList(), loading = false) }
             // Search keeps its results and its query; every other domain drops them.
             current.domain == BrowseDomain.SEARCH -> { state -> state.copy(domain = BrowseDomain.ROOT, loading = false) }
             current.domain != BrowseDomain.ROOT -> { state -> state.copy(domain = BrowseDomain.ROOT,
@@ -328,6 +335,15 @@ internal class BrowseWorkflow(
         cancelSearch()
         browse.update { it.copy(searchScope = scope).withoutStaleResults() }
         rerunAfterFilter(wasShown, keepShown = false)
+    }
+
+    /** Narrows a search just opened to one archive, remembering the scope it replaces. */
+    fun narrowSearchTo(catalogueId: String) {
+        val scope = SearchScope.Online(setOf(catalogueId))
+        browse.update {
+            it.copy(searchScope = scope, searchFromCatalogue = SearchFromCatalogue(scope, it.searchScope))
+                .withoutStaleResults()
+        }
     }
 
     companion object {

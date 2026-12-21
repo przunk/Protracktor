@@ -80,6 +80,11 @@ data class PlayerUiState(
      * is a screen lying about what it is doing.
      */
     val randomExhausted: Boolean = false,
+    /**
+     * A new Random list is being drawn. Apart from [loadingTrack], because whatever plays goes on
+     * playing until there is a pick to put in its place (B76).
+     */
+    val rolling: Boolean = false,
     val playlists: List<SavedPlaylist> = emptyList(),
     /** Legacy persistence name: the selected editor playlist, not necessarily the playback owner. */
     val activePlaylistId: Long = 0L,

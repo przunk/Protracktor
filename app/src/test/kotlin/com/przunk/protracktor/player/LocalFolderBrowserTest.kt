@@ -173,7 +173,8 @@ class LocalFolderBrowserTest {
         assertEquals(before, f.browse.value)
         drain()
         assertEquals(listOf("forget:tree:music", "index-delete:tree:music", "folders"), f.events)
-        assertEquals(before.copy(folders = listOf(f.other), openFolder = null, tracks = emptyList()), f.browse.value)
+        assertEquals(before.copy(folders = listOf(f.other), openFolder = null, tracks = emptyList(), folderAll = emptyList(),
+            folderRoot = "", folderAt = "", subfolders = emptyList(), folderUnscanned = false, folderStale = false), f.browse.value)
         assertFalse(f.tracks.containsKey(f.folder.uri))
     }
 
@@ -318,11 +319,12 @@ class LocalFolderBrowserTest {
     }
 
     @Test
-    fun `closing a folder clears only its open reference and visible tracks`() = runBlocking {
+    fun `closing a folder clears it with its whole tree and nothing else`() = runBlocking {
         val f = Fixture(this)
         val before = f.browse.value
         f.browser.closeFolder()
-        assertEquals(before.copy(openFolder = null, tracks = emptyList(), loading = false,
+        assertEquals(before.copy(openFolder = null, tracks = emptyList(), folderAll = emptyList(),
+            folderRoot = "", folderAt = "", subfolders = emptyList(), folderUnscanned = false, folderStale = false, loading = false,
             navigationVisit = before.navigationVisit + 1), f.browse.value)
         assertTrue(f.events.isEmpty())
         assertTrue(coroutineContext.job.children.none())

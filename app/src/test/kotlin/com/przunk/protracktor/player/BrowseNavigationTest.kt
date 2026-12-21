@@ -60,6 +60,42 @@ class BrowseNavigationTest {
         assertFalse(fresh.folderStale)
     }
 
+    /** C152: a folder inside `Suno` stood at the top of Search, History and every catalogue. */
+    private val insideLocalTree = TrackRef(id = "uri://music/sub/a.mod", title = "a.mod").let { tune ->
+        BrowseState(
+            domain = BrowseDomain.LOCAL, openFolder = GrantedFolder("uri://music", "Music"),
+            folderAll = listOf("Music/sub" to tune), folderRoot = "Music", folderAt = "Music",
+            subfolders = listOf(LocalTree.Folder("sub", "Music/sub", 1)), folderUnscanned = true, folderStale = true,
+        )
+    }
+
+    private fun assertNoFolderLeft(state: BrowseState) {
+        assertNull(state.openFolder)
+        assertTrue(state.subfolders.isEmpty())
+        assertTrue(state.folderAll.isEmpty())
+        assertEquals("", state.folderRoot)
+        assertEquals("", state.folderAt)
+        assertFalse(state.folderUnscanned)
+        assertFalse(state.folderStale)
+    }
+
+    @Test
+    fun `no domain inherits the folders of a local one`() {
+        BrowseDomain.entries.forEach { assertNoFolderLeft(BrowseNavigation.enteringDomain(insideLocalTree, it)) }
+    }
+
+    @Test
+    fun `a jump to an author leaves the local folder, and coming back restores it`() {
+        val modland = CatalogueSummary("modland", "Modland", 1, 1L)
+        val there = BrowseNavigation.jumpingTo(insideLocalTree, modland, "Protracker", "4-Mat")
+        assertNoFolderLeft(there)
+        assertEquals("4-Mat", there.openAuthor)
+        assertTrue(there.arrivedByJump)
+        val back = QueueSourceNavigation.restore(insideLocalTree, there)
+        assertEquals(insideLocalTree.subfolders, back.subfolders)
+        assertEquals(insideLocalTree.folderAt, back.folderAt)
+    }
+
     @Test
     fun `entering Search forgets the words as well as the results`() {
         // Entering Search a second time must not show the previous words still written in the

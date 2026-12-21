@@ -3,6 +3,9 @@
 
 package com.przunk.protracktor.player
 
+/** The scope an archive's row opened Search with, and the one chosen before it, to go back to. */
+data class SearchFromCatalogue(val opened: SearchScope, val before: SearchScope)
+
 /**
  * What a search covers, as one value.
  *
