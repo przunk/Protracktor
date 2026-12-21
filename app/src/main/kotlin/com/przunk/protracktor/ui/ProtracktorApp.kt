@@ -1109,6 +1109,7 @@ internal fun PlaylistTopBar(
                 actionWidth = actionWidth,
                 name = state.activePlaylistName ?: stringResource(R.string.playlist_default_name),
                 count = state.queue.tracks.size,
+                total = remember(state.queue.tracks) { com.przunk.protracktor.player.PlaylistTotal.of(state.queue.tracks) },
                 searchOpen = searchOpen,
                 query = query,
                 onChoosePlaylist = onChoosePlaylist,

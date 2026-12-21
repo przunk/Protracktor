@@ -82,6 +82,10 @@
         <item quantity="many">%,d utworów</item>
         <item quantity="other">%,d utworu</item>
     </plurals>
+    <string name="playlist_total_hours">%1$,d h %2$,d min</string>
+    <string name="playlist_total_minutes">%1$,d min</string>
+    <string name="playlist_total_seconds">%1$,d s</string>
+    <string name="playlist_total_untimed">(%1$,d bez długości)</string>
 
     <string name="dock_idle_title">Nic nie gra</string>
     <string name="dock_loading">Wczytywanie…</string>

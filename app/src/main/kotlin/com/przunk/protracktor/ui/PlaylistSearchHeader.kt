@@ -56,6 +56,8 @@ internal fun PlaylistSearchHeader(
     trailing: @Composable RowScope.() -> Unit = {},
     /** Search's width, when the row shares it out among more actions; its own preferred width if null. */
     actionWidth: androidx.compose.ui.unit.Dp? = null,
+    /** How long the playlist lasts, said after its count where any row is timed (B77). */
+    total: com.przunk.protracktor.player.PlaylistTotal = com.przunk.protracktor.player.PlaylistTotal.NONE,
 ) {
     val type = MaterialTheme.typography
     val headerHeight = with(LocalDensity.current) {
@@ -116,8 +118,9 @@ internal fun PlaylistSearchHeader(
                     Column(Modifier.weight(1f)) {
                         Text(name, style = MaterialTheme.typography.titleMedium,
                             maxLines = 1, overflow = TextOverflow.Ellipsis)
-                        if (count > 0) Text(pluralStringResource(R.plurals.track_count, count, count),
-                            style = MaterialTheme.typography.labelSmall, maxLines = 1)
+                        if (count > 0) Text(countLine(count, total),
+                            style = MaterialTheme.typography.labelSmall, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.testTag("playlist-count"))
                     }
                     Icon(PlayerIcons.DropDown, stringResource(R.string.a11y_choose_playlist))
                 }
@@ -128,6 +131,20 @@ internal fun PlaylistSearchHeader(
             trailing()
         }
     }
+}
+
+/** "42 tracks", and how long they last where any is timed: "42 tracks · 1 h 23 min (5 without length)" (B77). */
+@Composable
+private fun countLine(count: Int, total: com.przunk.protracktor.player.PlaylistTotal): String {
+    val tracks = pluralStringResource(R.plurals.track_count, count, count)
+    if (!total.shown) return tracks
+    val length = when {
+        total.underAMinute -> stringResource(R.string.playlist_total_seconds, total.seconds)
+        total.hours > 0 -> stringResource(R.string.playlist_total_hours, total.hours, total.minutes)
+        else -> stringResource(R.string.playlist_total_minutes, total.minutes)
+    }
+    val untimed = if (total.untimed > 0) " " + stringResource(R.string.playlist_total_untimed, total.untimed) else ""
+    return "$tracks \u00b7 $length$untimed"
 }
 
 /** Consume the first press on dimmed chrome. The list and the field keep their normal hit targets. */

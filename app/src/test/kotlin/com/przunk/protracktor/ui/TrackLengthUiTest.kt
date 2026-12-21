@@ -77,6 +77,16 @@ class TrackLengthUiTest {
         assertLengths()
     }
 
+    @Test fun `the playlist's header says how long it lasts, and how many it could not time`() {
+        activity.get().setContent { MaterialTheme {
+            PlaylistSearchHeader(name = "Mine", count = 3, searchOpen = false, query = "", onChoosePlaylist = {},
+                onSearch = {}, onQueryChange = {}, onClose = {}, onDone = {}, onFocus = {}, onBounds = {},
+                total = com.przunk.protracktor.player.PlaylistTotal.of(tracks))
+        } }
+        compose.waitForIdle()
+        compose.onNodeWithText("3 tracks \u00b7 1 h 19 min (1 without length)").assertExists()
+    }
+
     /** Browse, Search and Random rows know no length until History does. */
     @Test fun `History's length fills a row that has none, and does not replace one`() {
         val row = TrackRef("modland://x", "x.mod", fileName = "x.mod")
