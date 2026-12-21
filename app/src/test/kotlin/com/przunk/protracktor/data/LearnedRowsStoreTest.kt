@@ -29,6 +29,7 @@ class LearnedRowsStoreTest {
         // One database for the whole test process (`ProtracktorDatabase.of`).
         ProtracktorDatabase.of(context).writableDatabase.apply {
             delete("playlist_tracks", null, null); delete("tracks", null, null); delete("play_history", null, null)
+            delete("library_index", null, null)
         }
     }
 
@@ -73,6 +74,33 @@ class LearnedRowsStoreTest {
         ProtracktorDatabase.of(context).writableDatabase.execSQL("UPDATE tracks SET file_name = ''")
         store.learn(partial.id, "elysium", null)
         assertEquals(listOf("elysium" to "elysium.mod"), store.tracksIn(one).map { it.title to it.fileName })
+    }
+
+    /** B77: a length learnt by playing reaches every playlist; History's mends an old one; a scan's too. */
+    @Test fun `a learnt length reaches every playlist, and History and a folder's scan fill the rest`() = runBlocking {
+        val store = LibraryStore(context)
+        val one = store.createPlaylist("One"); val two = store.createPlaylist("Two")
+        val local = TrackRef("content://folder/a.mod", "a.mod", fileName = "a.mod")
+        val heard = TrackRef("content://folder/b.mod", "b.mod", fileName = "b.mod")
+        store.replaceTracks(one, listOf(partial, local, heard)); store.replaceTracks(two, listOf(partial))
+        store.learn(partial.id, null, null, 222_000, 3)
+        assertEquals(listOf(222_000L to 3), store.tracksIn(two).map { it.lengthMs to it.subsongs })
+        HistoryStore(context).record(heard.id, "b", "", "b.mod", "", 0, 95_000, 1)
+        ProtracktorDatabase.of(context).writableDatabase.execSQL(
+            "INSERT INTO library_index (uri, folder_uri, file_name, duration_ms, subsongs, indexed_at) " +
+                "VALUES ('${local.id}', 'content://folder', 'a.mod', 61000, 2, 1)")
+        assertEquals(listOf(222_000L, 61_000L, 95_000L), store.tracksIn(one).map { it.lengthMs })
+        assertEquals(2, store.tracksIn(one)[1].subsongs)
+        // Kept in the rows: with History and the index gone, the playlist still says it.
+        ProtracktorDatabase.of(context).writableDatabase.apply { delete("play_history", null, null); delete("library_index", null, null) }
+        assertEquals(listOf(222_000L, 61_000L, 95_000L), store.tracksIn(one).map { it.lengthMs })
+        // A write with no length takes none away.
+        store.replaceTracks(one, listOf(partial, local, heard))
+        assertEquals(listOf(222_000L, 61_000L, 95_000L), store.tracksIn(one).map { it.lengthMs })
+        // A row new to the database keeps the length it arrives with.
+        val timed = TrackRef("content://folder/c.mod", "c.mod", fileName = "c.mod", lengthMs = 5_000, subsongs = 2)
+        store.replaceTracks(two, listOf(timed))
+        assertEquals(listOf(5_000L to 2), store.tracksIn(two).map { it.lengthMs to it.subsongs })
     }
 
     @Test fun `a tune heard before it was in any playlist arrives with what History learned`() = runBlocking {

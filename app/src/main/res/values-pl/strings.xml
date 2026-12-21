@@ -101,6 +101,7 @@
     <string name="a11y_now_playing_row">Teraz odtwarzane</string>
     <string name="a11y_track_actions">Akcje dla %1$s</string>
     <string name="a11y_reorder">Przeciągnij, aby przenieść %1$s</string>
+    <string name="a11y_track_length">Długość %1$s</string>
     <string name="action_back">Wstecz</string>
     <string name="action_delete">Usuń</string>
     <string name="action_save">Zapisz</string>

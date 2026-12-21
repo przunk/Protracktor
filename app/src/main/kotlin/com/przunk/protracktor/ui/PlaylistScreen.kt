@@ -613,9 +613,13 @@ private fun TrackRow(
                 }
             }
         },
-        trailingContent = if (!enabled || selecting) null else {
+        // The length stays while ticking rows; the menu and the handle do not (B77).
+        trailingContent = if (!enabled || selecting) {
+            if (track.lengthMs > 0) ({ TrackLength(track.lengthMs) }) else null
+        } else {
             {
                 Row(verticalAlignment = Alignment.CenterVertically) {
+                    TrackLength(track.lengthMs)
                     Box {
                         IconButton(onClick = { menuOpen = true }) {
                             Icon(PlayerIcons.More, stringResource(R.string.a11y_track_actions, track.title))

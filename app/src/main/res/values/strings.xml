@@ -176,6 +176,7 @@
     <string name="a11y_now_playing_row">Now playing</string>
     <string name="a11y_track_actions">Actions for %1$s</string>
     <string name="a11y_reorder">Drag to move %1$s</string>
+    <string name="a11y_track_length">Length %1$s</string>
     <string name="action_back">Back</string>
     <string name="action_delete">Delete</string>
     <string name="action_save">Save</string>

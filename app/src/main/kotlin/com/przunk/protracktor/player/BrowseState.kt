@@ -225,6 +225,8 @@ data class BrowseState(
     val cachedHere: Set<String> = emptySet(),
     /** UI projection from History, not a change to the catalogue rows or their sort key. */
     val learnedTitles: Map<String, String> = emptyMap(),
+    /** Lengths History knows for Browse's rows (B77): a catalogue row has none until it is played. */
+    val learnedLengths: Map<String, Long> = emptyMap(),
     /** Qualified History entries among Browse rows and the Random record, never playlist decoration. */
     val listenedHere: Set<String> = emptySet(),
 ) {

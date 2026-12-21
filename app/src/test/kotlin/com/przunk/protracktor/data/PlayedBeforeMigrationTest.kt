@@ -38,6 +38,8 @@ class PlayedBeforeMigrationTest {
             assertEquals(1, db.scalar("SELECT listened FROM play_history WHERE track_id='old'"))
             assertEquals(7, db.scalar("SELECT play_count FROM play_history WHERE title='Legacy' AND played_at=123"))
             assertEquals(1, db.scalar("SELECT COUNT(*) FROM playlist_tracks"))
+            // Recorded by today's statement, so on today's shape.
+            SchemaSql.migrationsBetween(22, SchemaSql.VERSION).forEach { db.run(it) }
             db.record("new")
             assertEquals(0, db.scalar("SELECT listened FROM play_history WHERE track_id='new'"))
             db.record("old")
@@ -66,6 +68,7 @@ class PlayedBeforeMigrationTest {
             db.oldSchema()
             SchemaSql.migrationsBetween(21, 22).forEach { db.run(it) }
             assertEquals(0, db.scalar("SELECT COUNT(*) FROM play_history"))
+            SchemaSql.migrationsBetween(22, SchemaSql.VERSION).forEach { db.run(it) }
             db.record("a")
             assertEquals(0, db.scalar("SELECT listened FROM play_history"))
         }

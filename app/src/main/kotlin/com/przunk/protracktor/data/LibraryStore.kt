@@ -123,7 +123,7 @@ class LibraryStore(context: Context) {
     suspend fun tracksIn(playlistId: Long): List<TrackRef> = withContext(Dispatchers.IO) {
         val stored = helper.readableDatabase.rawQuery(
             """
-            SELECT t.id, t.title, t.subtitle, t.size, t.file_name, t.author
+            SELECT t.id, t.title, t.subtitle, t.size, t.file_name, t.author, t.duration_ms, t.subsongs
             FROM playlist_tracks pt
             JOIN tracks t ON t.id = pt.track_id
             WHERE pt.playlist_id = ?
@@ -141,6 +141,8 @@ class LibraryStore(context: Context) {
                             sizeBytes = row.getLong(3),
                             fileName = row.getString(4),
                             author = row.getString(5),
+                            lengthMs = row.getLong(6),
+                            subsongs = row.getInt(7).coerceAtLeast(1),
                         ).canonical() // C143: older Mod Archive rows read right as they are
                     )
                 }
@@ -165,6 +167,8 @@ class LibraryStore(context: Context) {
                     put("title", row.title)
                     put("author", row.author)
                     put("file_name", row.fileNameOrTitle)
+                    put("duration_ms", row.lengthMs)
+                    put("subsongs", row.subsongs)
                 }, "id = ?", arrayOf(row.id))
             }
         }
@@ -213,14 +217,21 @@ class LibraryStore(context: Context) {
      * now on -- not only the one open when it played (C154). A null leaves that field as it is; a tune
      * in no playlist has no row, and History keeps it instead.
      */
-    suspend fun learn(id: String, title: String?, author: String?) = withContext(Dispatchers.IO) {
-        if (title == null && author == null) return@withContext
+    suspend fun learn(
+        id: String,
+        title: String?,
+        author: String?,
+        lengthMs: Long? = null,
+        subsongs: Int? = null,
+    ) = withContext(Dispatchers.IO) {
+        if (title == null && author == null && lengthMs == null && subsongs == null) return@withContext
         // A row from before `file_name` was kept holds its file's name only as the title: it is kept as
         // the file name before a real title takes its place. SQLite reads every old value first.
         helper.writableDatabase.execSQL(
             "UPDATE tracks SET file_name = CASE WHEN file_name = '' THEN title ELSE file_name END, " +
-                "title = COALESCE(?, title), author = COALESCE(?, author) WHERE id = ?",
-            arrayOf<Any?>(title, author, id),
+                "title = COALESCE(?, title), author = COALESCE(?, author), " +
+                "duration_ms = COALESCE(?, duration_ms), subsongs = COALESCE(?, subsongs) WHERE id = ?",
+            arrayOf<Any?>(title, author, lengthMs?.takeIf { it > 0 }, subsongs?.takeIf { it > 0 }, id),
         )
     }
 
@@ -237,12 +248,20 @@ class LibraryStore(context: Context) {
         // SQLite's limit on bound arguments is 999 on older phones.
         for (chunk in ids.distinct().chunked(500)) {
             val marks = chunk.joinToString(",") { "?" }
-            for (table in listOf("tracks" to "id", "play_history" to "track_id")) {
-                db.rawQuery("SELECT ${table.second}, title, file_name, author FROM ${table.first} WHERE ${table.second} IN ($marks)",
-                    chunk.toTypedArray()).use { row ->
+            // A scanned folder's index knows a local file's length and count too (B77), and nothing better
+            // than its playlist row about its title: its own record comes last, with no words.
+            val sources = listOf(
+                "SELECT id, title, file_name, author, duration_ms, subsongs FROM tracks WHERE id IN ($marks)",
+                "SELECT track_id, title, file_name, author, duration_ms, subsongs FROM play_history WHERE track_id IN ($marks)",
+                "SELECT uri, '', '', '', duration_ms, subsongs FROM library_index WHERE uri IN ($marks)",
+            )
+            for (sql in sources) {
+                db.rawQuery(sql, chunk.toTypedArray()).use { row ->
                     while (row.moveToNext()) {
+                        // `subsongs` as stored, 0 included: here 0 means "nobody said", not one tune.
                         out.getOrPut(row.getString(0)) { mutableListOf() } += TrackRef(row.getString(0), row.getString(1),
-                            fileName = row.getString(2), author = row.getString(3))
+                            fileName = row.getString(2), author = row.getString(3), lengthMs = row.getLong(4),
+                            subsongs = row.getInt(5))
                     }
                 }
             }
@@ -285,6 +304,8 @@ class LibraryStore(context: Context) {
                     put("size", track.sizeBytes)
                     put("file_name", track.fileNameOrTitle)
                     put("author", track.author)
+                    put("duration_ms", track.lengthMs)
+                    put("subsongs", track.subsongs)
                 }
                 insertWithOnConflict(
                     "tracks", null,

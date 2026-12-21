@@ -116,8 +116,8 @@ fun RandomScreen(
             return@Column
         }
 
-        val shownPicks = remember(state.randomPicks, state.learnedTitles) {
-            state.randomPicks.map { LearnedTitles.display(it, state.learnedTitles) }
+        val shownPicks = remember(state.randomPicks, state.learnedTitles, state.learnedLengths) {
+            state.randomPicks.map { LearnedTitles.display(it, state.learnedTitles, state.learnedLengths) }
         }
         PlaylistBody(
             tracks = shownPicks,

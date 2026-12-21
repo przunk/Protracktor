@@ -56,6 +56,12 @@ data class TrackRef(
      * open (`docs/BACKLOG.md` A2).
      */
     val subsongs: Int = 1,
+    /**
+     * The length of the tune the file starts at, in milliseconds, for its list row (B77); 0 when
+     * nothing has said. Learnt by playing it, by scanning a folder, or from the length databases when
+     * the file is on the phone -- never for a catalogue tune not yet fetched, whose index has none.
+     */
+    val lengthMs: Long = 0,
 ) {
     /**
      * Whether two references point at the same actual file.

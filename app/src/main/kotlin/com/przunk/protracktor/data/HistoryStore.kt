@@ -23,6 +23,9 @@ data class PlayedTrack(
     val sizeBytes: Long,
     val playedAt: Long,
     val playCount: Int,
+    /** The starting tune's length and the file's count of tunes, 0 where unknown (B77). */
+    val lengthMs: Long = 0,
+    val subsongs: Int = 0,
 )
 
 /**
@@ -51,6 +54,8 @@ class HistoryStore(context: Context) {
         fileName: String,
         author: String,
         sizeBytes: Long,
+        lengthMs: Long = 0,
+        subsongs: Int = 0,
     ) = withContext(Dispatchers.IO) {
         val db = helper.writableDatabase
         db.transaction {
@@ -58,10 +63,19 @@ class HistoryStore(context: Context) {
                 SchemaSql.PLAY_HISTORY_RECORD,
                 arrayOf<Any>(
                     trackId, title, subtitle, fileName, author, sizeBytes,
-                    System.currentTimeMillis(), trackId,
+                    System.currentTimeMillis(), trackId, lengthMs, subsongs,
                 ),
             )
         }
+    }
+
+    /**
+     * A length learnt after the play was recorded: UADE measures a tune nothing knew while it plays
+     * (A50), and the list row should say it from then on (B77).
+     */
+    suspend fun learnLength(trackId: String, lengthMs: Long) = withContext(Dispatchers.IO) {
+        if (lengthMs <= 0) return@withContext
+        helper.writableDatabase.execSQL("UPDATE play_history SET duration_ms = ? WHERE track_id = ?", arrayOf<Any>(lengthMs, trackId))
     }
 
     /** [limit] tunes from [offset], most recently played first: one page of History. */
@@ -82,6 +96,8 @@ class HistoryStore(context: Context) {
                             sizeBytes = row.getLong(5),
                             playedAt = row.getLong(6),
                             playCount = row.getInt(7),
+                            lengthMs = row.getLong(8),
+                            subsongs = row.getInt(9),
                         )
                     )
                 }
@@ -116,6 +132,7 @@ class HistoryStore(context: Context) {
                         trackId = cursor.getString(0), title = title, subtitle = cursor.getString(2),
                         fileName = fileName, author = author, sizeBytes = cursor.getLong(5),
                         playedAt = cursor.getLong(6), playCount = cursor.getInt(7),
+                        lengthMs = cursor.getLong(8), subsongs = cursor.getInt(9),
                     ))
                 }
             }
@@ -152,12 +169,12 @@ class HistoryStore(context: Context) {
             for (batch in ids.chunked(500)) {
                 val slots = batch.joinToString(",") { "?" }
                 helper.readableDatabase.rawQuery(
-                    "SELECT track_id, title, file_name, listened FROM play_history WHERE track_id IN ($slots)",
+                    "SELECT track_id, title, file_name, listened, duration_ms FROM play_history WHERE track_id IN ($slots)",
                     batch.toTypedArray(),
                 ).use { rows ->
                     while (rows.moveToNext()) {
                         val title = rows.getString(1).trim().takeUnless { it == rows.getString(2) }.orEmpty()
-                        put(rows.getString(0), HistoryPresentation(title, rows.getInt(3) != 0))
+                        put(rows.getString(0), HistoryPresentation(title, rows.getInt(3) != 0, rows.getLong(4)))
                     }
                 }
             }

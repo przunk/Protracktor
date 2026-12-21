@@ -36,6 +36,20 @@ class KnownTracksTest {
         assertEquals("Lav", KnownTracks.merge(modland, listOf(learned)).author)
     }
 
+    /** B77: the length and the count of tunes come along; one the row brings is the freshest. */
+    @Test fun `a length and a count of tunes are filled, and the row's own wins`() {
+        val merged = KnownTracks.merge(archive, listOf(archive.copy(lengthMs = 0), archive.copy(lengthMs = 222_000, subsongs = 3)))
+        assertEquals(222_000L, merged.lengthMs)
+        assertEquals(3, merged.subsongs)
+        // The length alone is enough to make a new row.
+        assertEquals(95_000L, KnownTracks.merge(archive, listOf(archive.copy(lengthMs = 95_000))).lengthMs)
+        val fresh = archive.copy(lengthMs = 180_000)
+        assertEquals(180_000L, KnownTracks.merge(fresh, listOf(archive.copy(lengthMs = 222_000))).lengthMs)
+        // Zero in a record means nobody said, not "no tunes".
+        assertEquals(1, KnownTracks.merge(archive, listOf(archive.copy(subsongs = 0))).subsongs)
+        assertSame(archive, KnownTracks.merge(archive, listOf(archive.copy(subsongs = 0))))
+    }
+
     @Test fun `an archive's own credit stays, and nothing known leaves the row alone`() {
         val amp = TrackRef("amp://D/Dax/MOD.song.gz", "MOD.song", subtitle = "AMP (Amiga Music Preservation)/D/Dax",
             author = "Dax", fileName = "MOD.song")

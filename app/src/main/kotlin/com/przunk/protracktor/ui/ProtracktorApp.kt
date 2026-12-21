@@ -123,8 +123,9 @@ fun ProtracktorApp(
     val savedPlaces by viewModel.savedPlacesState.collectAsStateWithLifecycle()
     val storedBrowse by viewModel.browse.collectAsStateWithLifecycle()
     val recentQueries by viewModel.recentSearches.collectAsStateWithLifecycle()
-    val browse = remember(storedBrowse, state.listenedIds, state.learnedTitles) {
-        storedBrowse.copy(listenedHere = state.listenedIds, learnedTitles = state.learnedTitles)
+    val browse = remember(storedBrowse, state.listenedIds, state.learnedTitles, state.learnedLengths) {
+        storedBrowse.copy(listenedHere = state.listenedIds, learnedTitles = state.learnedTitles,
+            learnedLengths = state.learnedLengths)
     }
     // **One state for where the shell is** (redesign E0): which places are open, and the queue and
     // Now Playing over them. The `show…` names below are views of it, so each call site reads as
