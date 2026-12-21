@@ -37,6 +37,8 @@ import androidx.compose.material3.ListItem
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -74,7 +76,7 @@ import com.przunk.protracktor.R
 import com.przunk.protracktor.net.Catalogue
 import com.przunk.protracktor.player.PlayerUiState
 import com.przunk.protracktor.player.QueueLink
-import com.przunk.protracktor.player.SupportedFormats
+import com.przunk.protracktor.player.TrackRowText
 import com.przunk.protracktor.player.PlaylistSearch
 import com.przunk.protracktor.player.TrackRef
 
@@ -280,6 +282,12 @@ internal fun PlaylistBody(
         dragViewport?.let { (index, offset) -> listState.requestScrollToItem(index, offset) }
     }
 
+    // The queue's words for each row, from the one function that writes them (B76).
+    val resources = LocalContext.current.resources
+    val lines = remember(tracks, showFileName, LocalConfiguration.current) {
+        TrackRowText.lines(tracks, showFileName) { n -> resources.getQuantityString(R.plurals.subsongs_count, n, n) }
+    }
+
     Box(modifier = modifier.fillMaxSize()) {
     LazyColumn(state = listState, modifier = Modifier.fillMaxSize(), contentPadding = contentPadding) {
         itemsIndexed(tracks, key = keyOf) { index, track ->
@@ -292,7 +300,7 @@ internal fun PlaylistBody(
             TrackRow(
                 index = sourceIndex,
                 track = track,
-                showFileName = showFileName,
+                line = lines.getOrElse(index) { "" },
                 playedBefore = listenedIds?.contains(track.id),
                 playing = index == currentIndex,
                 contextPosition = index == contextIndex,
@@ -553,7 +561,8 @@ private fun TrackRow(
      * answers nothing is worse than one that is not there (`docs/PLAN_RANDOM.md`).
      */
     dragHandleModifier: Modifier?,
-    showFileName: Boolean,
+    /** Author, format and place, worded by `TrackRowText` for the whole list at once. */
+    line: String,
     readOnly: Boolean,
 ) {
     val haptics = rememberHaptics()
@@ -562,17 +571,7 @@ private fun TrackRow(
     var sharing by remember { mutableStateOf(false) }
     val shares = ShareActions(file = onShareFile, audio = onShareAudio, link = onShareLink, protracktor = onSendToWeb)
 
-    val label = SupportedFormats.labelFor(track.fileNameOrTitle)
-    // In both modes, for the same reason the dock shows it in both: a count you only see once you
-    // have switched to the mode tells you nothing you did not already know.
-    val tunes = if (track.subsongs > 1) {
-        pluralStringResource(R.plurals.subsongs_count, track.subsongs, track.subsongs)
-    } else {
-        ""
-    }
-    val fileName = track.fileNameOrTitle.takeIf { showFileName && it != track.title }.orEmpty()
-    val subtitle = listOf(track.displayAuthor, label, tunes, fileName,
-        if (contextPosition) stringResource(R.string.queue_context_position) else "")
+    val subtitle = listOf(line, if (contextPosition) stringResource(R.string.queue_context_position) else "")
         .filter { it.isNotBlank() }
         .joinToString(" · ")
 
@@ -659,7 +658,6 @@ private fun TrackRow(
                         Icon(
                             imageVector = PlayerIcons.DragHandle,
                             contentDescription = stringResource(R.string.a11y_reorder, track.title),
-                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
                             modifier = handle.padding(horizontal = 8.dp),
                         )
                     }
@@ -667,7 +665,7 @@ private fun TrackRow(
             }
         },
         colors = if (playing) {
-            ListItemDefaults.colors(containerColor = MaterialTheme.colorScheme.secondaryContainer)
+            playingRowColours()
         } else {
             ListItemDefaults.colors()
         },

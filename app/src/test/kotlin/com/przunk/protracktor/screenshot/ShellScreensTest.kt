@@ -15,6 +15,7 @@ import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollToIndex
 import androidx.compose.ui.test.performTouchInput
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.przunk.protracktor.AppTheme
@@ -91,6 +92,72 @@ class ShellScreensTest : PlaybackShellTest() {
 
     @Test fun `first steps`() = firstSteps("en")
     @Test @Config(qualifiers = "pl-w360dp-h800dp-xhdpi") fun `first steps in Polish`() = firstSteps("pl")
+
+    /**
+     * B76, stage 2, and C153: the queue and the playlist with the tunes from the phone check of APK 1752,
+     * look-alikes among them, and the details of the two tunes whose authors were wrong.
+     */
+    private fun reading(locale: String) {
+        fun modland(path: String, title: String, author: String = com.przunk.protracktor.net.Modland.authorKeyOf(path),
+            subsongs: Int = 1) = TrackRef(com.przunk.protracktor.net.Modland.urlFor(path), title,
+            subtitle = "Modland/" + path.substringBeforeLast('/'), author = author, fileName = path.substringAfterLast('/'),
+            subsongs = subsongs)
+        fun archive(id: Int, file: String, title: String, author: String = "") = TrackRef(
+            "https://api.modarchive.org/downloads.php?moduleid=$id#$file", title,
+            subtitle = "The Mod Archive/" + file.substringAfterLast('.').uppercase(), fileName = file, author = author)
+        // As older builds stored them: the file's own text where the archive's folder belongs.
+        val exp = modland("Spectrum/Pro Tracker 3/Macros/exp-2.pt3", "2DN BLIN (some rmx by Macros)",
+            author = "I PREFERE TO BE AT SHADOW")
+        val elysium = archive(37812, "elysium.mod", "elysium", author = "Jester")
+        val queue = listOf(
+            exp,
+            modland("Spectrum/Pro Tracker 3/Nik-O/stone.pt3", "STONE", author = "iCe /PoWeR PrOjEcT/ for stone!.?"),
+            modland("Spectrum/ST Song Compiler/Yerzmyey/hard.stc", "HARD", subsongs = 3),
+            modland("Protracker/Cons/cons-tune.mod", "cons tune"),
+            archive(1, "space.it", "Space"),
+            modland("AHX/Gavin Lucas/drift.ahx", "Drift"),
+            modland("Spectrum/Pro Tracker 2/- unknown/intro sux.pt2", "INTRO SUX"),
+            TrackRef("amp://B/Biggin_Neil/MOD.sunset.gz", "Sunset", subtitle = "AMP (Amiga Music Preservation)/B/Biggin_Neil",
+                author = "Neil Biggin", fileName = "MOD.sunset"),
+            elysium,
+            modland("Protracker/4-Mat/untitled-1.mod", "untitled"),
+            modland("Protracker/4-Mat/untitled-2.mod", "untitled"),
+            TrackRef("content://shell.screens/own.mod", "Night drive", subtitle = "Music/Suno", fileName = "night drive.mod"),
+        )
+        for (theme in listOf(AppTheme.LIGHT, AppTheme.DARK)) {
+            val suffix = "$locale-${theme.name.lowercase()}"
+            shell(theme)
+            val playing = player.value.copy(queue = PlayQueue(queue).startAt(0), playback = null,
+                metadata = mapOf("title" to exp.title, "artist" to "I PREFERE TO BE AT SHADOW", "format" to "Pro Tracker 3",
+                    "channels" to "3"))
+            compose.runOnIdle { player.value = playing }
+            frame(400)
+            shot("c153-playlist-$suffix")
+            compose.onNodeWithTag("queue-toggle").performClick()
+            shot("b76-queue-$suffix")
+            compose.onNodeWithTag("playback-list").performScrollToIndex(queue.lastIndex)
+            shot("b76-queue-end-$suffix")
+            for ((name, state) in listOf("pt3" to playing, "elysium" to playing.copy(queue = PlayQueue(queue).startAt(8),
+                metadata = mapOf("title" to "elysium", "artist" to "Jester", "year" to "1991", "format" to "ProTracker MOD",
+                    "channels" to "4")))) {
+                compose.runOnIdle {
+                    activity.get().setContent {
+                        ProtracktorTheme(theme, dynamicColour = false) {
+                            androidx.compose.material3.Surface(androidx.compose.ui.Modifier.fillMaxSize()) {
+                                com.przunk.protracktor.ui.NowPlaying(state = state, onSeek = {}, onShowInPlaylist = {},
+                                    onShowNeighbours = {}, onShareFile = {}, onShareAudio = {}, onShareLink = {},
+                                    onUseForAlarms = {}, onAddToOtherPlaylist = {})
+                            }
+                        }
+                    }
+                }
+                shot("b76-details-$name-$suffix")
+            }
+        }
+    }
+
+    @Test fun `reading a tune`() = reading("en")
+    @Test @Config(qualifiers = "pl-w360dp-h800dp-xhdpi") fun `reading a tune in Polish`() = reading("pl")
 
     private fun pictures(locale: String) {
         for (theme in listOf(AppTheme.LIGHT, AppTheme.DARK)) {

@@ -114,7 +114,55 @@ and whether its map is newer than the one of 2026-11-22.
 **Closed 2026-12-05:** the phone was running an older build than APK 1709, as I found in Settings → About;
 with 1709 the folders are there, MTM among them.
 
-## C152 A folder of my own stood at the top of Search — fixed 2026-12-20 on `feature/b76-first-steps`, waits for the phone
+## C153 Authors: a tune's own text over the archive's, folders read as names, songdb's left out — fixed 2026-12-20 on `feature/b76-track-details`, waits for the phone
+
+Found on 2026-12-20 while I checked B76's stage 2 (APK 1752, `4fa9230d`), whose new line under the title and
+shorter queue rows put the author where it is read. What I saw:
+
+- Modland's `Spectrum/Pro Tracker 3/Macros/exp-2.pt3` read "I PREFERE TO BE AT SHADOW · ZX Spectrum": not
+  clear whether that or Macros was the author.
+- The Mod Archive's `elysium` read "Amiga · 1991" with no author, though the table below named Jester.
+- Queue rows such as "ST Song Compiler/Yerzmyey · STC · Modland", "Pro Tracker 2/- unknown · PT2 · Modland",
+  "iCe /PoWeR PrOjEcT/ for stone!.? · PT3 · Modland", and the playlist saying the same tunes differently.
+
+**Causes, all older than B76:**
+
+1. Opening a tune replaced its author with the file's own author field. A ProTracker 3 module's field is
+   free text, and the greeting in it replaced Modland's folder.
+2. Modland's author column is everything between the root and the file, which is right for browsing and
+   wrong for a name: three roots put a tracker, a format or a machine before the author (`Spectrum`,
+   `Ad Lib`, `Video Game Music`), and below the author lie co-authors (`coop-Name`) and games. The
+   agent measured this over the whole index on 2026-12-20 (517,920 paths,
+   `dist/evidence/b76/modland-author-folders.txt`).
+3. Modland's `- unknown` and `_unknown`, and SNDH's `Unknown_Composer`, were shown as names.
+4. songdb's author filled only the information table, never the tune's author. The Mod Archive lists no
+   author and a module has nowhere to keep one, so its tunes never had one in a row.
+5. The queue, the playlist and Random each worded their rows themselves.
+
+**Fixed:** one rule names the author everywhere, `Credits`: the archive's credit, then songdb's, then the
+file's own field, then a local file's folder. HVSC, SNDH and ASMA keep their credit in each file's header, so
+the file's comes first there. The file's own text stays in the table as the artist when it names somebody
+else. Lists saved by older builds read right without being rewritten, because Modland's folder is in each
+tune's address. Folders, saved places and Browse's author lists are not changed. The queue, the playlist and
+Random take their line from one function, `TrackRowText`.
+
+**Checked** on the host: `CreditsTest` with the reported tunes and paths from the measurement,
+`TrackRowTextTest`, `TrackRowLinesUiTest` (the playlist and the queue drawn with the same four tunes),
+`NowPlayingSharedTextUiTest` (both tunes' details) and `LearnedAuthorControllerTest` (the real controller's
+method that keeps what an opened file taught). The host decodes no audio, so the opening itself was called with
+the decoder's and songdb's answers. Each part of the rule broken once and caught
+(`dist/evidence/b76/breaks-authors.log`). **Not checked:** the phone; songdb's author in a local folder's scan
+and in the background pass that reads titles, which run only with real decoding.
+
+**Corrected after the review of the branch** that I asked the agent for on 2026-12-21. Until a HVSC, SNDH or
+ASMA file was opened, the last folder of its path was shown as its author, and it is not always one: HVSC's
+`DEMOS` (3,058 files in Modland) and `GAMES` (1,531) file by letter, so a row read "0-9"; 1,001 of SNDH's
+5,484 files lie in folders below the author (`SNDH/505/DMA/Again.sndh` read "DMA"); ASMA's sections other
+than `Composers` file by game or group. Now only an author's folder is shown: a HVSC musician's, SNDH's
+second segment, an ASMA composer's. The rest show no author until the file names one. Checked in
+`CreditsTest` with paths from the measurement, each part broken once (`dist/evidence/c154/breaks-review.log`).
+
+## C152 A folder of my own stood at the top of Search — fixed 2026-12-20 on `feature/b76-first-steps`, checked on the phone 2026-12-20
 
 Found on 2026-12-20 while I checked B76 (APK 1749, `7cd26252`). I had browsed the local folder `Suno`,
 which holds a folder `Chiptune` with 42 tunes. After that, Search opened with `Chiptune` already at the
@@ -129,7 +177,8 @@ same code is in `develop`; opening Search from The Mod Archive's row only made i
 **Fixed:** one rule, `BrowseNavigation.leavingFolder`, clears the folder with its tree, and every way out
 goes through it. **Checked:** reproduced first in `BrowseNavigationTest` and, in the real shell,
 `FirstStepsUiTest`; both failed before the fix. Two older tests had written the partial clearing down as
-expected and were corrected. **Not checked:** the phone.
+expected and were corrected. **On the phone** (APK 1752, 2026-12-20): The Mod Archive's search no longer
+shows the folder, as I reported.
 
 ## C151 One native crash in the YM2612 emulator on 1.4.0 — cause not confirmed, reported by Play 2026-11-02
 

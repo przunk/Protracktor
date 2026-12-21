@@ -70,19 +70,12 @@ data class TrackRef(
     val fileNameOrTitle: String get() = fileName.ifBlank { title }
 
     /**
-     * What to show as the author: the tag if there is one, otherwise the folder it came from.
-     *
-     * **Not for The Mod Archive's tunes** (C143, 2026-11-15): their subtitle is the archive and the
-     * format, so its last part read as the author showed "MOD · MOD". An exported playlist then wrote
-     * that "MOD" out as the author and an import read it back as one; an author that is only the
-     * format is that mistake, and goes.
+     * What to show as the author, by the one rule every place that names one goes through:
+     * [Credits.author] (B76). Not [author] itself, which holds Browse's folder for a catalogue tune
+     * until it is opened, and what opening it taught afterwards.
      */
     val displayAuthor: String
-        get() = if (com.przunk.protracktor.net.ModArchive.owns(id)) {
-            author.takeUnless { it.equals(SupportedFormats.labelFor(fileNameOrTitle), ignoreCase = true) }.orEmpty()
-        } else {
-            author.ifBlank { subtitle.substringAfterLast('/').substringAfterLast(" · ") }
-        }
+        get() = Credits.author(this)
 
     /**
      * A catalogue tune with the fields the app itself gives it (C143). A playlist imported from a

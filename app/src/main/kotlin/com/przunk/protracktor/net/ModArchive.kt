@@ -34,6 +34,12 @@ object ModArchive : Catalogue(
 
     override val isOnlineOnly: Boolean get() = true
 
+    /**
+     * Nobody: a search page lists no author, and a module has nowhere to say one. songdb usually knows,
+     * once the file is opened (B76).
+     */
+    override fun creditFor(path: String): ArchiveCredit = ArchiveCredit.Filed(emptyList())
+
     /** Whether [id] is one of this archive's tunes: its ids are its download addresses (C143). */
     fun owns(id: String): Boolean = id.startsWith(DOWNLOAD_PREFIX)
 

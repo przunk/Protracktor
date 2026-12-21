@@ -32,11 +32,13 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
 import com.przunk.protracktor.engine.DescribeBlock
 import com.przunk.protracktor.R
+import com.przunk.protracktor.player.NowPlayingText
 import com.przunk.protracktor.player.PlayerUiState
 
 /**
@@ -76,6 +78,15 @@ fun NowPlaying(
             text = track?.title ?: stringResource(R.string.dock_idle_title),
             style = MaterialTheme.typography.headlineSmall,
         )
+        // Who, on what and when, before anything about the file (B76).
+        NowPlayingText.about(state).takeIf { it.isNotBlank() }?.let {
+            Text(
+                text = it,
+                style = MaterialTheme.typography.bodyLarge,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.testTag("now-playing-about"),
+            )
+        }
 
         SeekBar(
             positionSeconds = state.positionSeconds,
@@ -88,23 +99,6 @@ fun NowPlaying(
             ElapsedTime(state)
             Spacer(modifier = Modifier.weight(1f))
             BarTotal(state)
-        }
-
-        // The filename and where it came from, which the title no longer shows once a tune's real
-        // name has been read out of it.
-        track?.let {
-            Row(modifier = Modifier.fillMaxWidth()) {
-                Text(
-                    text = stringResource(R.string.field_file),
-                    modifier = Modifier.width(120.dp),
-                    style = MaterialTheme.typography.labelLarge,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-                Text(
-                    text = listOf(it.subtitle, it.fileNameOrTitle).filter(String::isNotBlank).joinToString("/"),
-                    style = MaterialTheme.typography.bodyMedium,
-                )
-            }
         }
 
         // Under the seek bar and above the actions: it is about what is playing, so it belongs
@@ -165,14 +159,16 @@ fun NowPlaying(
         ScrollingActionRow(actions, Modifier.padding(top = 8.dp))
 
         val message = state.metadata["message"].orEmpty()
-        // The year is derived rather than looked up, because no two backends record it under the
-        // same name and one of them does not record a year at all -- see `ReleaseYear`. It goes
-        // first: of everything in this list it is the one fact about the tune rather than about
-        // the file.
+        // The file and where it came from first, which the title no longer shows once a tune's real
+        // name has been read out of it. The year and the author are said under the title; the
+        // artist is here only when the file names somebody else.
         val rows = listOfNotNull(
-            state.releaseYear.takeIf { it.isNotBlank() }?.let { R.string.field_year to it }
+            track?.let { R.string.field_file to
+                listOf(it.subtitle, it.fileNameOrTitle).filter(String::isNotBlank).joinToString("/") }
         ) + FIELDS.mapNotNull { (key, label) ->
-            state.metadata[key]?.takeIf { it.isNotBlank() && it != "0" }?.let { label to it }
+            state.metadata[key]?.takeIf { it.isNotBlank() && it != "0" }
+                ?.takeUnless { key == "artist" && it.trim().equals(track?.displayAuthor?.trim(), ignoreCase = true) }
+                ?.let { label to it }
         }
 
         if (rows.isNotEmpty()) {

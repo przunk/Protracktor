@@ -1224,8 +1224,8 @@ class PlaybackController private constructor(private val context: Context) {
                 backend = described["format"].orEmpty(),
                 format = described["format"].orEmpty(),
                 title = described["title"]?.trim().orEmpty(),
-                author = (described["artist"]?.trim()?.ifBlank { null }
-                    ?: described["composer"]?.trim()).orEmpty(),
+                // As playing it would name it, songdb's credit first (B76).
+                author = Credits.learned(null, described, trackMetadata.forMd5(Md5.of(bytes))).orEmpty(),
                 durationMs = (opened.durationSeconds() * 1000).toLong(),
                 subsongs = described["subsongs"]?.toIntOrNull() ?: 1,
             )
@@ -1475,7 +1475,7 @@ class PlaybackController private constructor(private val context: Context) {
             val rate = r.preferredSampleRate().takeIf { it in 8_000..96_000 } ?: AudioExport.SAMPLE_RATE
             val total = (plan.seconds * rate).toLong()
             val fadeFrames = if (plan.fade) (AudioExport.FADE_SECONDS * rate).toLong() else 0L
-            val file = remoteFiles.shareFile(AudioExport.fileName(ref.title, ref.author))
+            val file = remoteFiles.shareFile(AudioExport.fileName(ref.title, ref.displayAuthor))
             PcmExport.write(file, rate, total, fadeFrames) { r.render(rate, it) }
             return remoteFiles.shareUri(file)
         }
@@ -3843,7 +3843,7 @@ class PlaybackController private constructor(private val context: Context) {
             }
             // Recorded with the name the tune calls itself rather than the filename it arrived
             // under, which is why this waits until after the metadata has been read.
-            val describedRef = adoptTitleFrom(described, ref)
+            val describedRef = adoptTitleFrom(described, fromDatabase, ref)
             recordPlayed(describedRef, historyGeneration)
             if (historyGeneration == historyWrites.generation) {
                 listeningTrack = describedRef
@@ -3877,14 +3877,16 @@ class PlaybackController private constructor(private val context: Context) {
      * The filename is kept either way, so identity does not shift under a playlist and the metadata
      * view can still say where a track came from.
      */
-    private fun adoptTitleFrom(described: Map<String, String>, ref: TrackRef): TrackRef {
+    private fun adoptTitleFrom(
+        described: Map<String, String>,
+        found: com.przunk.protracktor.data.SongDbMetadata.Entry?,
+        ref: TrackRef,
+    ): TrackRef {
         val realTitle = described["title"]?.trim().orEmpty()
-        // Backends disagree on which key carries it, so both are asked before giving up.
-        val realAuthor = described["artist"]?.trim()?.ifBlank { null }
-            ?: described["composer"]?.trim().orEmpty()
 
         val newTitle = realTitle.ifBlank { ref.title }
-        val newAuthor = realAuthor.ifBlank { ref.author }
+        // songdb's credit before the file's own, and neither over an archive's (B76): `Credits`.
+        val newAuthor = Credits.adopted(ref, described, found)
         val improved = ref.copy(title = newTitle, author = newAuthor, fileName = ref.fileNameOrTitle)
         if (newTitle == ref.title && newAuthor == ref.author) return improved
 
@@ -3952,7 +3954,8 @@ class PlaybackController private constructor(private val context: Context) {
                     "Protracktor",
                     "resolved ${ref.fileNameOrTitle} in ${SystemClock.elapsedRealtime() - startedAt} ms",
                 )
-                adoptTitleFrom(described, ref)
+                // The same as playing it teaches, songdb's credit included (B76).
+                adoptTitleFrom(described, trackMetadata.forMd5(Md5.of(bytes)), ref)
             }
         }
     }
