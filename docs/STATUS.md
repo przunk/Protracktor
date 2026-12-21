@@ -114,7 +114,7 @@ and whether its map is newer than the one of 2026-11-22.
 **Closed 2026-12-05:** the phone was running an older build than APK 1709, as I found in Settings → About;
 with 1709 the folders are there, MTM among them.
 
-## C154 A tune I had played showed only part of its details again in a playlist — fixed 2026-12-20 on `fix/c154-learned-metadata`, waits for the phone
+## C154 A tune I had played showed only part of its details again in a playlist — fixed 2026-12-20, merged into develop 2026-12-21, checked on the phone 2026-12-21
 
 Reported by me on 2026-12-20, with APK 1753: a saved playlist shows a tune's full details only once I play
 it, some tunes I had certainly played show partial details after the app starts again, and what a file says
@@ -146,10 +146,13 @@ enough to hold its file's name only as its title keeps that name when it learns 
 **Checked** on the host: `KnownTracksTest`, `LearnedRowsStoreTest` (real SQLite: two playlists, a write with
 less, History, an old playlist mended when read) and `LearnedAuthorControllerTest` (the real controller: a playlist that is not open learns, an
 added tune shows what was learned); seven negative controls, the first two restoring the old behaviour
-(`dist/evidence/c154/breaks.log`). **Not checked:** the phone. A tune in no playlist keeps what it learned only
-in History, so clearing History forgets it there.
+(`dist/evidence/c154/breaks.log`), and three after the review (`dist/evidence/c154/breaks-review.log`). A tune
+in no playlist keeps what it learned only in History, so clearing History forgets it there.
 
-## C153 Authors: a tune's own text over the archive's, folders read as names, songdb's left out — fixed 2026-12-20 on `feature/b76-track-details`, waits for the phone
+**On the phone** (APK 1754, `961d8c45`, 2026-12-21): a playlist of tunes I had played before this build shows
+their full details at once, and I found no other problem. Merged into `develop` on 2026-12-21 (`74884ed5`).
+
+## C153 Authors: a tune's own text over the archive's, folders read as names, songdb's left out — fixed 2026-12-20, merged into develop 2026-12-21, checked on the phone 2026-12-21
 
 Found on 2026-12-20 while I checked B76's stage 2 (APK 1752, `4fa9230d`), whose new line under the title and
 shorter queue rows put the author where it is read. What I saw:
@@ -197,7 +200,10 @@ than `Composers` file by game or group. Now only an author's folder is shown: a 
 second segment, an ASMA composer's. The rest show no author until the file names one. Checked in
 `CreditsTest` with paths from the measurement, each part broken once (`dist/evidence/c154/breaks-review.log`).
 
-## C152 A folder of my own stood at the top of Search — fixed 2026-12-20 on `feature/b76-first-steps`, checked on the phone 2026-12-20
+**On the phone** (APK 1754, `961d8c45`, 2026-12-21): a Modland HVSC game or demo shows no letter as its
+author, and I found no other problem. Merged into `develop` on 2026-12-21 (`3d25348d`).
+
+## C152 A folder of my own stood at the top of Search — fixed 2026-12-20, checked on the phone 2026-12-20, merged into develop 2026-12-21
 
 Found on 2026-12-20 while I checked B76 (APK 1749, `7cd26252`). I had browsed the local folder `Suno`,
 which holds a folder `Chiptune` with 42 tunes. After that, Search opened with `Chiptune` already at the

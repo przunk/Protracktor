@@ -10,22 +10,25 @@ been overtaken by work already done, it says so.
 
 ---
 
-## B76. Interface changes from the December review — planned 2026-12-18
+## B76. Interface changes from the December review — merged into develop 2026-12-21, planned 2026-12-18
 
 From a friend's review of the interface, made with Codex. First steps for a new listener, the track's details
 and the queue's rows, the playing row's contrast, and "not heard yet" in Random, in three stages:
 [the plan](PLAN_UX_2026-12.md), with what was declined. For later, not planned: a whole playlist downloaded
 for offline use; recently visited authors and games.
 
-**Stage 1 is built on `feature/b76-first-steps`, 2026-12-18.** I checked it on the phone on 2026-12-20; it
-stays as built. The check showed C152 (a local folder left over in Search), fixed on the same branch, and
-that fix waits for the phone.
+**All three stages were merged into `develop` on 2026-12-21**, with C152, C153 and C154 (a played tune's details
+kept in every playlist), after a review of the whole branch and my check of APK 1754 (`961d8c45`).
 
-**Stage 2 is built on `feature/b76-track-details`, 2026-12-20**, on top of stage 1. My check of APK 1752 the
+**Stage 1 was built on `feature/b76-first-steps`, 2026-12-18.** I checked it on the phone on 2026-12-20; it
+stays as built. The check showed C152 (a local folder left over in Search), fixed on the same branch and
+checked on the phone the same day.
+
+**Stage 2 was built on `feature/b76-track-details`, 2026-12-20**, on top of stage 1. My check of APK 1752 the
 same day found the authors wrong in the details and the queue, and the playlist wording rows differently
-(C153); corrected on the branch, it waits for my check again.
+(C153); corrected on the branch, it passed my check of APK 1754.
 
-**Stage 3 is built on `feature/b76-random-unheard`, 2026-12-20**, on top of stage 2. On the phone I saw its
+**Stage 3 was built on `feature/b76-random-unheard`, 2026-12-20**, on top of stage 2. On the phone I saw its
 switch; what it leaves out is checked on the host only, since by ear it would take hearing a whole catalogue.
 
 ## B74. Track volume: each track maximised — accepted 2026-12-14, raised 2026-12-04
