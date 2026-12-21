@@ -790,6 +790,11 @@ file's folder. `TrackRef.author` stays storage: Browse's folder until a tune is 
 `Credits.adopted` keeps. Modland's credit is read from the address, so rows saved earlier need no rewrite.
 `TrackRowText` words the line of the queue, the playlist and Random alike; Browse keeps its path.
 
+`tracks` is one row per tune, shared by every playlist, and it keeps what opening the file taught (C154):
+`LibraryStore.learn` writes the title and author there at each opening, whatever list played it, and
+`replaceTracks` merges each row it writes with the earlier records (`KnownTracks`: the row, then History),
+so no write takes learned details away. History is the record for a tune in no playlist.
+
 `NowPlayingText` owns the dock/notification author-platform-year subtitle rule. The dock supplies
 localised status strings; `PlaybackPresentation` resolves them through the selected app locale.
 That factory builds the actual notification and session metadata/state, with bold title spans,

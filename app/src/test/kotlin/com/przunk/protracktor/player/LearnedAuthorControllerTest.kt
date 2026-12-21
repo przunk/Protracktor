@@ -14,6 +14,7 @@ import kotlinx.coroutines.ExecutorCoroutineDispatcher
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.fail
@@ -47,6 +48,10 @@ class LearnedAuthorControllerTest {
         subtitle = "The Mod Archive/MOD", fileName = "elysium.mod")
 
     @Before fun start() {
+        // One database for the whole test process: earlier tests' rows would answer for these.
+        ProtracktorDatabase.of(app).writableDatabase.apply {
+            delete("playlist_tracks", null, null); delete("tracks", null, null); delete("play_history", null, null)
+        }
         Appearance.selectCacheAhead(app, CacheAhead.OFF)
         controller = PlaybackController.get(app)
         await { controller.state.value.restored }
@@ -84,6 +89,25 @@ class LearnedAuthorControllerTest {
             ReflectionHelpers.ClassParameter.from(SongDbMetadata.Entry::class.java,
                 songdbAuthor?.let { SongDbMetadata.Entry("0123456789ab", it, "", "", "") }),
             ReflectionHelpers.ClassParameter.from(TrackRef::class.java, ref))
+
+    private val store get() = ReflectionHelpers.getField<com.przunk.protracktor.data.LibraryStore>(controller, "store")
+
+    /** C154: learned once, kept with the tune -- in a playlist that is not the open one too. */
+    @Test fun `what opening a tune teaches reaches a playlist that is not open`() {
+        val other = runBlocking { store.createPlaylist("Other").also { store.replaceTracks(it, listOf(elysium)) } }
+        open(elysium, mapOf("title" to "elysium (remix)"), "Jester")
+        await { runBlocking { store.tracksIn(other) }.single().let { it.title == "elysium (remix)" && it.author == "Jester" } }
+    }
+
+    /** C154: added again from a list that knows less, it still shows what was learned, and keeps it. */
+    @Test fun `a tune added with less shows and keeps what was learned`() {
+        val other = runBlocking { store.createPlaylist("Other").also { store.replaceTracks(it, listOf(elysium.copy(author = "Jester"))) } }
+        val bare = elysium.copy(id = elysium.id, title = "elysium.mod")
+        state.value = state.value.copy(queue = PlayQueue(listOf(exp)).startAt(0))
+        controller.addToPlaylist(listOf(bare))
+        await { state.value.queue.tracks.any { it.id == bare.id && it.displayAuthor == "Jester" && it.title == "elysium" } }
+        await { runBlocking { store.tracksIn(other) }.single().author == "Jester" }
+    }
 
     @Test fun `opening a tune keeps the archive's author and learns songdb's where it gave none`() {
         val pt3 = open(exp, mapOf("title" to "2DN BLIN (some rmx by Macros)", "artist" to "I PREFERE TO BE AT SHADOW"), null)
