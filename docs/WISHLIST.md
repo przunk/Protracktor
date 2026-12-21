@@ -10,6 +10,36 @@ been overtaken by work already done, it says so.
 
 ---
 
+## B77. A tune's length in the lists — built on its branch 2026-12-21, agreed 2026-12-21
+
+Raised by me in December among the next topics (the date is not recorded): the lists say nothing of how long
+a tune lasts. Talked through and agreed on 2026-12-21, to be judged on the phone:
+
+- **Where.** The playlist, Queue, Random and History rows always have room for it; Browse and Search show it
+  only where it is known. At the right of the row, small, in the form `3:42`, before the menu and the handle.
+  It stays while rows are ticked.
+- **Which length.** A file of several tunes is timed by the tune it starts at; its line already says
+  "3 tunes".
+- **Unknown is nothing.** No `?:??` and no dashes, and not the length Settings stops an endless tune at,
+  which is the player's rule and not the tune's.
+- **Where it comes from.** Playing a tune keeps its length with the tune, in every playlist and in History,
+  as C154 does for its title (schema 25). A length found while it plays -- UADE's measurement (A50), or GME
+  and ASAP finding where an NSF or an AY ends -- is kept the same way when it is the starting tune's. A
+  playlist file already on the phone is timed in the background from the length databases (HVSC, songdb
+  and this phone's own measurements), by its MD5, without opening it or fetching anything. A folder's scan
+  times its files from the same databases, not from the decoder alone.
+- **The header.** The playlist's count line adds the sum of what is known and how many it could not time:
+  `42 utwory · 1 h 23 min (5 bez długości)`. Nothing is added while no row is timed.
+
+**Built on `feature/b77-list-lengths`, 2026-12-21. Not checked on the phone.** A format no length database
+covers is timed when it is played: a MOD or an XM as it opens, an NSF or an AY once its end is found. A
+catalogue tune not yet fetched has no length anywhere. What the agent checked, and how, is in
+`docs/STATUS.md` under B77.
+
+**Schema 25, with 24 left empty.** 24 is B51's, reserved on its shelved branch (below). Rather than hold B77
+until B51 resumes, 24 is an empty step here and the length columns are 25. A phone at 25 never runs a 24, so
+B51, if resumed, takes the next free version for its migration.
+
 ## B76. Interface changes from the December review — merged into develop 2026-12-21, planned 2026-12-18
 
 From a friend's review of the interface, made with Codex. First steps for a new listener, the track's details
@@ -711,6 +741,10 @@ testers using the app daily without regressions in its core. Resume after produc
 granted: rebase onto develop (conflicts expected in the controller, worklet and `app.js` after
 C131), rerun the full gate, then a phone trial with playlists exported beforehand. Schema 24
 remains reserved for it. The requester was not recorded.
+
+**Its schema number moves when it resumes** (2026-12-21): B77 took 25 and left 24 empty here, so a phone
+that ran B77 is past 24 and would never run B51's migration under that number. B51's migration takes the
+next free version instead; what it changes does not touch B77's columns.
 
 
 Request recorded 2026-10-21: allow adding a selected subsong to a playlist rather than only the
