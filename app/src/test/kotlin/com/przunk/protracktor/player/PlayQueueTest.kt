@@ -459,4 +459,42 @@ class PlayQueueTest {
         // Forward must continue from the new choice, not resume the abandoned branch.
         assertEquals("Track 1", q.next().titleNow())
     }
+
+    private fun rows(vararg names: String) = PlayQueue(names.map { TrackRef(it, it) })
+
+    @Test fun `taking out the playing row leaves next on the row that followed it (B78)`() {
+        // Started in the middle and jumped about: what was played before says nothing of what follows.
+        val queue = rows("a", "b", "c", "d", "e").startAt(4).startAt(0).startAt(2).without(setOf(2))
+        assertEquals("b", queue.current!!.id)
+        assertEquals("d", queue.next().current!!.id)
+    }
+
+    @Test fun `taking out the first or the last playing row (B78)`() {
+        val first = rows("a", "b", "c").startAt(2).startAt(0).without(setOf(0))
+        assertNull(first.current)
+        assertEquals("b", first.next().current!!.id)
+        val last = rows("a", "b", "c").startAt(2).without(setOf(2))
+        assertFalse(last.hasNext)
+        assertEquals("a", last.withRepeat(RepeatMode.PLAYLIST).next().current!!.id)
+    }
+
+    @Test fun `taking out another row leaves the playing one alone (B78)`() {
+        val queue = rows("a", "b", "c", "d").startAt(2).without(setOf(0))
+        assertEquals("c", queue.current!!.id)
+        assertEquals("d", queue.next().current!!.id)
+    }
+
+    @Test fun `under shuffle every tune left plays once after a removal and after a return (B78)`() {
+        val all = ("a.b.c.d.e.f.g.h.i.j").split(".")
+        val playing = PlayQueue(all.map { TrackRef(it, it) }).withShuffle(true).startAt(3)
+        fun ahead(from: PlayQueue): List<String> = buildList {
+            var at = from
+            while (at.hasNext) { at = at.next(); add(at.current!!.id) }
+        }
+        val without = playing.without(setOf(3))
+        assertEquals((all - "d").sorted(), ahead(without).sorted())
+        val back = without.withReturned(playing.tracks, 3)
+        assertEquals("d", back.current!!.id)
+        assertEquals((all - "d").sorted(), ahead(back).sorted())
+    }
 }

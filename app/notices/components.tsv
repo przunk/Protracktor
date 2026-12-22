@@ -38,6 +38,7 @@ oboe	Oboe	1.10.0	Apache-2.0	app/notices/Apache-2.0.txt	app
 androidx	AndroidX, Jetpack Compose and CameraX	Compose BOM 2024.12.01	Apache-2.0	app/notices/Apache-2.0.txt	app
 kotlin	Kotlin standard library and kotlinx.coroutines	2.4.0	Apache-2.0	app/notices/Apache-2.0.txt	app
 zxing	ZXing core	3.5.3	Apache-2.0	app/notices/Apache-2.0.txt	app
+material-symbols	Material Symbols, the hearts with a plus and a minus	—	Apache-2.0	app/notices/Apache-2.0.txt	app
 emscripten	Emscripten runtime, musl libc and libc++, compiled into the web engine	4.0.14	MIT or NCSA (Emscripten), MIT (musl), Apache-2.0 with LLVM exception (libc++)	web/notices/emscripten-LICENSE.txt,web/notices/musl-COPYRIGHT.txt,web/notices/libcxx-LICENSE.txt	web
 zlib	zlib, as Emscripten's port	1.3.1	Zlib	web/notices/zlib-LICENSE.txt	web
 qrcode	QR Code Generator for JavaScript (qrcode-generator)	2.0.4	MIT	web/notices/qrcode-MIT.txt	web

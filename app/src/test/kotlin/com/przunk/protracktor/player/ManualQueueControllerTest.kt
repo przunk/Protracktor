@@ -627,4 +627,49 @@ class ManualQueueControllerTest {
         assertTrue(state.value.schedule.consumed)
         assertTrue(state.value.schedule.rows(state.value.activePlayback).none { it is PlaybackRow.Manual })
     }
+
+    /** The floating heart on B, of A B C; the controller writes to the real database. */
+    private fun changeHeart() {
+        controller.playAt(1)
+        state.value = state.value.copy(loadingTrack = false, playing = true)
+        pressHeart()
+    }
+    private fun pressHeart() {
+        var written: Boolean? = null
+        controller.changePlayingOnPlaylist(PlaylistHeart.of(state.value)!!.change) { written = it }
+        await { written != null }
+        assertEquals(true, written)
+    }
+    private fun titles() = state.value.queue.tracks.map { it.title }
+
+    @Test fun `a tune taken off by the heart plays on, Next goes to what followed, Previous to what was before (B78)`() {
+        for ((step, wanted) in listOf<Pair<() -> Unit, String>>({ controller.nextFile() } to "C", { controller.previousFile() } to "A")) {
+            state.value = state.value.copy(queue = PlayQueue(tracks), playback = null)
+            changeHeart()
+            assertEquals(listOf("A", "C"), titles())
+            assertEquals("B", state.value.current!!.title)
+            assertTrue(state.value.playing)
+            assertTrue(state.value.canGoPrevious && state.value.canGoNext)
+            step()
+            assertEquals(wanted, state.value.current!!.title)
+        }
+    }
+
+    @Test fun `the dock puts a tune the heart took off back in its place (B78)`() {
+        changeHeart()
+        controller.keepTransient()
+        assertEquals(listOf("A", "B", "C"), titles())
+        assertFalse(state.value.awayFromPlaylist)
+        controller.nextFile()
+        assertEquals("C", state.value.current!!.title)
+    }
+
+    @Test fun `Queue dropping the row before a tune the heart took off does not stop it (B78)`() {
+        changeHeart()
+        controller.removeContextEntry(state.value.activePlayback.currentEntryId!!) // A, where the cursor waits
+        assertEquals("B", state.value.current!!.title)
+        assertTrue(state.value.playing)
+        controller.nextFile()
+        assertEquals("C", state.value.current!!.title)
+    }
 }

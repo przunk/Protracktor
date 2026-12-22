@@ -103,6 +103,8 @@ data class PlayerUiState(
     val dirty: Boolean = false,
     /** An explicit notification save is pending; membership is not a persistence confirmation. */
     val notificationPlaylistSaving: Boolean = false,
+    /** Where the tune playing now stood before a heart took it off its playlist (B78). */
+    val removedPlace: RemovedPlace? = null,
     /** Shown to the user and cleared when acknowledged. Silence after a press is a defect. */
     val message: Message? = null,
     /**
@@ -227,6 +229,11 @@ data class PlayerUiState(
     val randomMode: Boolean get() = activePlayback.source is QueueSource.Random
     val externalMode: Boolean get() = activePlayback.source == QueueSource.External
     val searchMode: Boolean get() = activePlayback.source is QueueSource.Collection
-    val awayFromPlaylist: Boolean get() = manualCurrent || !activePlayback.belongsTo(activePlaylistId)
+    /** Whether the dock offers to add the tune playing: it is not a row of the playlist, nor on it already (B78). */
+    val canAddPlaying: Boolean
+        get() = awayFromPlaylist && current.let { tune -> tune != null && queue.tracks.none { it.sameFileAs(tune) } }
+
+    val awayFromPlaylist: Boolean
+        get() = manualCurrent || !activePlayback.belongsTo(activePlaylistId) || schedule.detachedFrom(activePlayback)
 
 }

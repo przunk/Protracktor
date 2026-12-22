@@ -196,7 +196,7 @@ fun PlayerDock(
                     // height, the icon in its middle, so a press lands where the icon is drawn. It
                     // was a 32 dp slot above the counter with the icon at its bottom, which took
                     // presses above the icon and lost those just below it to the counter's own press.
-                    // The column is kept when + is absent, so the title never changes width (C112).
+                    // The column is kept when the heart is absent, so the title never changes width (C112).
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
@@ -264,11 +264,7 @@ fun PlayerDock(
                         modifier = Modifier.width(KEEP_COLUMN_WIDTH).fillMaxHeight(),
                         contentAlignment = Alignment.Center,
                     ) {
-                        if (state.awayFromPlaylist) {
-                            IconButton(onClick = onKeep, modifier = Modifier.fillMaxSize().testTag("dock-keep")) {
-                                Icon(PlayerIcons.Add, stringResource(R.string.a11y_keep_track))
-                            }
-                        }
+                        DockHeart(state.canAddPlaying, loaded?.id, animatorScale, onKeep, Modifier.fillMaxSize())
                     }
                     }
                 }

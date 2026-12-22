@@ -121,10 +121,10 @@ class DockCollapseUiTest {
         compose.onNodeWithTag("dock-collapsed-play").assertIsNotEnabled()
     }
 
-    @Test fun `the collapsed bar seeks, and Play, Queue and + are there`() {
+    @Test fun `the collapsed bar seeks, and Play, Queue and the heart are there`() {
         collapsed.value = true
-        // Playing from Random, so the tune is not the playlist's and + is offered.
-        state.value = state.value.copy(playback = ActiveQueue(QueueSource.Random(1L), PlayQueue(listOf(tune)).startAt(0)))
+        // Playing from Random and not on the playlist, so the heart is offered.
+        fromRandom(tune.copy(id = "random"))
         assertTrue(state.value.awayFromPlaylist)
         show()
         frame()
@@ -157,7 +157,7 @@ class DockCollapseUiTest {
 
     @Test fun `a swipe that starts on Play moves the tune and does not press Play, while a tap still does`() {
         collapsed.value = true
-        state.value = state.value.copy(playback = ActiveQueue(QueueSource.Random(1L), PlayQueue(listOf(tune)).startAt(0)))
+        fromRandom(tune.copy(id = "random"))
         show()
         compose.onNodeWithTag("dock-collapsed-play").performTouchInput {
             down(center); moveBy(Offset(-60f, 0f)); moveBy(Offset(-60f, 0f)); up()
@@ -267,5 +267,59 @@ class DockCollapseUiTest {
         compose.runOnIdle { queued(3) }
         frame()
         assertCount("3")
+    }
+
+    private fun fromRandom(played: TrackRef) {
+        state.value = state.value.copy(playback = ActiveQueue(QueueSource.Random(1L), PlayQueue(listOf(played)).startAt(0)))
+    }
+    private fun addedToPlaylist() {
+        val random = state.value.current!!
+        state.value = state.value.copy(queue = state.value.queue.withTracks(state.value.queue.tracks + random))
+    }
+    private fun heart() = compose.onNodeWithTag("dock-keep")
+    private fun burst() = compose.onNodeWithTag("dock-heart-burst", useUnmergedTree = true)
+
+    @Test fun `the dock's heart bursts when pressed and is gone, on both docks (B78)`() {
+        show()
+        for ((n, form) in listOf(false, true).withIndex()) {
+            collapsed.value = form
+            fromRandom(tune.copy(id = "random$n")); frame()
+            heart().assertExists(); burst().assertDoesNotExist()
+            heart().performClick(); frame(0)
+            addedToPlaylist(); frame(100)
+            heart().assertDoesNotExist()
+            burst().assertExists().assertContentDescriptionEquals(text(R.string.floating_added)).assertHasNoClickAction()
+            frame(HEART_BURST_MILLIS - 300L); burst().assertExists()
+            frame(500); burst().assertDoesNotExist(); heart().assertDoesNotExist()
+        }
+        assertEquals(listOf("keep", "keep"), calls)
+    }
+
+    @Test fun `with animations off the tick stands as long and goes too (B78)`() {
+        android.provider.Settings.Global.putFloat(hostRule.controller.get().contentResolver,
+            android.provider.Settings.Global.ANIMATOR_DURATION_SCALE, 0f)
+        show()
+        fromRandom(tune.copy(id = "random")); frame()
+        heart().performClick(); addedToPlaylist(); frame(100)
+        frame(HEART_BURST_MILLIS - 300L); burst().assertExists()
+        frame(500); burst().assertDoesNotExist()
+    }
+
+    @Test fun `a tune already on the playlist has no heart, and one added elsewhere bursts nothing (B78)`() {
+        show()
+        fromRandom(tune); frame() // on the playlist, though it plays from Random
+        assertTrue(state.value.awayFromPlaylist)
+        heart().assertDoesNotExist()
+        fromRandom(tune.copy(id = "random")); frame()
+        heart().assertExists()
+        addedToPlaylist(); frame(100)
+        heart().assertDoesNotExist(); burst().assertDoesNotExist()
+    }
+
+    @Test fun `a press that added nothing leaves the heart (B78)`() {
+        show()
+        fromRandom(tune.copy(id = "random")); frame()
+        heart().performClick(); frame()
+        heart().assertExists(); burst().assertDoesNotExist()
     }
 }

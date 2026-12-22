@@ -38,6 +38,13 @@ Committed rather than fetched at build time because the page must work with no n
 archives it plays from, and because a script pulled from a CDN at run time is a third party in the
 audio path's origin.
 
+## Material Symbols, the two hearts — Apache-2.0
+
+`heart_plus` and `heart_minus` (B78, 2026-12-22) are Google's drawings, copied as path data into
+`ic_playlist_heart_plus.xml` and `ic_playlist_heart_minus.xml`. The licence was read on 2026-12-22 from the
+`LICENSE` file of [google/material-design-icons](https://github.com/google/material-design-icons), Apache
+License 2.0; the same two shapes are there under `symbols/android`. App only: the page has no hearts.
+
 ## ZXing core 3.5.3 — Apache-2.0
 
 *Added 2026-09-08 for the pairing scanner (`docs/PLAN_HANDOFF.md` §3 H2).*

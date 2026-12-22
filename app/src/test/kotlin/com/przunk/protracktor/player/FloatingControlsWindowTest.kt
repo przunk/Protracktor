@@ -50,7 +50,7 @@ class FloatingControlsWindowTest {
         ShadowSettings.setCanDrawOverlays(true)
         shadowOf(context.getSystemService(KeyguardManager::class.java)).setKeyguardLocked(false)
         host = FloatingControlsWindow(context, { calls += "previous" }, { calls += "play" },
-            { calls += "next" }, { calls += "heart" }, { calls += "previousFile" }, { calls += "nextFile" })
+            { calls += "next" }, { _, _ -> calls += "heart" }, { calls += "previousFile" }, { calls += "nextFile" })
         host.update(state)
     }
     @After fun stop() { host.close() }
@@ -107,7 +107,7 @@ class FloatingControlsWindowTest {
     @Test fun `a panel at the bottom stays on screen when it grows, as the tune's line makes it (B71)`() {
         context.getSharedPreferences("protracktor_floating_controls", Context.MODE_PRIVATE)
             .edit().putFloat("x", 1f).putFloat("y", 1f).commit()
-        host = FloatingControlsWindow(context, {}, {}, {}, {}, {}, {})
+        host = FloatingControlsWindow(context, {}, {}, {}, { _, _ -> }, {}, {})
         host.update(state)
         val before = WindowInspector.getGlobalWindowViews().toSet()
         host.show(); frame()
@@ -134,6 +134,7 @@ class FloatingControlsWindowTest {
         assertEquals(listOf("heart"), calls)
 
         calls.clear()
+        shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(KeepArm.QUIET_MILLIS)) // or every tap below is ignored (B78)
         tapKeep(root)
         val (x, y) = beginDrag(root)
         send(root, MotionEvent.ACTION_UP, x, y); frame()

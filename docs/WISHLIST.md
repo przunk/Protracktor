@@ -10,11 +10,47 @@ been overtaken by work already done, it says so.
 
 ---
 
-## B78. A heart and a heart with a minus, as in Google's Now Playing — findings only, raised 2026-12-21
+## B78. A heart and a heart with a minus, as in Google's Now Playing — built on `feature/b78-heart-pair` 2026-12-22, not checked on the phone, raised 2026-12-21
 
 Raised by me on 2026-12-21: Google's Now Playing has a heart and a heart with a minus, and I would like the
-same pair in the floating controls. I am also considering a heart in place of the plus in the dock. Nothing
-is built and nothing is decided.
+same pair in the floating controls. Built on 2026-12-22 as below; what was checked is in `docs/STATUS.md`.
+
+**Decided, 2026-12-22:**
+
+- **Floating controls: a heart with a plus adds, a heart with a minus removes**, whichever fits the tune now.
+- **Both take two taps**, as Keep does since B71. Holding to remove was proposed and declined: holding is for
+  deleting a database or a playlist, not for one tune I do not like.
+- **The button shows that it needs two taps.**
+- **Adding resets the count**, so that further taps do not remove the tune by accident. The worry is tapping
+  blindly while driving.
+- **After removing, the tune plays on** and the button turns back to the plus. Adding it again while it still
+  plays puts it back where it was, not at the end.
+- **Dock: a heart with a plus in place of the plus**, for consistency. It only adds.
+
+**Changed after seeing it on the phone (APK 1768), 2026-12-22:**
+
+- **No `2×` / `1×`.** It read as if the tune would be added twice. Instead the first tap gives the button the
+  strong colour Play has in the dock, for as long as the second tap is awaited; the caption still asks "Add?" /
+  "Remove?", so colour is not the only sign.
+- **The dock's heart bursts when pressed**: it swells and is blown to pieces all around, lines fly out, a tick
+  takes its place, and then it is gone, so that it is plain the tune was added. For it to stay gone, the heart shows only while the tune
+  playing is not on the playlist; the plus used to stay after adding, as long as the tune played from Random or
+  Search. A tune added elsewhere takes the heart away without the show. (In APK 1770 it cracked in two, which
+  read as a broken heart.)
+
+**Proposed by the agent and accepted, 2026-12-22:**
+
+- *Resetting the count:* starting again from zero is not enough, because four quick taps would add and then
+  remove. After adding or removing, the button shows a tick with "Added" / "Removed" and takes no tap until
+  about two seconds have passed without one. Then the other heart appears.
+- *Saving:* removing saves the playlist at once with its other unsaved edits, as adding there does.
+- *Notification:* a heart with a plus adds; a filled heart says the tune is on the playlist. It still removes
+  nothing (Q16), because one tap on a locked screen is enough there.
+
+**How it behaves beside the rest.** Removing the playing tune in the app still stops playback, on purpose; the
+floating heart does not. Next then plays the tune that followed, Previous the one before. With shuffle on, the
+rest is dealt again, as at any change of the list. The place to return a tune to is kept only while it plays,
+and the dock's heart and the notification's use it too. While such a tune plays, the dock shows its heart.
 
 **The icons.** They match `heart_minus` and `heart_plus` in Google's Material Symbols, listed there under
 Apache-2.0, outlined and filled ([minus](https://composables.com/icons/icon-libraries/material-symbols/heart_minus),
@@ -23,7 +59,7 @@ exactly these is not confirmed: the two 9to5Google articles the agent read name 
 describe its icon. Using them needs an entry in the licence list; a minus drawn onto the app's own heart
 needs none.
 
-**What the app does today**, from the code:
+**What the app did before**, from the code:
 
 | where | icon | a tap |
 |---|---|---|
@@ -33,19 +69,6 @@ needs none.
 
 No heart removes anything. That was chosen for the notification (Q16), so that a tap on a locked screen
 cannot take music off a playlist.
-
-**What follows.** A minus says "this removes", so it cannot be only a new look: the tap has to remove.
-
-- **Floating controls.** Recommended by the agent: heart adds, heart with a minus removes, both in the
-  existing two taps. The notification keeps its hearts and never removes, as Q16 says.
-- **Dock.** Recommended by the agent: the same pair in place of the plus, so one sign means one thing. It
-  could then stay visible for a tune already on the playlist, where the plus is absent today. The full dock
-  already reserves the column; the collapsed dock does not, and the title would lose 44 dp. Removing there
-  should offer Undo. The other way is to keep the plus, which says "add to a playlist" more plainly.
-
-**Open:** whether removing saves the playlist's other unsaved edits, as adding from the floating controls
-does; whether the tune being removed plays on to its end; and whether a heart reads as "favourites", which
-the app does not have -- it means the playlist that is open.
 
 ## B77. A tune's length in the lists — merged into develop 2026-12-22, agreed 2026-12-21
 

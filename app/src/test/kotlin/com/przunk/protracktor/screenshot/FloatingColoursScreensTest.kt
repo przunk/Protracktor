@@ -67,7 +67,7 @@ class FloatingColoursScreensTest {
         Text(label, color = if (dark) Color.White else Color.Black, style = MaterialTheme.typography.labelMedium)
         for (armed in listOf(false, true)) {
             val keep = remember { KeepArm().also { if (armed) toArm += it } }
-            FloatingControlsPanel(state, {}, {}, {}, {}, {}, { _, _ -> }, {}, {}, {},
+            FloatingControlsPanel(state, {}, {}, {}, { _, _ -> }, {}, { _, _ -> }, {}, {}, {},
                 Modifier.width(288.dp).padding(top = 4.dp), keep = keep, colours = colours, clock = { 0L })
         }
     }

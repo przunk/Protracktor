@@ -34,7 +34,7 @@ internal object PlaylistHeartActions {
     fun isHeartAction(action: String?) = action?.startsWith("$SCHEME:") == true
 
     private fun icon(heart: PlaylistHeart) =
-        if (heart.member) R.drawable.ic_playlist_heart_filled else R.drawable.ic_playlist_heart_outline
+        if (heart.member) R.drawable.ic_playlist_heart_filled else R.drawable.ic_playlist_heart_plus
 
     private fun label(context: Context, heart: PlaylistHeart): String = AppLocale.wrap(context).getString(when {
         heart.saving -> R.string.notification_playlist_saving
@@ -45,6 +45,7 @@ internal object PlaylistHeartActions {
     fun feedback(context: Context, outcome: PlaylistHeartSave.Outcome, heart: PlaylistHeart?): String =
         AppLocale.wrap(context).getString(when (outcome) {
             PlaylistHeartSave.Outcome.ADDED_AND_SAVED -> R.string.notification_playlist_added_saved
+            PlaylistHeartSave.Outcome.REMOVED_AND_SAVED -> R.string.notification_playlist_removed_saved
             PlaylistHeartSave.Outcome.ALREADY_AND_SAVED -> R.string.notification_playlist_already_saved
             PlaylistHeartSave.Outcome.STALE -> R.string.notification_playlist_stale
             PlaylistHeartSave.Outcome.FAILED -> R.string.notification_playlist_failed

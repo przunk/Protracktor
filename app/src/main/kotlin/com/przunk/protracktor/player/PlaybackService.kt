@@ -205,7 +205,7 @@ class PlaybackService : Service() {
         }
         // The service may have started while the preference was Off; create the host only on demand.
         val window = floating ?: FloatingControlsWindow(this, controller::previous, controller::togglePlayPause,
-            controller::next, controller::savePlayingToPlaylist, controller::previousFile, controller::nextFile)
+            controller::next, controller::changePlayingOnPlaylist, controller::previousFile, controller::nextFile)
             .also { floating = it }
         window.update(FloatingControlsState.of(controller.state.value))
         window.show()

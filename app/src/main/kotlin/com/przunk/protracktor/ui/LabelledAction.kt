@@ -281,7 +281,8 @@ internal fun LabelledAction(
                 // lives in, so at the largest text sizes the choice is between padding and
                 // legibility. Three device-independent pixels either side are still a gap; half a
                 // letter missing is not a word.
-                .padding(horizontal = if (wrapLabel) 3.dp else ACTION_HORIZONTAL_PADDING,
+                // The floating panel's four buttons cannot grow either, so their longest words get it too.
+                .padding(horizontal = if (wrapLabel) 3.dp else if (fillLabelWidth) 1.dp else ACTION_HORIZONTAL_PADDING,
                     vertical = if (slim && tightened) 3.dp else 6.dp),
         ) {
             // The same quieter pair as the follow-track navigation button. Using the named

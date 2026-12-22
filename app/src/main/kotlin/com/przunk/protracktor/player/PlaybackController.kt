@@ -1063,6 +1063,9 @@ class PlaybackController private constructor(private val context: Context) {
 
     internal fun savePlayingToPlaylist(request: PlaylistHeart.Request?) = notificationPlaylistSave.add(request)
 
+    internal fun changePlayingOnPlaylist(change: PlaylistHeart.Change, done: (Boolean) -> Unit) =
+        notificationPlaylistSave.change(change, done)
+
     fun discardChanges() = playlistSession.discardChanges()
 
     fun createPlaylist(name: String) = playlistSession.createPlaylist(name)
@@ -2888,8 +2891,13 @@ class PlaybackController private constructor(private val context: Context) {
         _state.update { current ->
             // Rebuilding the queue rather than mutating it keeps the play history meaningful: the
             // indices it holds must keep pointing at the same tracks.
+            added = 0
+            skipped = 0
+            // A tune a heart took off while it plays goes back to its place (B78).
+            val back = found.singleOrNull()?.let { RemovedPlace.giveBack(current, it) }
+            if (back != null) { added = 1; firstAdded = back.second }
             val merged = current.queue.tracks.toMutableList()
-            found.forEach { candidate ->
+            if (back == null) found.forEach { candidate ->
                 if (merged.any { it.sameFileAs(candidate) }) {
                     skipped++
                 } else {
@@ -2898,7 +2906,7 @@ class PlaybackController private constructor(private val context: Context) {
                     added++
                 }
             }
-            current.withEditorQueue(current.queue.withTracks(merged)).copy(
+            (back?.first ?: current.withEditorQueue(current.queue.withTracks(merged))).copy(
                 scanning = false,
                 // Left alone when the add is about to be written; raised only when it is joining
                 // an edit that was already unsaved.
@@ -3761,7 +3769,8 @@ class PlaybackController private constructor(private val context: Context) {
         if (index < 0 || id in active.omitted) return
         val generation = now.schedule.generation
         _state.update { it.withPlayback(it.activePlayback.omit(id)) }
-        if (!now.manualCurrent && id == active.currentEntryId) advanceAfterRemoval()
+        // A tune a heart took off the list plays on beside the cursor's row; that row is not it (B78).
+        if (!now.manualCurrent && id == active.currentEntryId && !now.schedule.detachedFrom(active)) advanceAfterRemoval()
         val notice = Message(localized.getString(R.string.notice_removed_one, active.order.tracks[index].title), actionLabel = UNDO)
         _state.update { it.copy(message = notice.copy(action = {
             _state.update { state ->

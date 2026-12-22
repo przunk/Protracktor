@@ -49,6 +49,7 @@ class FloatingControlsPanelTest {
     private val cancellations = mutableListOf<Boolean>()
     private lateinit var root: FloatingDragContainer
     private var now = 1_000L
+    private var written: ((Boolean) -> Unit)? = null
     private val keep = com.przunk.protracktor.player.KeepArm()
 
     @Before fun start() { activity = Robolectric.buildActivity(ComponentActivity::class.java).setup().visible() }
@@ -63,7 +64,7 @@ class FloatingControlsPanelTest {
                 MaterialTheme {
                     FloatingControlsPanel(model.value,
                         { events += "previous" }, { events += "play" }, { events += "next" },
-                        { events += "heart:${it.playlistId}:${it.trackId}" }, { events += "hide" },
+                        { change, done -> events += "${if (change.remove) "remove" else "heart"}:${change.request.playlistId}:${change.request.trackId}"; written = done }, { events += "hide" },
                         { x, y -> moves += x to y }, { ends++ },
                         { events += "previousFile"; model.value = model.value.copy(playing = !model.value.playing) },
                         { events += "nextFile"; model.value = model.value.copy(playing = !model.value.playing) },
@@ -168,12 +169,13 @@ class FloatingControlsPanelTest {
             assertEquals(before, bounds()) // armed or not, nothing moves
         }
         compose.runOnIdle { model.value = model.value.copy(heart = heart.copy(member = true, saving = true)) }
-        compose.onNodeWithTag("floating-heart").assertIsNotEnabled().performTouchInput { click() }
+        compose.onNodeWithTag("floating-heart").performTouchInput { click() }
         assertEquals(before, bounds())
         assertEquals(listOf("heart:7:song"), events)
         compose.runOnIdle { model.value = model.value.copy(heart = heart.copy(member = true)) }
+        settle()
         repeat(2) { compose.onNodeWithTag("floating-heart").performTouchInput { click() }; compose.waitForIdle() }
-        assertEquals(listOf("heart:7:song", "heart:7:song"), events)
+        assertEquals(listOf("heart:7:song", "remove:7:song"), events)
         assertEquals(before, bounds())
     }
 
@@ -270,7 +272,7 @@ class FloatingControlsPanelTest {
         assertEquals(1, starts)
     }
 
-    private fun armed() = compose.onAllNodesWithText("Keep?").fetchSemanticsNodes().isNotEmpty()
+    private fun armed() = compose.onAllNodesWithText("Add?").fetchSemanticsNodes().isNotEmpty()
     private fun arm() {
         gesture("heart")
         assertTrue("the first tap must show it is armed", armed())
@@ -332,26 +334,82 @@ class FloatingControlsPanelTest {
         assertFalse(armed())
     }
 
-    private fun armedCaptionFits(text: String) {
+    /** Two seconds without a tap. */
+    private fun settle() {
+        now += 2_000
+        compose.mainClock.advanceTimeBy(2_100)
+        compose.waitForIdle()
+    }
+    private fun caption(text: String) = compose.onNodeWithTag("floating-heart").assertTextEquals(text)
+    private fun said() = compose.onNodeWithTag("floating-heart").fetchSemanticsNode()
+        .config[androidx.compose.ui.semantics.SemanticsProperties.StateDescription]
+
+    @Test fun `the heart says at every step what it does and what the next tap does (B78)`() {
+        show()
+        for ((member, words) in listOf(
+            false to listOf("Add", "Tap twice to add this tune to My list", "Add?", "Added", "Added to My list"),
+            true to listOf("Remove", "Tap twice to remove this tune from My list", "Remove?", "Removed", "Removed from My list"),
+        )) {
+            compose.runOnIdle { model.value = model.value.copy(heart = heart.copy(member = member)) }
+            compose.waitForIdle()
+            caption(words[0]); assertEquals(words[1], said())
+            gesture("heart"); caption(words[2])
+            gesture("heart")
+            // The save is under way, then written, and the tune's membership has turned over.
+            compose.runOnIdle { model.value = model.value.copy(heart = heart.copy(member = !member, saving = true)) }
+            compose.waitForIdle(); caption("Saving…")
+            compose.runOnIdle { model.value = model.value.copy(heart = heart.copy(member = !member)); written!!(true) }
+            compose.waitForIdle(); caption(words[3]); assertEquals(words[4], said())
+            settle()
+            caption(if (member) "Add" else "Remove")
+        }
+        assertEquals(listOf("heart:7:song", "remove:7:song"), events)
+    }
+
+    @Test fun `taps right after adding keep the pause going and remove nothing (B78)`() {
+        show()
+        arm(); gesture("heart")
+        compose.runOnIdle { model.value = model.value.copy(heart = heart.copy(member = true)) }
+        repeat(6) { now += 1_500; compose.mainClock.advanceTimeBy(1_500); gesture("heart"); caption("Added") }
+        assertEquals(listOf("heart:7:song"), events)
+        settle()
+        caption("Remove")
+    }
+
+    @Test fun `a change that was not written is not called done (B78)`() {
+        show()
+        arm(); gesture("heart")
+        compose.runOnIdle { model.value = model.value.copy(heart = heart.copy(member = true)); written!!(false) }
+        compose.waitForIdle()
+        caption("Remove")
+    }
+
+    private fun heartCaptionsFit(vararg texts: Pair<String, Boolean>) {
         val scale = mutableStateOf(1f)
         show(scale.value, scale)
-        for (size in listOf(1f, 1.15f, 1.25f, 1.5f, 2f)) {
-            compose.runOnIdle { scale.value = size; keep.disarm() }
+        val misfits = mutableListOf<String>()
+        for (size in listOf(1f, 1.15f, 1.25f, 1.5f, 2f)) for (member in listOf(false, true)) {
+            compose.runOnIdle { scale.value = size; keep.disarm(); keep.settle(); model.value = model.value.copy(heart = heart.copy(member = member)) }
             compose.waitForIdle()
-            gesture("heart")
-            compose.onNodeWithText(text).performSemanticsAction(
-                androidx.compose.ui.semantics.SemanticsActions.GetTextLayoutResult) { get ->
-                val results = mutableListOf<androidx.compose.ui.text.TextLayoutResult>()
-                assertTrue(get(results))
-                val layout = results.single()
-                assertEquals("$size: ${layout.size} needs ${layout.multiParagraph.intrinsics.maxIntrinsicWidth}", 1, layout.lineCount)
-                assertFalse("$size: ${layout.size}", layout.hasVisualOverflow)
+            texts.filter { it.second == member }.forEachIndexed { step, (text, _) ->
+                if (step > 0) gesture("heart")
+                compose.onNodeWithText(text).performSemanticsAction(
+                    androidx.compose.ui.semantics.SemanticsActions.GetTextLayoutResult) { get ->
+                    val results = mutableListOf<androidx.compose.ui.text.TextLayoutResult>()
+                    assertTrue(get(results))
+                    val layout = results.single()
+                    if (layout.lineCount != 1 || layout.hasVisualOverflow)
+                        misfits += "$text at $size: ${layout.size} needs ${layout.multiParagraph.intrinsics.maxIntrinsicWidth}"
+                }
             }
         }
+        assertEquals(emptyList<String>(), misfits)
     }
-    @Test fun `the armed caption fits its button in English at every text size`() = armedCaptionFits("Keep?")
-    @Test @Config(sdk = [29, 33, 35], qualifiers = "pl-w360dp-h800dp-xhdpi")
-    fun `the armed caption fits its button in Polish at every text size`() = armedCaptionFits("Zapis?")
+    @Test fun `the heart's captions fit in English at every text size (B78)`() = heartCaptionsFit(
+        "Add" to false, "Add?" to false, "Added" to false, "Remove" to true, "Remove?" to true, "Removed" to true)
+    @Test @Config(qualifiers = "pl-w360dp-h800dp-xhdpi")
+    fun `the heart's captions fit in Polish at every text size (B78)`() = heartCaptionsFit(
+        "Dodaj" to false, "Dodać?" to false, "Dodano" to false, "Usuń" to true, "Usunąć?" to true, "Usunięto" to true)
 
     @Test fun `loading offers Stop and an unavailable heart keeps its place`() {
         show()
@@ -367,7 +425,7 @@ class FloatingControlsPanelTest {
     @Test @Config(qualifiers = "pl-w360dp-h800dp-xhdpi")
     fun `large Polish captions remain visible with accessible move actions`() {
         show(scale = 2f)
-        for (text in listOf("Wstecz", "Pauza", "Dalej", "Zapisz")) {
+        for (text in listOf("Wstecz", "Pauza", "Dalej", "Dodaj")) {
             compose.onNodeWithText(text).assertIsDisplayed()
                 .performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.GetTextLayoutResult) { get ->
                     val results = mutableListOf<androidx.compose.ui.text.TextLayoutResult>()
