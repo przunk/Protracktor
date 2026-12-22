@@ -148,7 +148,7 @@ not fetch speculative music or write defaults. [Reference and checks](WEB_IMPLEM
 `PlaybackPreferences` reads shuffle, repeat and the existing play-all key synchronously before
 constructing either workspace order. Unknown values fall back without writes; partial storage
 refusal preserves other readable keys and returns its failure. Each explicit action persists only
-its own key. A refused write leaves the in-memory choice intact and is shown in the snackbar.
+its own key. A refused write leaves the in-memory choice intact and is shown as a notice in the dock.
 The actual context owns transport modes independently of the visible playlist; these are not edits.
 
 The Settings checkbox and Now Playing switch share `setPlayAllSubsongs`; `renderPlaybackModes`
@@ -532,7 +532,7 @@ behaviour is unchecked.
 Source actions carry their generation to reject stale UI events. All other track lists share the
 right-enqueue gesture, disabled during selection/reorder. Only the actual occurrence is highlighted.
 The animated panel occupies Scaffold content above the same operable dock, rather than a separate
-modal window; the shared snackbar remains reachable. Underlying screen semantics are hidden while
+modal window, so a notice, which the dock says, stays reachable with its Undo. Underlying screen semantics are hidden while
 the panel is open. Now Playing subtitle/actual-origin rules are shared with notification and History.
 
 No new service/player, dependency, schema or persistence is introduced. Pending/omissions die with
@@ -778,7 +778,8 @@ omits extras. Loading/unrestored/missing destinations and stale or overlapping p
 pending commands remain present with stable URI identity. `PlaylistHeartSave` rejects overlapping
 writes; removing the action would move neighbouring controls under a second tap. Action labels
 provide accessibility metadata, not new visible captions. A text Toast plus the app notice provides
-completion/failure feedback. `PlaybackMediaSession.create` reserves both
+completion/failure feedback for the notification's heart; the floating heart says its own success and
+raises both only for a failure (B79). `PlaybackMediaSession.create` reserves both
 transport slots via session extras so Android 13+ cannot move the heart into a missing Previous
 or Next slot. Availability still derives from the existing playback state. Host call-recording
 evidence does not establish actual controller delivery or lock-screen UI.
@@ -1485,10 +1486,10 @@ independent of B43's qualification logic, although this trial APK includes both 
 revert by installing schema-22 or older binaries; use a forward-compatible build if a trial is
 rejected. Neither feature is approved for merge by the combined trial.
 
-Removal from Saved places keeps an immutable record in a one-shot snackbar action. Undo uses
+Removal from Saved places keeps an immutable record in a one-shot notice action. Undo uses
 the original timestamp and INSERT OR IGNORE, preserving ordering without overwriting an entry
 saved again meanwhile. Writes are queued through the same mutex so an in-flight edit cannot
-silently swallow Undo. `Message` may carry that action; `MessageSnackbar` invokes the displayed
+silently swallow Undo. `Message` may carry that action; `rememberDockNotice` invokes the displayed
 notice's callback, with the existing playlist-removal fallback for legacy Undo notices. Message-ID
 guarded dismissal cannot clear a newer notice. No undo record is persisted across app restarts.
 
@@ -1650,8 +1651,22 @@ defending against a problem that no longer existed.
 Every row menu allows adding to another playlist directly (`docs/WISHLIST.md` B18). Unlike the
 active playlist whose modifications form a temporary draft waiting for Save or Discard, writes to
 another playlist happen immediately on disk to avoid managing multiple concurrent dirty drafts in
-memory. A snackbar explicitly names the target playlist to confirm the addition since the target
+memory. A notice explicitly names the target playlist to confirm the addition since the target
 list is not currently on screen.
+
+### Notices are said in the dock (B79, an experiment)
+
+There is no snackbar over the player's screens. `NoticeOver` draws the current `Message` in the place of the
+dock's tune, in both forms of the dock; the tune stays laid out under it, so the dock keeps its height and
+nothing on screen moves. A failure has its own colour and icon, and a text cut short opens whole on a press.
+
+`NoticeTimer` ends a notice, and it stands beside the shell, not in anything a screen takes away with it:
+after `NoticeTime.millis` (4 s; 8 s with a button, for a failure or a long text; more where the phone asks for
+it), on changing the tab, and when the app is left. A tab change within 0.7 s of the notice is taken as part of
+the same press and does not end it. A notice that comes while the app is in the background is first composed
+on return and has its whole time then.
+
+Alarms are a separate activity without the dock and keep their snackbar.
 
 ### Deliberately still open
 

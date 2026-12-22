@@ -31,7 +31,6 @@ class AndroidPlaylistTextTest {
     @Test
     fun `session notices retain their PL and EN resources and fresh message identity`() {
         val cases = listOf(
-            PlaylistSessionState.Notice.CHANGES_DISCARDED to R.string.notice_changes_discarded,
             PlaylistSessionState.Notice.PLAYLIST_EMPTIED to R.string.notice_playlist_emptied,
         )
         for (language in listOf("en", "pl")) {

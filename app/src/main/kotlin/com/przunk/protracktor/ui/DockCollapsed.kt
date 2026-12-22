@@ -82,6 +82,7 @@ internal fun CollapsedDock(
     onNext: () -> Unit,
     onQueue: () -> Unit,
     onExpand: () -> Unit,
+    notice: DockNotice? = null,
 ) {
     val loaded = state.current
     val threshold = with(LocalDensity.current) { DockDrag.THRESHOLD.toPx() }
@@ -125,6 +126,8 @@ internal fun CollapsedDock(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(2.dp),
         ) {
+            NoticeOver(notice, expandLabel, { expand() }, MaterialTheme.typography.bodySmall, Modifier.weight(1f), endGap = 8.dp) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(2.dp)) {
             Column(
                 Modifier
                     .weight(1f)
@@ -153,6 +156,8 @@ internal fun CollapsedDock(
                 )
             }
             DockHeart(state.canAddPlaying, loaded?.id, animatorScale, onKeep, Modifier.size(44.dp))
+            }
+            }
             FilledIconButton(
                 onClick = onPlayPause,
                 enabled = state.canPlay,

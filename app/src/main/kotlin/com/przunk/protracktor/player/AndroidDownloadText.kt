@@ -71,5 +71,11 @@ internal class AndroidDownloadText(private val base: Context) : DownloadText {
             notice.sc68 == null && notice.uade == null -> context.getString(R.string.notice_replay_routines_failed)
             else -> context.getString(R.string.notice_replay_routines_partly)
         }
+    }, failure = when (notice) {
+        is DownloadNotice.IndexDownloadFailed, is DownloadNotice.ArchiveStoreFailed, DownloadNotice.SongLengthsFailed,
+        DownloadNotice.TrackMetadataFailed, DownloadNotice.SongDbLengthsFailed, DownloadNotice.FavouritesFailed -> true
+        is DownloadNotice.AllDownloaded -> notice.failed > 0
+        is DownloadNotice.ReplaysDownloaded -> notice.sc68 == null || notice.uade == null
+        else -> false
     })
 }

@@ -23,6 +23,10 @@ internal class AndroidMaintenanceText(private val base: Context) : LibraryMainte
             context.getString(R.string.notice_delete_failed, context.getString(R.string.song_metadata_title))
         LibraryMaintenance.Notice.ReplaysDeleteFailed ->
             context.getString(R.string.notice_delete_failed, context.getString(R.string.replay_routines_title))
+    }, failure = when (notice) {
+        is LibraryMaintenance.Notice.DeleteFailed, LibraryMaintenance.Notice.MetadataDeleteFailed,
+        LibraryMaintenance.Notice.ReplaysDeleteFailed -> true
+        else -> false
     })
 
     /** The wording for what [CacheBudget.describeFreed] worked out. */

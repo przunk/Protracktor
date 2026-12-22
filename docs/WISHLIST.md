@@ -10,7 +10,7 @@ been overtaken by work already done, it says so.
 
 ---
 
-## B79. Notices in the dock instead of a snackbar — an experiment, may be dropped, raised 2026-12-22
+## B79. Notices in the dock instead of a snackbar — an experiment, built on `feature/b79-dock-notices`, may be dropped, raised 2026-12-22
 
 Raised by me on 2026-12-22: the snackbar covers what I use, and it stays. I removed a row, went to the
 settings for twenty minutes, came back to the list and it was still there, as if its time had stopped when I

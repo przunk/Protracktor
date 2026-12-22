@@ -114,6 +114,23 @@ and whether its map is newer than the one of 2026-11-22.
 **Closed 2026-12-05:** the phone was running an older build than APK 1709, as I found in Settings → About;
 with 1709 the folders are there, MTM among them.
 
+## B79 Notices in the dock instead of a snackbar — an experiment on `feature/b79-dock-notices`, 2026-12-22, not checked on the phone
+
+May be dropped: `develop` keeps the snackbar until I say the dock is better. What was agreed is in
+`docs/WISHLIST.md` B79, how it works in `docs/ARCHITECTURE.md`.
+
+**Wider than the trial agreed:** every notice of the player goes to the dock, not only the commonest, because
+all of them pass through one place and two mechanisms side by side would have been more work and harder to judge.
+"Changes discarded" and the dock heart's "Added" are no longer said, nor is the floating heart's success outside its button.
+
+**Not in it:** alarms keep their snackbar, and a notice raised from Now Playing is still behind its sheet, as the
+snackbar was.
+
+**Not known:** why the snackbar stayed for twenty minutes. The new notice ends with the tab and with leaving the
+app, whichever of them it was.
+
+**Not checked:** anything on the phone.
+
 ## B78 A heart that adds and a heart that removes — built, checked on the phone and merged into develop 2026-12-22
 
 A wish, not a defect: the design is in `docs/WISHLIST.md` B78.

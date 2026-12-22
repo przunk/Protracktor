@@ -39,8 +39,6 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.SnackbarHost
-import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -186,7 +184,6 @@ fun ProtracktorApp(
         loadAvailability = viewModel::randomFilterAvailability,
     )
     var showPlaylists by remember { mutableStateOf(false) }
-    val snackbarHostState = remember { SnackbarHostState() }
 
     // **The welcome screen** (B50): decided once what this phone holds is known -- shown on a plain
     // first launch of a fresh install, recorded as seen on an install in use, waiting when the launch
@@ -341,7 +338,6 @@ fun ProtracktorApp(
     // more there than anywhere else. Everything else gets the lightest effect there is.
     HapticOnChange(shell.value.shown?.name ?: "player") { if (scanning) press() else transition() }
 
-    val undoLabel = stringResource(R.string.action_undo)
     val choosePlaylistLabel = stringResource(R.string.a11y_choose_playlist)
     var pendingSwitch by remember { mutableStateOf<Long?>(null) }
     var pendingQueueSource by remember { mutableStateOf<QueueSource.Playlist?>(null) }
@@ -397,7 +393,9 @@ fun ProtracktorApp(
         viewModel.reveal.collect { index -> playlistState.animateScrollToItem(index) }
     }
     val scope = rememberCoroutineScope()
-    MessageSnackbar(state.message, snackbarHostState, undoLabel, viewModel::undoRemoval, viewModel::dismissMessage)
+    // Said in the dock, in the tune's place, and gone with the tab it was said on (B79).
+    val dockNotice = rememberDockNotice(state.message, viewModel::undoRemoval, viewModel::dismissMessage)
+    NoticeTimer(state.message, shell.value.shown to shell.value.tabOf(storedBrowse.domain, navSlots), viewModel::dismissMessage)
 
     // Over everything, so a row's menu dims all but its row (the owner, 2026-09-26).
     BackHandler(enabled = playlistSearchOpen) {
@@ -573,6 +571,7 @@ fun ProtracktorApp(
                             }
                         },
                         state = state,
+                        notice = dockNotice,
                         onSeek = viewModel::seekTo,
                         onKeep = viewModel::keepTransient,
                         onExpand = { hints.markSeen(Hint.DOCK); showQueue = false; showNowPlaying = true },
@@ -599,9 +598,6 @@ fun ProtracktorApp(
                     )
                     }
                     }
-                },
-                snackbarHost = {
-                    SnackbarHost(snackbarHostState) { data -> SwipeableSnackbar(data) }
                 },
             ) { insets ->
                 Box(Modifier.fillMaxSize()) {

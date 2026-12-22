@@ -915,15 +915,17 @@ class PlaylistSessionTest {
         f.session.discardChanges()
         entered.await()
         f.language = "pl"
-        f.player.value = f.player.value.copy(queue = PlayQueue(listOf(a, b), repeat = RepeatMode.ONE).startAt(1))
+        f.player.value = f.player.value.copy(queue = PlayQueue(listOf(a, b), repeat = RepeatMode.ONE).startAt(1),
+            message = Message("Removed", PlaybackController.UNDO))
         val before = f.player.value
         gate.complete(Unit)
         drain()
         val expected = before.queue.withTracks(listOf(a, b))
         assertEquals(before.copy(queue = expected, playback = before.activePlayback.copy(order = expected),
             dirty = false, message = f.player.value.message), f.player.value)
-        assertEquals("pl:CHANGES_DISCARDED", f.player.value.message?.text)
-        assertEquals(listOf(PlaylistSessionState.Notice.CHANGES_DISCARDED), f.notices)
+        // Said by the list itself, and an Undo left from an earlier removal must not outlive it (B79).
+        assertNull(f.player.value.message)
+        assertTrue(f.notices.isEmpty())
         assertEquals(listOf("tracks:1"), f.events)
         assertTrue(f.writes.isEmpty())
     }

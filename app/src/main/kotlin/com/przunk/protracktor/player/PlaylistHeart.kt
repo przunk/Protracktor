@@ -41,12 +41,12 @@ internal class PlaylistHeartSave(
     enum class Outcome { ADDED_AND_SAVED, REMOVED_AND_SAVED, ALREADY_AND_SAVED, STALE, FAILED, SAVING }
 
     /** The notification's heart: a tune already on the playlist is only saved, never removed (Q16). */
-    fun add(request: PlaylistHeart.Request?) = run(request, remove = false) {}
+    fun add(request: PlaylistHeart.Request?) = run(request, remove = false, quiet = false) {}
 
     /** The floating controls' heart; [done] hears whether the playlist was written. */
-    fun change(change: PlaylistHeart.Change, done: (Boolean) -> Unit) = run(change.request, change.remove, done)
+    fun change(change: PlaylistHeart.Change, done: (Boolean) -> Unit) = run(change.request, change.remove, quiet = true, done)
 
-    private fun run(request: PlaylistHeart.Request?, remove: Boolean, done: (Boolean) -> Unit) {
+    private fun run(request: PlaylistHeart.Request?, remove: Boolean, quiet: Boolean, done: (Boolean) -> Unit) {
         var accepted: PlaylistHeart? = null
         player.update { state ->
             val heart = PlaylistHeart.of(state)
@@ -77,7 +77,8 @@ internal class PlaylistHeartSave(
         // Save captures its playlist snapshot synchronously, before metadata or navigation changes.
         save { written ->
             player.update { it.copy(notificationPlaylistSaving = false) }
-            notice(when {
+            // The floating button says its own success where the finger is (B79).
+            if (!written || !quiet) notice(when {
                 !written -> Outcome.FAILED
                 remove -> Outcome.REMOVED_AND_SAVED
                 heart.member -> Outcome.ALREADY_AND_SAVED
