@@ -41,7 +41,7 @@ class FloatingProgressLineTest {
                     played = androidx.compose.material3.MaterialTheme.colorScheme.primary
                     Box(Modifier.fillMaxSize().background(Color.Black)) {
                         FloatingControlsPanel(FloatingControlsState(true, true, false, true, true, null, true, true,
-                            progress = progress), {}, {}, {}, {}, {}, { _, _ -> }, {}, {}, {}, Modifier.width(288.dp))
+                            progress = progress), {}, {}, {}, { _, _ -> }, {}, { _, _ -> }, {}, {}, {}, Modifier.width(288.dp))
                     }
                 }
             }

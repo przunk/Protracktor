@@ -15,6 +15,11 @@ internal data class PlaylistHeart(
 ) {
     data class Request(val trackId: String, val playlistId: Long)
 
+    /** What the floating heart does (B78): with a plus it adds the tune, with a minus it removes it. */
+    data class Change(val request: Request, val remove: Boolean)
+
+    val change: Change get() = Change(request, remove = member)
+
     companion object {
         fun of(state: PlayerUiState): PlaylistHeart? {
             val track = state.current ?: return null
@@ -26,27 +31,39 @@ internal data class PlaylistHeart(
     }
 }
 
-/** Notification saves intentionally commit earlier edits as well as this addition (B48). */
+/** A heart's save intentionally commits earlier edits as well as its own addition or removal (B48). */
 internal class PlaylistHeartSave(
     private val player: MutableStateFlow<PlayerUiState>,
     private val save: ((Boolean) -> Unit) -> Unit,
     private val resolveMetadata: () -> Unit,
     private val notice: (Outcome, PlaylistHeart?) -> Unit,
 ) {
-    enum class Outcome { ADDED_AND_SAVED, ALREADY_AND_SAVED, STALE, FAILED, SAVING }
+    enum class Outcome { ADDED_AND_SAVED, REMOVED_AND_SAVED, ALREADY_AND_SAVED, STALE, FAILED, SAVING }
 
-    fun add(request: PlaylistHeart.Request?) {
+    /** The notification's heart: a tune already on the playlist is only saved, never removed (Q16). */
+    fun add(request: PlaylistHeart.Request?) = run(request, remove = false) {}
+
+    /** The floating controls' heart; [done] hears whether the playlist was written. */
+    fun change(change: PlaylistHeart.Change, done: (Boolean) -> Unit) = run(change.request, change.remove, done)
+
+    private fun run(request: PlaylistHeart.Request?, remove: Boolean, done: (Boolean) -> Unit) {
         var accepted: PlaylistHeart? = null
         player.update { state ->
             val heart = PlaylistHeart.of(state)
-            if (request == null || heart == null || heart.request != request || heart.saving) {
+            if (request == null || heart == null || heart.request != request || heart.saving ||
+                remove && !heart.member) {
                 accepted = null
                 state
             } else {
                 accepted = heart
-                state.withEditorQueue(if (heart.member) state.queue
-                    else state.queue.withTracks(state.queue.tracks + heart.track)).copy(
-                    dirty = state.dirty || !heart.member,
+                val changed = when {
+                    remove -> RemovedPlace.remove(state, heart.track)
+                    heart.member -> state
+                    else -> RemovedPlace.giveBack(state, heart.track)?.first
+                        ?: state.withEditorQueue(state.queue.withTracks(state.queue.tracks + heart.track))
+                }
+                changed.copy(
+                    dirty = state.dirty || remove || !heart.member,
                     notificationPlaylistSaving = true,
                 )
             }
@@ -54,6 +71,7 @@ internal class PlaylistHeartSave(
         val heart = accepted
         if (heart == null) {
             notice(if (player.value.notificationPlaylistSaving) Outcome.SAVING else Outcome.STALE, null)
+            done(false)
             return
         }
         // Save captures its playlist snapshot synchronously, before metadata or navigation changes.
@@ -61,9 +79,11 @@ internal class PlaylistHeartSave(
             player.update { it.copy(notificationPlaylistSaving = false) }
             notice(when {
                 !written -> Outcome.FAILED
+                remove -> Outcome.REMOVED_AND_SAVED
                 heart.member -> Outcome.ALREADY_AND_SAVED
                 else -> Outcome.ADDED_AND_SAVED
             }, heart)
+            done(written)
         }
         if (!heart.member) resolveMetadata()
     }

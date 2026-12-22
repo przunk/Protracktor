@@ -297,6 +297,24 @@ data class PlayQueue(
         return copy(tracks = newTracks, history = remapped, historyCursor = newCursor, shuffleSeed = seed, shuffleFrom = from)
     }
 
+    /**
+     * Takes rows out while the one the cursor stands on may still be sounding (B78): the cursor waits
+     * on the nearest row left above it, so that [next] plays what followed. [withTracks] alone leaves
+     * it on whatever was played earlier, and next would go on from there. Under shuffle that is right,
+     * since back means what was heard before; the order is dealt again, as at any change of the list.
+     */
+    fun without(indices: Set<Int>): PlayQueue {
+        val next = withTracks(tracks.filterIndexed { index, _ -> index !in indices })
+        val at = currentIndex
+        if (shuffle || at == null || at !in indices) return next
+        val above = (at - 1 downTo 0).firstOrNull { it !in indices } ?: return next.withoutPosition()
+        return next.jumpTo(above - indices.count { it < above })
+    }
+
+    /** The tune [without] took from under the cursor is back at [index], and the cursor with it. */
+    fun withReturned(newTracks: List<TrackRef>, index: Int): PlayQueue =
+        withTracks(newTracks).jumpTo(index).let { if (shuffle) it.copy(shuffleFrom = index) else it }
+
     private fun advanced(): PlayQueue? {
         if (tracks.isEmpty()) return null
 

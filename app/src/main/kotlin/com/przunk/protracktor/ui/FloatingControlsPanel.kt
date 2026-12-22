@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ColorScheme
@@ -42,6 +43,7 @@ import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -58,7 +60,8 @@ internal fun FloatingControlsPanel(
     onPrevious: () -> Unit,
     onPlayPause: () -> Unit,
     onNext: () -> Unit,
-    onHeart: (PlaylistHeart.Request) -> Unit,
+    /** The second parameter hears whether the playlist was written. */
+    onHeart: (PlaylistHeart.Change, (Boolean) -> Unit) -> Unit,
     onHide: () -> Unit,
     onMove: (Int, Int) -> Unit,
     onMoveEnd: () -> Unit,
@@ -76,16 +79,22 @@ internal fun FloatingControlsPanel(
     LaunchedEffect(keep.armed) {
         if (keep.armed != null) { delay(keepWindow(context)); keep.disarm() }
     }
+    val done = keep.done
+    LaunchedEffect(done) {
+        if (done != null) { delay((done.until - clock()).coerceAtLeast(0)); keep.settle() }
+    }
     val enlarged = LocalDensity.current.fontScale > 1.25f
-    val keepDescription = when {
-        state.heart == null -> stringResource(R.string.floating_keep_unavailable)
-        state.heart.saving -> stringResource(R.string.notification_playlist_saving, state.heart.playlistName)
-        state.heart.member -> stringResource(R.string.notification_playlist_member, state.heart.playlistName)
-        else -> stringResource(R.string.notification_playlist_add, state.heart.playlistName)
-    }
-    val armedDescription = state.heart?.let {
-        stringResource(if (it.member) R.string.floating_keep_confirm_member else R.string.floating_keep_confirm_add, it.playlistName)
-    }
+    val saving = state.heart?.saving == true
+    // While the pause after a tap lasts, the button speaks of what was done, not of the tune now (B78).
+    val heart = done?.heart ?: state.heart
+    val removes = heart?.member == true
+    fun either(remove: Int, add: Int) = if (removes) remove else add
+    val heartDescription = if (heart == null) stringResource(R.string.floating_keep_unavailable) else stringResource(when {
+        saving -> R.string.notification_playlist_saving
+        done != null -> either(R.string.floating_removed_from, R.string.floating_added_to)
+        armed != null -> either(R.string.floating_remove_confirm, R.string.floating_add_confirm)
+        else -> either(R.string.floating_remove_hint, R.string.floating_add_hint)
+    }, heart.playlistName)
     /** Another button is another intention: Keep is no longer the next tap's business. */
     fun disarming(action: () -> Unit): () -> Unit = { keep.disarm(); action() }
     val actions = listOf(
@@ -100,19 +109,25 @@ internal fun FloatingControlsPanel(
             "floating-next", disarming(onNext), onLongClick = disarming { if (state.nextFile) onNextFile() },
             longLabel = stringResource(R.string.a11y_next_file)),
         FloatingAction(
-            if (armed != null) PlayerIcons.Check
-            else ImageVector.vectorResource(if (state.heart?.member == true)
-                R.drawable.ic_playlist_heart_filled else R.drawable.ic_playlist_heart_outline),
+            if (done != null && !saving) PlayerIcons.Check
+            else ImageVector.vectorResource(either(R.drawable.ic_playlist_heart_minus, R.drawable.ic_playlist_heart_plus)),
             stringResource(when {
-                armed != null -> R.string.floating_keep_again
+                saving -> R.string.floating_saving
+                done != null -> either(R.string.floating_removed, R.string.floating_added)
+                armed != null -> either(R.string.floating_remove_again, R.string.floating_add_again)
                 state.loading -> R.string.floating_loading
-                state.heart == null -> R.string.floating_no_playlist
-                state.heart.saving -> R.string.floating_saving
-                else -> R.string.floating_keep
+                heart == null -> R.string.floating_no_playlist
+                else -> either(R.string.floating_remove, R.string.floating_add)
             }),
-            state.heart != null && !state.heart.saving, "floating-heart",
-            { keep.tap(state.heart, clock(), keepWindow(context))?.let(onHeart) },
-            if (armed != null) armedDescription else keepDescription, armed = armed != null),
+            // Taps still count while the pause lasts: each one makes it longer.
+            done != null || heart != null && !saving, "floating-heart",
+            {
+                keep.tap(state.heart, clock(), keepWindow(context))?.let { change ->
+                    onHeart(change) { written -> if (!written) keep.settle() }
+                }
+            },
+            heartDescription, armed = armed != null, announced = armed != null || done != null,
+            tapsLeft = when { heart == null || saving || done != null -> null; armed != null -> 1; else -> 2 }),
     )
     val captionHeight = with(LocalDensity.current) { MaterialTheme.typography.labelSmall.lineHeight.toDp() }
     val gridHeight = maxOf(76.dp, captionHeight + 38.dp)
@@ -231,6 +246,9 @@ private data class FloatingAction(
     val longLabel: String? = null,
     /** Waiting for the tap that confirms: outlined and said at once, not told by colour alone. */
     val armed: Boolean = false,
+    /** A change a screen reader says without being asked. */
+    val announced: Boolean = false,
+    val tapsLeft: Int? = null,
 )
 
 private fun keepWindow(context: Context): Long {
@@ -242,6 +260,18 @@ private fun keepWindow(context: Context): Long {
         AccessibilityManager.FLAG_CONTENT_TEXT or AccessibilityManager.FLAG_CONTENT_CONTROLS).toLong()
 }
 
+/**
+ * How many taps the heart still needs, at its corner (B78). On trial: how this looks is all here, and
+ * TalkBack hears it from the button's own words instead.
+ */
+@Composable
+private fun TapsLeft(count: Int) {
+    // The space beside the icon does not grow with the text size.
+    val size = with(LocalDensity.current) { 10.dp.toSp() }
+    Text("$count×", fontSize = size, lineHeight = size, fontWeight = FontWeight.Bold, softWrap = false,
+        modifier = Modifier.offset(x = 23.dp, y = (-1).dp).testTag("floating-heart-taps").clearAndSetSemantics {})
+}
+
 @Composable
 private fun FloatingActionButton(action: FloatingAction, modifier: Modifier) {
     val outline = if (action.armed) Modifier.border(2.dp, MaterialTheme.colorScheme.onSecondaryContainer,
@@ -249,8 +279,9 @@ private fun FloatingActionButton(action: FloatingAction, modifier: Modifier) {
     LabelledAction(action.icon, action.label, action.onClick,
         modifier.then(outline).testTag(action.tag).semantics {
             action.description?.let { stateDescription = it }
-            if (action.armed) liveRegion = LiveRegionMode.Polite
+            if (action.announced) liveRegion = LiveRegionMode.Polite
         },
         enabled = action.enabled, fillLabelWidth = true,
-        onLongClick = action.onLongClick, longClickLabel = action.longLabel)
+        onLongClick = action.onLongClick, longClickLabel = action.longLabel,
+        iconMark = action.tapsLeft?.let { left -> { TapsLeft(left) } })
 }

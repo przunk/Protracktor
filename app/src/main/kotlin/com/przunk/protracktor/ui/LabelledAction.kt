@@ -4,6 +4,7 @@
 package com.przunk.protracktor.ui
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.RowScope
@@ -15,6 +16,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.wrapContentSize
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
@@ -212,6 +214,8 @@ internal fun LabelledAction(
      */
     holdFill: () -> Float = { 0f },
     holdGesture: Modifier? = null,
+    /** Drawn over the icon from its top left corner, taking no room of its own. */
+    iconMark: (@Composable () -> Unit)? = null,
 ) {
     val haptics = rememberHaptics()
     val currentClick by rememberUpdatedState(onClick)
@@ -281,17 +285,23 @@ internal fun LabelledAction(
                 // lives in, so at the largest text sizes the choice is between padding and
                 // legibility. Three device-independent pixels either side are still a gap; half a
                 // letter missing is not a word.
-                .padding(horizontal = if (wrapLabel) 3.dp else ACTION_HORIZONTAL_PADDING,
+                // The floating panel's four buttons cannot grow either, so their longest words get it too.
+                .padding(horizontal = if (wrapLabel) 3.dp else if (fillLabelWidth) 1.dp else ACTION_HORIZONTAL_PADDING,
                     vertical = if (slim && tightened) 3.dp else 6.dp),
         ) {
             // The same quieter pair as the follow-track navigation button. Using the named
             // content colour with its container keeps contrast intact for dynamic colour schemes.
-            Icon(
-                imageVector = icon,
-                contentDescription = null,
-                tint = LocalContentColor.current,
-                modifier = if (slim) Modifier.size(SLIM_ICON) else Modifier,
-            )
+            Box {
+                Icon(
+                    imageVector = icon,
+                    contentDescription = null,
+                    tint = LocalContentColor.current,
+                    modifier = if (slim) Modifier.size(SLIM_ICON) else Modifier,
+                )
+                iconMark?.let { mark ->
+                    Box(Modifier.matchParentSize().wrapContentSize(Alignment.TopStart, unbounded = true)) { mark() }
+                }
+            }
             Text(
                 text = label,
                 style = MaterialTheme.typography.labelSmall,

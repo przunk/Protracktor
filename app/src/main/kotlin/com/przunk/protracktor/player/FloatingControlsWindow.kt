@@ -57,7 +57,7 @@ internal class FloatingControlsWindow(
     private val previous: () -> Unit,
     private val playPause: () -> Unit,
     private val next: () -> Unit,
-    private val heart: (PlaylistHeart.Request) -> Unit,
+    private val heart: (PlaylistHeart.Change, (Boolean) -> Unit) -> Unit,
     private val previousFile: () -> Unit,
     private val nextFile: () -> Unit,
 ) {

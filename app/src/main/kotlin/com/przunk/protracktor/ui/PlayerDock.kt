@@ -14,6 +14,7 @@ import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.res.vectorResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.foundation.layout.Box
 import androidx.compose.animation.animateContentSize
@@ -266,7 +267,7 @@ fun PlayerDock(
                     ) {
                         if (state.awayFromPlaylist) {
                             IconButton(onClick = onKeep, modifier = Modifier.fillMaxSize().testTag("dock-keep")) {
-                                Icon(PlayerIcons.Add, stringResource(R.string.a11y_keep_track))
+                                Icon(ImageVector.vectorResource(R.drawable.ic_playlist_heart_plus), stringResource(R.string.a11y_keep_track))
                             }
                         }
                     }

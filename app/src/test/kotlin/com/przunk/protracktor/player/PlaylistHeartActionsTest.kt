@@ -34,7 +34,7 @@ class PlaylistHeartActionsTest {
         assertEquals(wanted.request, PlaylistHeartActions.decode(intent.dataString))
         assertEquals(wanted.request, PlaylistHeartActions.decode(custom.action))
         assertTrue(PlaylistHeartActions.isHeartAction(custom.action))
-        assertEquals(R.drawable.ic_playlist_heart_outline, custom.icon)
+        assertEquals(R.drawable.ic_playlist_heart_plus, custom.icon)
         assertEquals("Add to My list", custom.name.toString())
         assertEquals(custom.name, notification.title)
         assertEquals(listOf(custom), PlaybackState.Builder().addCustomAction(custom).build().customActions)
@@ -67,7 +67,7 @@ class PlaylistHeartActionsTest {
         val pending = heart().copy(saving = true)
         val custom = PlaylistHeartActions.customAction(context, pending)!!
         assertEquals(PlaylistHeartActions.encode(pending.request), custom.action)
-        assertEquals(R.drawable.ic_playlist_heart_outline, custom.icon)
+        assertEquals(R.drawable.ic_playlist_heart_plus, custom.icon)
         assertEquals("Saving My list…", custom.name.toString())
         val action = PlaylistHeartActions.notificationAction(context, pending)!!
         assertNotNull(action.actionIntent)

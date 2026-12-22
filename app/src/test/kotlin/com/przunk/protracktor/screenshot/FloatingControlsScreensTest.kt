@@ -48,7 +48,7 @@ class FloatingControlsScreensTest {
                 Box(Modifier.fillMaxSize().background(Color(0xFFE5E8DF))) {
                     Text("Panel preview", color = Color.DarkGray, modifier = Modifier.padding(16.dp))
                     FloatingControlsPanel(FloatingControlsState(true, true, false, true, true, heart, true, true, progress = .35f),
-                        {}, {}, {}, {}, {}, { _, _ -> }, {}, {}, {},
+                        {}, {}, {}, { _, _ -> }, {}, { _, _ -> }, {}, {}, {},
                         Modifier.width(288.dp).align(Alignment.TopCenter).padding(top = 76.dp))
                 }
                 }

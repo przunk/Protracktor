@@ -16,10 +16,12 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.res.vectorResource
 import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -154,7 +156,7 @@ internal fun CollapsedDock(
             }
             if (state.awayFromPlaylist) {
                 IconButton(onClick = onKeep, modifier = Modifier.size(44.dp).testTag("dock-keep")) {
-                    Icon(PlayerIcons.Add, stringResource(R.string.a11y_keep_track))
+                    Icon(ImageVector.vectorResource(R.drawable.ic_playlist_heart_plus), stringResource(R.string.a11y_keep_track))
                 }
             }
             FilledIconButton(

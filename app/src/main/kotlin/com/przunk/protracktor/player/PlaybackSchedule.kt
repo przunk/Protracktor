@@ -70,8 +70,22 @@ data class PlaybackSchedule(
         return ScheduledStep.Context(if (completed) context.ended() else context.next(), SchedulePlacement.APPEND)
     }
 
+    /**
+     * The tune sounding was taken off its playlist from the floating controls (B78) and plays on. The
+     * cursor then waits on the row before it, so previous plays that row rather than the one above.
+     */
+    fun detachedFrom(context: ActiveQueue): Boolean {
+        val sounding = current?.takeUnless { it.manual } ?: return false
+        val playlist = sounding.context.source as? QueueSource.Playlist ?: return false
+        return context.belongsTo(playlist.id) && context.current?.id != sounding.track.id &&
+            context.order.tracks.none { it.id == sounding.track.id }
+    }
+
+    private fun besideContext(context: ActiveQueue) =
+        context.currentAvailable && (current?.manual == true || detachedFrom(context))
+
     fun previous(context: ActiveQueue): ScheduledStep = ScheduledStep.Context(
-        if (current?.manual == true && context.currentAvailable) QueueStep.Play(context) else context.previous(),
+        if (besideContext(context)) QueueStep.Play(context) else context.previous(),
         SchedulePlacement.PREPEND,
     )
 
@@ -85,7 +99,7 @@ data class PlaybackSchedule(
     }
 
     fun hasNext(context: ActiveQueue): Boolean = pending.isNotEmpty() || context.hasNext
-    fun hasPrevious(context: ActiveQueue): Boolean = current?.manual == true && context.currentAvailable || context.hasPrevious
+    fun hasPrevious(context: ActiveQueue): Boolean = besideContext(context) || context.hasPrevious
 
     /** A pruned sounding occurrence must not lend its highlight to the new parked cursor. */
     fun sourcePlaybackIndex(context: ActiveQueue): Int? = context.order.currentIndex?.takeIf {
