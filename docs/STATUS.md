@@ -138,7 +138,12 @@ checked and what it did not. Schema 25; 24 is left empty for B51.
   (`dist/evidence/b77/breaks*.log`);
 - full suite: 1,889 passed, lint no errors (`dist/evidence/b77/gate*.log`).
 
-**Not checked:** everything on the phone. On the host, the opening and the folder scan themselves (both
+**On the phone, 2026-12-21** (APK 1762, `a435ab40`), as I reported: Tadpole's `stars.nsf` has no length in
+the list while the bar shows `~2:38`. **As agreed, not a defect:** the file states no length, and the agent
+played it through game-music-emu on the host for twenty minutes without it falling silent
+(`dist/evidence/b77/stars/`): it loops. `~2:38` is where the player stops it, 2:30 and an 8 s fade.
+
+**Not checked:** the rest on the phone. On the host, the opening and the folder scan themselves (both
 need the native decoder: their lengths are passed in by the tests), a real measurement by UADE, GME or
 ASAP, and the Browse, Search and History rows drawn (only the function that gives them History's length is
 tested). **A cost to judge:** in the playlist the length takes room from the second line, so "· 3 tunes"

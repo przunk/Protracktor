@@ -10,6 +10,43 @@ been overtaken by work already done, it says so.
 
 ---
 
+## B78. A heart and a heart with a minus, as in Google's Now Playing — findings only, raised 2026-12-21
+
+Raised by me on 2026-12-21: Google's Now Playing has a heart and a heart with a minus, and I would like the
+same pair in the floating controls. I am also considering a heart in place of the plus in the dock. Nothing
+is built and nothing is decided.
+
+**The icons.** They match `heart_minus` and `heart_plus` in Google's Material Symbols, listed there under
+Apache-2.0, outlined and filled ([minus](https://composables.com/icons/icon-libraries/material-symbols/heart_minus),
+[plus](https://composables.com/icons/icon-libraries/material-symbols/heart_plus)). That Now Playing draws
+exactly these is not confirmed: the two 9to5Google articles the agent read name the favourite but do not
+describe its icon. Using them needs an entry in the licence list; a minus drawn onto the app's own heart
+needs none.
+
+**What the app does today**, from the code:
+
+| where | icon | a tap |
+|---|---|---|
+| floating controls | outlined heart; filled when the tune is on the open playlist | two taps (B71): adds and saves the playlist with every earlier unsaved edit; when filled, only saves |
+| notification | the same two hearts | the same, in one tap |
+| dock | a plus, only while the tune plays from outside the playlist | one tap: adds; saved at once unless the playlist has unsaved edits, which it then joins |
+
+No heart removes anything. That was chosen for the notification (Q16), so that a tap on a locked screen
+cannot take music off a playlist.
+
+**What follows.** A minus says "this removes", so it cannot be only a new look: the tap has to remove.
+
+- **Floating controls.** Recommended by the agent: heart adds, heart with a minus removes, both in the
+  existing two taps. The notification keeps its hearts and never removes, as Q16 says.
+- **Dock.** Recommended by the agent: the same pair in place of the plus, so one sign means one thing. It
+  could then stay visible for a tune already on the playlist, where the plus is absent today. The full dock
+  already reserves the column; the collapsed dock does not, and the title would lose 44 dp. Removing there
+  should offer Undo. The other way is to keep the plus, which says "add to a playlist" more plainly.
+
+**Open:** whether removing saves the playlist's other unsaved edits, as adding from the floating controls
+does; whether the tune being removed plays on to its end; and whether a heart reads as "favourites", which
+the app does not have -- it means the playlist that is open.
+
 ## B77. A tune's length in the lists — built on its branch 2026-12-21, agreed 2026-12-21
 
 Raised by me in December among the next topics (the date is not recorded): the lists say nothing of how long
