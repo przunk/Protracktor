@@ -32,10 +32,11 @@ same pair in the floating controls. Built on 2026-12-22 as below; what was check
 - **No `2×` / `1×`.** It read as if the tune would be added twice. Instead the first tap gives the button the
   strong colour Play has in the dock, for as long as the second tap is awaited; the caption still asks "Add?" /
   "Remove?", so colour is not the only sign.
-- **The dock's heart bursts when pressed**: it cracks, lines fly out, a tick takes its place, and then it is
-  gone, so that it is plain the tune was added. For it to stay gone, the heart shows only while the tune
+- **The dock's heart bursts when pressed**: it swells and is blown to pieces all around, lines fly out, a tick
+  takes its place, and then it is gone, so that it is plain the tune was added. For it to stay gone, the heart shows only while the tune
   playing is not on the playlist; the plus used to stay after adding, as long as the tune played from Random or
-  Search. A tune added elsewhere takes the heart away without the show.
+  Search. A tune added elsewhere takes the heart away without the show. (In APK 1770 it cracked in two, which
+  read as a broken heart.)
 
 **Proposed by the agent and accepted, 2026-12-22:**
 
