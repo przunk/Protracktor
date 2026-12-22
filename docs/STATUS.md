@@ -114,12 +114,12 @@ and whether its map is newer than the one of 2026-11-22.
 **Closed 2026-12-05:** the phone was running an older build than APK 1709, as I found in Settings → About;
 with 1709 the folders are there, MTM among them.
 
-## B78 A heart that adds and a heart that removes — built on `feature/b78-heart-pair` 2026-12-22, first build seen on the phone, the second not yet
+## B78 A heart that adds and a heart that removes — built on `feature/b78-heart-pair` 2026-12-22, two builds seen on the phone, the third not yet
 
 A wish, not a defect: the design is in `docs/WISHLIST.md` B78.
 
 **Checked by the agent, on the host (2026-12-22):**
-- the full suite on `6e8de47e`, forced: 1,911 tests passed, lint without errors (`dist/evidence/b78/gate-2.log`);
+- the full suite on `7d8f4051`, forced: 1,911 tests passed, lint without errors (`dist/evidence/b78/gate-3.log`);
 - through the real controller and database: a tune taken off plays on, Next plays what followed and Previous
   what was before; added again while it plays it returns to its row, from the dock too;
 - twenty taps after an addition remove nothing; the captions fit in Polish and English at every text size;
@@ -129,9 +129,12 @@ A wish, not a defect: the design is in `docs/WISHLIST.md` B78.
 **On the phone, 2026-12-22** (APK 1768, `b0282517`), as I reported: `2×` / `1×` reads as adding the tune twice,
 and the dock's heart should show that the tune was added and then go. Both changed the same day.
 
-**Not checked:** the second build on the phone: the colour of the waiting heart, and how the burst moves, which
-the agent has seen only as still pictures. Of the first build I did not report on removing, returning a tune
-to its place, the pause after adding or the notification's new icon.
+**On the phone, 2026-12-22** (APK 1770, `f228c4b5`), as I reported: everything is very good except that the
+dock's heart broke in two, which reads as a broken heart. It is now blown to pieces all around.
+
+**Not checked:** the third build (APK 1771, `7d8f4051`) on the phone, where only that burst differs. I approved
+the second build as a whole; removing, returning a tune to its place, the pause after adding and the
+notification's icon were not reported one by one.
 
 ## B77 A tune's length in the lists — built 2026-12-21, merged into develop 2026-12-22, checked on the phone 2026-12-22
 
