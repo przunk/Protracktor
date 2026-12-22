@@ -772,7 +772,7 @@ labels and feedback resolve `AppLocale.wrap` on invocation: raw service/applicat
 not inherit the activity's saved-language wrapper.
 
 `PlaylistHeartActions` supplies both notification and session custom actions with PL/EN labels and
-outline/filled icons. Identity is encoded in the command URI itself, including PendingIntent data:
+heart-with-a-plus/filled icons. Identity is encoded in the command URI itself, including PendingIntent data:
 old buttons cannot be retargeted by updated extras, and custom actions remain bound when a client
 omits extras. Loading/unrestored/missing destinations and stale or overlapping presses are rejected;
 pending commands remain present with stable URI identity. `PlaylistHeartSave` rejects overlapping
@@ -782,6 +782,15 @@ completion/failure feedback. `PlaybackMediaSession.create` reserves both
 transport slots via session extras so Android 13+ cannot move the heart into a missing Previous
 or Next slot. Availability still derives from the existing playback state. Host call-recording
 evidence does not establish actual controller delivery or lock-screen UI.
+
+**The floating controls' heart also removes (B78, 2026-12-22).** `PlaylistHeartSave.change` takes a
+`PlaylistHeart.Change`, which says add or remove, so a press never does the opposite of what was drawn;
+`add`, the notification's, still never removes. `RemovedPlace.remove` takes the tune off while it sounds:
+`schedule.current` keeps playing it, and `PlayQueue.without` leaves the cursor on the row above, so that next
+is the row that followed. `PlaybackSchedule.detachedFrom` names that state: previous then plays the cursor's
+row, `awayFromPlaylist` is true, and Queue dropping that row does not stop the tune. `RemovedPlace` in
+`PlayerUiState` gives the tune back its row, and the cursor, for that one playing; every way of adding goes
+through it. `KeepArm` counts the taps and, after a change, ignores them until two seconds pass without one.
 
 `Credits` owns the author rule (B76, C153), read through `TrackRef.displayAuthor` by every place that names
 one: the archive's credit (`Catalogue.creditFor`: Modland's folder read by its measured layout, AMP's

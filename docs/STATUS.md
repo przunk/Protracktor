@@ -114,6 +114,20 @@ and whether its map is newer than the one of 2026-11-22.
 **Closed 2026-12-05:** the phone was running an older build than APK 1709, as I found in Settings → About;
 with 1709 the folders are there, MTM among them.
 
+## B78 A heart that adds and a heart that removes — built on `feature/b78-heart-pair` 2026-12-22, not checked on the phone
+
+A wish, not a defect: the design is in `docs/WISHLIST.md` B78.
+
+**Checked by the agent, on the host (2026-12-22):**
+- the full suite on `2e6a1cf1`, forced: 1,906 tests passed, lint without errors (`dist/evidence/b78/gate.log`);
+- through the real controller and database: a tune taken off plays on, Next plays what followed and Previous
+  what was before; added again while it plays it returns to its row, from the dock too;
+- twenty taps after an addition remove nothing; the captions fit in Polish and English at every text size;
+- 14 guards broken one at a time, each caught by a test (`breaks.log` there);
+- pictures of every state of the button, looked at in the dark theme (`screens/` there).
+
+**Not checked:** anything on the phone, including how the `2×` / `1×` reads, and the notification's new icon.
+
 ## B77 A tune's length in the lists — built 2026-12-21, merged into develop 2026-12-22, checked on the phone 2026-12-22
 
 A wish, not a defect: what was agreed is in `docs/WISHLIST.md` B77. Recorded here for what the agent

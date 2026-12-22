@@ -10,10 +10,10 @@ been overtaken by work already done, it says so.
 
 ---
 
-## B78. A heart and a heart with a minus, as in Google's Now Playing — design agreed 2026-12-22, not built, raised 2026-12-21
+## B78. A heart and a heart with a minus, as in Google's Now Playing — built on `feature/b78-heart-pair` 2026-12-22, not checked on the phone, raised 2026-12-21
 
 Raised by me on 2026-12-21: Google's Now Playing has a heart and a heart with a minus, and I would like the
-same pair in the floating controls. Nothing is built.
+same pair in the floating controls. Built on 2026-12-22 as below; what was checked is in `docs/STATUS.md`.
 
 **Decided, 2026-12-22:**
 
@@ -28,11 +28,12 @@ same pair in the floating controls. Nothing is built.
 - **Dock: a heart with a plus in place of the plus**, for consistency. It only adds, and shows where the plus
   shows today, so the title loses no room.
 
-**Proposed by the agent, to confirm:**
+**Proposed by the agent and accepted, 2026-12-22**, except that I am not convinced by the `2×` / `1×`: it is
+built to be judged on the phone, and is drawn in one place (`TapsLeft` in `FloatingControlsPanel`):
 
 - *Showing the two taps:* a small `2×` at the heart's corner. The first tap changes it to `1×`, outlines the
-  button and turns the caption into "Add?" / "Remove?"; the heart stays, where a tick stands today. A button
-  has about 51 dp, so both languages' captions have to be measured before they are settled.
+  button and turns the caption into "Add?" / "Remove?"; the heart stays, where a tick stood before. The
+  captions were measured in both languages at every text size; the English ones needed the button's side margins.
 - *Resetting the count:* starting again from zero is not enough, because four quick taps would add and then
   remove. After adding or removing, the button shows a tick with "Added" / "Removed" and takes no tap until
   about two seconds have passed without one. Then the other heart appears.
@@ -40,9 +41,10 @@ same pair in the floating controls. Nothing is built.
 - *Notification:* a heart with a plus adds; a filled heart says the tune is on the playlist. It still removes
   nothing (Q16), because one tap on a locked screen is enough there.
 
-**To mind when building.** Removing the playing tune in the app stops playback (`removeTracks`), on purpose;
-removing from the floating controls must not, so it needs its own path, and Next has to go on to the tune
-that followed the removed one. The place to return a tune to is kept only while that tune plays.
+**How it behaves beside the rest.** Removing the playing tune in the app still stops playback, on purpose; the
+floating heart does not. Next then plays the tune that followed, Previous the one before. With shuffle on, the
+rest is dealt again, as at any change of the list. The place to return a tune to is kept only while it plays,
+and the dock's heart and the notification's use it too. While such a tune plays, the dock shows its heart.
 
 **The icons.** They match `heart_minus` and `heart_plus` in Google's Material Symbols, listed there under
 Apache-2.0, outlined and filled ([minus](https://composables.com/icons/icon-libraries/material-symbols/heart_minus),
@@ -51,7 +53,7 @@ exactly these is not confirmed: the two 9to5Google articles the agent read name 
 describe its icon. Using them needs an entry in the licence list; a minus drawn onto the app's own heart
 needs none.
 
-**What the app does today**, from the code:
+**What the app did before**, from the code:
 
 | where | icon | a tap |
 |---|---|---|
