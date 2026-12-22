@@ -3,9 +3,13 @@
 
 package com.przunk.protracktor.ui
 
+import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.Orientation
+import androidx.compose.foundation.gestures.draggable
+import androidx.compose.foundation.gestures.rememberDraggableState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -35,11 +39,14 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalAccessibilityManager
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.dismiss
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
@@ -55,12 +62,13 @@ import com.przunk.protracktor.player.PlaybackController
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import kotlin.math.abs
 
 /**
  * A notice as the dock says it (B79): in the tune's own place, so it covers nothing one is using.
  * [onAct] belongs to this notice, not to whichever removal happened most recently.
  */
-class DockNotice(val message: Message, val onAct: () -> Unit)
+class DockNotice(val message: Message, val onAct: () -> Unit, val onDismiss: () -> Unit = {})
 
 /** Pairs the current notice with what its button does; pressing it ends the notice. */
 @Composable
@@ -68,7 +76,7 @@ internal fun rememberDockNotice(message: Message?, onUndoTrackRemoval: () -> Uni
     val undo by rememberUpdatedState(onUndoTrackRemoval)
     val end by rememberUpdatedState(onEnd)
     return remember(message?.id) {
-        message?.let { DockNotice(it) { it.action?.invoke() ?: undo(); end(it.id) } }
+        message?.let { DockNotice(it, onAct = { it.action?.invoke() ?: undo(); end(it.id) }, onDismiss = { end(it.id) }) }
     }
 }
 
@@ -131,7 +139,8 @@ internal fun NoticeOver(
         Box(if (notice == null) Modifier else Modifier.alpha(0f).clearAndSetSemantics { }) { content() }
         if (visible) (notice ?: last)?.let {
             NoticeCard(it, live = notice != null, pressLabel, onPress, textStyle, Modifier.matchParentSize().padding(end = endGap)
-                .graphicsLayer { alpha = shown.value; translationY = (1f - shown.value) * size.height / 3 }) { whole = it.message.text }
+                .graphicsLayer { alpha = shown.value; translationY = (1f - shown.value) * size.height / 3 }
+                .swipeAway(it.message.id, enabled = notice != null, it.onDismiss)) { whole = it.message.text }
         }
     }
     whole?.let { text ->
@@ -144,6 +153,47 @@ internal fun NoticeOver(
         )
     }
 }
+
+/**
+ * Pushed sideways, either way, [onAway] is called: past a quarter of its width, or with a flick. Short of
+ * that it comes back. It takes the drag for itself, or on the collapsed dock the same swipe would also
+ * change the tune; a drag up or down is still the dock's.
+ */
+@Composable
+private fun Modifier.swipeAway(key: Any, enabled: Boolean, onAway: () -> Unit): Modifier {
+    val offset = remember(key) { Animatable(0f) }
+    var width by remember { mutableStateOf(1f) }
+    // So the tick is felt once on crossing, not on every pixel past the line.
+    var past by remember(key) { mutableStateOf(false) }
+    val scope = rememberCoroutineScope()
+    val haptics = rememberHaptics()
+    val flick = with(LocalDensity.current) { FLICK_VELOCITY.toPx() }
+    val dismissLabel = stringResource(R.string.a11y_dismiss_notice)
+    return this
+        .onSizeChanged { width = it.width.toFloat().coerceAtLeast(1f) }
+        .graphicsLayer { translationX = offset.value; alpha = (1f - abs(offset.value) / width).coerceIn(0f, 1f) }
+        .draggable(
+            state = rememberDraggableState { delta ->
+                scope.launch { offset.snapTo(offset.value + delta) }
+                val nowPast = abs(offset.value + delta) > width / 4
+                if (nowPast != past) { past = nowPast; if (nowPast) haptics.tick() }
+            },
+            orientation = Orientation.Horizontal,
+            enabled = enabled,
+            onDragStopped = { velocity ->
+                val flicked = abs(velocity) > flick && velocity * offset.value > 0f
+                if (flicked || abs(offset.value) > width / 4) {
+                    offset.animateTo(if (offset.value > 0) width else -width, tween(150))
+                    // Left where it is: back at zero it would flash for the frame before it is gone.
+                    onAway()
+                } else offset.animateTo(0f)
+            },
+        )
+        .semantics { if (enabled) dismiss(dismissLabel) { onAway(); true } }
+}
+
+/** A quick push is enough, however short. */
+private val FLICK_VELOCITY = 500.dp
 
 @Composable
 private fun NoticeCard(

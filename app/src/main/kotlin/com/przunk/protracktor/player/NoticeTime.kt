@@ -3,10 +3,10 @@
 
 package com.przunk.protracktor.player
 
-/** How long the dock says a notice instead of the tune (B79). */
+/** How long the dock says a notice instead of the tune (B79). 4 and 8 s were tried on the phone: too long. */
 internal object NoticeTime {
-    const val SHORT_MILLIS = 4_000L
-    const val LONG_MILLIS = 8_000L
+    const val SHORT_MILLIS = 3_000L
+    const val LONG_MILLIS = 5_000L
 
     /** More than this is not read in [SHORT_MILLIS]. */
     const val LONG_TEXT = 70

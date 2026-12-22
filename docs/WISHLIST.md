@@ -29,6 +29,10 @@ the phone with the commonest notices, and the other notices only if I like it.
 - The time runs by the clock, and changing the tab ends a notice, Undo with it.
 - Android's own toast after a tap on the floating heart stays only for a failure.
 
+**After the first build on the phone, 2026-12-22:** I like the mechanism very much. A notice stays too long, so
+it is 3 seconds, and 5 where there is a button, a failure or a long text; and it can be pushed away to the left or
+the right.
+
 The cost: the tune's title is hidden for those seconds. Considered instead: a strip above the dock, which
 shortens the list and makes its end jump; Undo in the top bar, which is already full.
 

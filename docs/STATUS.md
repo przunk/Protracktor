@@ -133,7 +133,11 @@ light, and at larger text (`dist/evidence/b79/`). APK 1775 is built from it.
 **Not known:** why the snackbar stayed for twenty minutes. The new notice ends with the tab and with leaving the
 app, whichever of them it was.
 
-**Not checked:** anything on the phone.
+**On the phone, 2026-12-22** (APK 1775, `352194cc`), as I reported: removing with its notice, going to the settings,
+a queued tune's notice, a red failure and the silent cases are all right, and I like the mechanism very much. Two
+things to change: a notice stays too long, and I want to push it away sideways. Both are in the next build.
+
+**Not checked on the phone:** the shorter times and the push.
 
 ## B78 A heart that adds and a heart that removes — built, checked on the phone and merged into develop 2026-12-22
 

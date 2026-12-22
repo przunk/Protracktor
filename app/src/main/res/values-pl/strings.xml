@@ -100,6 +100,7 @@
     <string name="action_undo">Cofnij</string>
     <string name="action_info">Informacje</string>
     <string name="action_close">Zamknij</string>
+    <string name="a11y_dismiss_notice">Zamknij komunikat</string>
     <string name="a11y_whole_notice">Pokaż cały komunikat</string>
     <string name="info_location">Lokalizacja</string>
     <string name="info_size">Rozmiar</string>

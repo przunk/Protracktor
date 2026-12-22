@@ -1661,10 +1661,13 @@ dock's tune, in both forms of the dock; the tune stays laid out under it, so the
 nothing on screen moves. A failure has its own colour and icon, and a text cut short opens whole on a press.
 
 `NoticeTimer` ends a notice, and it stands beside the shell, not in anything a screen takes away with it:
-after `NoticeTime.millis` (4 s; 8 s with a button, for a failure or a long text; more where the phone asks for
+after `NoticeTime.millis` (3 s; 5 s with a button, for a failure or a long text; more where the phone asks for
 it), on changing the tab, and when the app is left. A tab change within 0.7 s of the notice is taken as part of
 the same press and does not end it. A notice that comes while the app is in the background is first composed
 on return and has its whole time then.
+
+Pushed sideways, a notice goes at once, its Undo with it. It takes that drag from the collapsed dock, where a
+sideways swipe is the next or previous tune; a drag up or down stays the dock's.
 
 Alarms are a separate activity without the dock and keep their snackbar.
 

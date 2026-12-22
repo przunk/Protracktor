@@ -49,7 +49,7 @@ class DockNoticeScreensTest {
                     Column(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background), Arrangement.spacedBy(12.dp)) {
                         notices.forEach { message ->
                             PlayerDock(state, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, insetBottom = false,
-                                collapsed = small, notice = message?.let { DockNotice(it) {} })
+                                collapsed = small, notice = message?.let { DockNotice(it, onAct = {}) })
                         }
                     }
                 }

@@ -6,6 +6,7 @@ import android.os.Looper
 import androidx.activity.ComponentActivity
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.AndroidComposeTestRule
 import androidx.compose.ui.test.junit4.ComposeContentTestRule
@@ -58,7 +59,7 @@ class DockNoticeUiTest {
             val notice = rememberDockNotice(message.value, { calls += "undo" }, end)
             NoticeTimer(message.value, place.value, end)
             PlayerDock(state.value, onSeek = {}, onKeep = {}, onExpand = { calls += "nowPlaying" }, onBrowse = {},
-                onPlayPause = {}, onPrevious = {}, onPreviousFile = {}, onNext = {}, onNextFile = {}, onShuffle = {},
+                onPlayPause = {}, onPrevious = { calls += "previous" }, onPreviousFile = {}, onNext = { calls += "next" }, onNextFile = {}, onShuffle = {},
                 onRepeat = {}, collapsed = collapsed.value, onCollapsedChange = { collapsed.value = it }, notice = notice)
         } }
         frame()
@@ -104,11 +105,41 @@ class DockNoticeUiTest {
         for (long in listOf(Message("Removed", PlaybackController.UNDO), Message("Could not read it", failure = true))) {
             calls.clear()
             say(long)
-            frame(NoticeTime.SHORT_MILLIS + 1_000)
+            frame(NoticeTime.SHORT_MILLIS + 500)
             compose.onNodeWithText(long.text).assertIsDisplayed()
             frame(NoticeTime.LONG_MILLIS - NoticeTime.SHORT_MILLIS)
             assertEquals(listOf("end"), calls)
         }
+    }
+
+    @Test fun `pushed either way in either dock it goes, without its Undo and without changing the tune`() {
+        show()
+        for (small in listOf(false, true)) for (by in listOf(120f, -120f)) {
+            collapsed.value = small
+            frame(600)
+            calls.clear()
+            say(Message("Removed Space Debris", PlaybackController.UNDO))
+            // Slowly, so that it is the distance that counts and not a flick.
+            compose.onNodeWithTag("dock-notice").performTouchInput { swipe(center, center + Offset(by * 2, 0f), 800) }
+            frame(600)
+            assertEquals("small=$small by=$by", listOf("end"), calls)
+            compose.onNodeWithTag("dock-notice").assertDoesNotExist()
+        }
+    }
+
+    @Test fun `pushed a little it comes back, and a drag up is still the dock's`() {
+        show()
+        collapsed.value = true
+        frame(600)
+        say(Message("Removed Space Debris", PlaybackController.UNDO))
+        compose.onNodeWithTag("dock-notice").performTouchInput { swipe(center, center + Offset(50f, 0f), 800) }
+        frame(300)
+        assertTrue(calls.isEmpty())
+        compose.onNodeWithText("Removed Space Debris").assertIsDisplayed()
+        compose.onNodeWithTag("dock-notice").performTouchInput { swipe(center, center + Offset(0f, -160f), 400) }
+        frame(600)
+        assertFalse(collapsed.value)
+        assertTrue(calls.isEmpty())
     }
 
     @Test fun `changing the tab ends a notice, and one said by the change itself stays`() {
