@@ -10,7 +10,29 @@ been overtaken by work already done, it says so.
 
 ---
 
-## B78. A heart and a heart with a minus, as in Google's Now Playing — built on `feature/b78-heart-pair` 2026-12-22, not checked on the phone, raised 2026-12-21
+## B79. Notices in the dock instead of a snackbar — an experiment, may be dropped, raised 2026-12-22
+
+Raised by me on 2026-12-22: the snackbar covers what I use, and it stays. I removed a row, went to the
+settings for twenty minutes, came back to the list and it was still there, as if its time had stopped when I
+left. **The cause is not known**: in the code one snackbar serves the whole app, so its time should run on.
+
+**Agreed, 2026-12-22:** an experiment on its own branch, which may be thrown away; it stays only if it turns out
+really good. Until then `develop` keeps the snackbar. Pictures of both docks come first, then a small trial on
+the phone with the commonest notices, and the other notices only if I like it.
+
+**Proposed by the agent:**
+
+- *Say nothing* where the screen already shows it, such as changes discarded or a tune added by the dock's heart.
+- *What can be undone* takes the dock's title and author, with Undo where the heart stands, for about 8 seconds.
+- *What has to be said* takes the same place for about 4 seconds, a failure for about 8. A long text is shortened
+  there and shown whole on a tap.
+- The time runs by the clock, and changing the tab ends a notice, Undo with it.
+- Android's own toast after a tap on the floating heart stays only for a failure.
+
+The cost: the tune's title is hidden for those seconds. Considered instead: a strip above the dock, which
+shortens the list and makes its end jump; Undo in the top bar, which is already full.
+
+## B78. A heart and a heart with a minus, as in Google's Now Playing — merged into develop 2026-12-22, checked on the phone, raised 2026-12-21
 
 Raised by me on 2026-12-21: Google's Now Playing has a heart and a heart with a minus, and I would like the
 same pair in the floating controls. Built on 2026-12-22 as below; what was checked is in `docs/STATUS.md`.

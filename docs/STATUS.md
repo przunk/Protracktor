@@ -114,7 +114,7 @@ and whether its map is newer than the one of 2026-11-22.
 **Closed 2026-12-05:** the phone was running an older build than APK 1709, as I found in Settings → About;
 with 1709 the folders are there, MTM among them.
 
-## B78 A heart that adds and a heart that removes — built on `feature/b78-heart-pair` 2026-12-22, two builds seen on the phone, the third not yet
+## B78 A heart that adds and a heart that removes — built, checked on the phone and merged into develop 2026-12-22
 
 A wish, not a defect: the design is in `docs/WISHLIST.md` B78.
 
@@ -132,9 +132,10 @@ and the dock's heart should show that the tune was added and then go. Both chang
 **On the phone, 2026-12-22** (APK 1770, `f228c4b5`), as I reported: everything is very good except that the
 dock's heart broke in two, which reads as a broken heart. It is now blown to pieces all around.
 
-**Not checked:** the third build (APK 1771, `7d8f4051`) on the phone, where only that burst differs. I approved
-the second build as a whole; removing, returning a tune to its place, the pause after adding and the
-notification's icon were not reported one by one.
+**On the phone, 2026-12-22** (APK 1771, `7d8f4051`): the new burst is right, as I reported. Merged at my word.
+
+**Not reported one by one:** I approved the builds as a whole; removing, returning a tune to its place, the pause after adding and the
+notification's icon were not mentioned separately.
 
 ## B77 A tune's length in the lists — built 2026-12-21, merged into develop 2026-12-22, checked on the phone 2026-12-22
 
