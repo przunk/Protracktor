@@ -6776,6 +6776,12 @@ format. libopenmpt's loader requires `MMD` at offset zero (`Load_med.cpp:865`) a
 only. The other 8 are genuine OctaMED and do play. lhasa does nothing for this; it needs a decoder
 nobody here has, which puts it with UADE's territory rather than with anything cheap.
 
+**Met on AMP, 2026-12-22:** Samix's `MED.Invisible` does not open; the message ends with UADE's "module check
+failed", as I reported. **Likely this same format, not confirmed:** the file has not been looked at. libopenmpt
+reads MMD and refused it, and UADE's MED player accepts nothing but MMD0 to MMD3 (`Checky` in `MED.s`), so UADE
+does not cover the old format either. Modland's folder of it is not offered (C88), but AMP says `MED.` before the
+title for old and new files alike, so there the name cannot tell which will play.
+
 **The re-index this cost.** Adding `.vtx` changed `SupportedFormats.fingerprint`, so every stored
 index went stale and Modland's 40 MB is downloaded again. That price was the argument *against*
 option 1 in the original entry — paying it to remove 5,093 dead rows. Paying it to gain 5,840
