@@ -114,7 +114,7 @@ and whether its map is newer than the one of 2026-11-22.
 **Closed 2026-12-05:** the phone was running an older build than APK 1709, as I found in Settings → About;
 with 1709 the folders are there, MTM among them.
 
-## B77 A tune's length in the lists — built on `feature/b77-list-lengths` 2026-12-21, not checked on the phone
+## B77 A tune's length in the lists — built 2026-12-21, merged into develop 2026-12-22, checked on the phone 2026-12-22
 
 A wish, not a defect: what was agreed is in `docs/WISHLIST.md` B77. Recorded here for what the agent
 checked and what it did not. Schema 25; 24 is left empty for B51.
@@ -143,7 +143,11 @@ the list while the bar shows `~2:38`. **As agreed, not a defect:** the file stat
 played it through game-music-emu on the host for twenty minutes without it falling silent
 (`dist/evidence/b77/stars/`): it loops. `~2:38` is where the player stops it, 2:30 and an 8 s fade.
 
-**Not checked:** the rest on the phone. On the host, the opening and the folder scan themselves (both
+**On the phone, 2026-12-22** (APK 1762), as I reported: playlists and History are complete after the update,
+a played tune's length is kept, and SID files not played since the update have a length. Merged at my word.
+
+**Not checked on the phone:** a length found while an NSF or an AY plays, the folder scan's lengths, the
+header's total. On the host, the opening and the folder scan themselves (both
 need the native decoder: their lengths are passed in by the tests), a real measurement by UADE, GME or
 ASAP, and the Browse, Search and History rows drawn (only the function that gives them History's length is
 tested). **A cost to judge:** in the playlist the length takes room from the second line, so "· 3 tunes"

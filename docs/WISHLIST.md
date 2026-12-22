@@ -47,7 +47,7 @@ cannot take music off a playlist.
 does; whether the tune being removed plays on to its end; and whether a heart reads as "favourites", which
 the app does not have -- it means the playlist that is open.
 
-## B77. A tune's length in the lists — built on its branch 2026-12-21, agreed 2026-12-21
+## B77. A tune's length in the lists — merged into develop 2026-12-22, agreed 2026-12-21
 
 Raised by me in December among the next topics (the date is not recorded): the lists say nothing of how long
 a tune lasts. Talked through and agreed on 2026-12-21, to be judged on the phone:
@@ -68,7 +68,8 @@ a tune lasts. Talked through and agreed on 2026-12-21, to be judged on the phone
 - **The header.** The playlist's count line adds the sum of what is known and how many it could not time:
   `42 utwory · 1 h 23 min (5 bez długości)`. Nothing is added while no row is timed.
 
-**Built on `feature/b77-list-lengths`, 2026-12-21. Not checked on the phone.** A format no length database
+**Built on `feature/b77-list-lengths`, 2026-12-21; checked on the phone and merged into `develop` on
+2026-12-22.** A format no length database
 covers is timed when it is played: a MOD or an XM as it opens, an NSF or an AY once its end is found. A
 catalogue tune not yet fetched has no length anywhere. What the agent checked, and how, is in
 `docs/STATUS.md` under B77.
