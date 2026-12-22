@@ -6782,6 +6782,10 @@ reads MMD and refused it, and UADE's MED player accepts nothing but MMD0 to MMD3
 does not cover the old format either. Modland's folder of it is not offered (C88), but AMP says `MED.` before the
 title for old and new files alike, so there the name cannot tell which will play.
 
+**Left for later, my decision of 2026-12-22.** Two ways when it comes back: a decoder for the old format (libxmp is
+one to look at; neither its licence nor its playback of these files has been checked), or only a message that
+says the version of MED is too old. Looking at the file itself comes first.
+
 **The re-index this cost.** Adding `.vtx` changed `SupportedFormats.fingerprint`, so every stored
 index went stale and Modland's 40 MB is downloaded again. That price was the argument *against*
 option 1 in the original entry — paying it to remove 5,093 dead rows. Paying it to gain 5,840
