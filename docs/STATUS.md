@@ -126,6 +126,10 @@ all of them pass through one place and two mechanisms side by side would have be
 **Not in it:** alarms keep their snackbar, and a notice raised from Now Playing is still behind its sheet, as the
 snackbar was.
 
+**Checked by the agent, on the host (2026-12-22, `352194cc`):** the full suite, forced: 1,917 tests passed, lint
+without errors; 11 guards broken one at a time, each caught by a test; pictures of both docks looked at, dark and
+light, and at larger text (`dist/evidence/b79/`). APK 1775 is built from it.
+
 **Not known:** why the snackbar stayed for twenty minutes. The new notice ends with the tab and with leaving the
 app, whichever of them it was.
 
