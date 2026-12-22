@@ -137,6 +137,11 @@ app, whichever of them it was.
 a queued tune's notice, a red failure and the silent cases are all right, and I like the mechanism very much. Two
 things to change: a notice stays too long, and I want to push it away sideways. Both are in the next build.
 
+**Checked by the agent, on the host, for that build** (`ece0235b`): 1,919 app tests passed in a forced run, and
+4 more guards broken, each caught. That run then stopped on the test script's own timing check, which has six
+seconds and ran out of them on a loaded computer; alone it passed. The remaining checks and lint passed in a
+second run on the same commit, which reused those test results (`gate-2.log`, `gate-2b.log`).
+
 **Not checked on the phone:** the shorter times and the push.
 
 ## B78 A heart that adds and a heart that removes — built, checked on the phone and merged into develop 2026-12-22
