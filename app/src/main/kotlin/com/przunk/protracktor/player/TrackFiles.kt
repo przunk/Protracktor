@@ -46,6 +46,21 @@ internal class TrackFiles(
     fun vblank(ref: TrackRef): Boolean =
         Amp.pathFrom(ref.id)?.let { access.ampVblank(it) } ?: false
 
+    /**
+     * [ref]'s bytes **only if they are already on the phone**, or null: a download's cached copy, an
+     * archive catalogue's entry, a local document. Never the network, so a background pass can use it
+     * without asking (B77). AMP and UnExoticA come packed and gated, and are left to [read].
+     */
+    suspend fun readHeld(ref: TrackRef): ByteArray? = when {
+        ref.id.startsWith("amp://") || UnExoticA.pathFrom(ref.id) != null -> null
+        archiveCatalogueOf(ref.id) != null ->
+            access.readArchive(ref.id.substringBefore("://"), ref.id.substringAfter("://"))
+        ref.id.startsWith("http") -> withContext(Dispatchers.IO) {
+            runCatching { access.cachedBytes(ref.id, MediaScanner.MAX_PROBE_BYTES.toInt()) }.getOrNull()
+        }
+        else -> withContext(Dispatchers.IO) { access.readDocument(ref.id) }
+    }
+
     /** Reads a track's bytes, from wherever it lives. */
     suspend fun read(ref: TrackRef): ByteArray? =
         if (ref.id.startsWith("amp://")) {

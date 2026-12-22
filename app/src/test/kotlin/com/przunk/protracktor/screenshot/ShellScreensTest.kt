@@ -156,6 +156,42 @@ class ShellScreensTest : PlaybackShellTest() {
         }
     }
 
+    /** B77: lengths at the right of the rows, one unknown, and the playlist's total in its header. */
+    private fun lengths(locale: String) {
+        fun modland(path: String, title: String, lengthMs: Long, subsongs: Int = 1) =
+            TrackRef(com.przunk.protracktor.net.Modland.urlFor(path), title, subtitle = "Modland/" + path.substringBeforeLast('/'),
+                author = com.przunk.protracktor.net.Modland.authorKeyOf(path), fileName = path.substringAfterLast('/'),
+                subsongs = subsongs, lengthMs = lengthMs)
+        val queue = listOf(
+            modland("Protracker/Jester/elysium.mod", "Elysium", 222_400),
+            modland("Protracker/Lizardking/l.k's tunnel vision.mod", "L.K's tunnel vision but with a far longer title", 401_000),
+            modland("Spectrum/ST Song Compiler/Yerzmyey/hard.stc", "HARD", 95_000, subsongs = 3),
+            modland("NES Sound Format/Tim Follin/silver surfer.nsf", "Silver Surfer", 0, subsongs = 14),
+            modland("Protracker/Captain/space debris.mod", "Space Debris", 4_503_000),
+            modland("AHX/Gavin Lucas/drift.ahx", "Drift", 61_000),
+            modland("Fasttracker 2/Purple Motion/starshine.xm", "Starshine", 312_000),
+        )
+        for (theme in listOf(AppTheme.LIGHT, AppTheme.DARK)) {
+            val suffix = "$locale-${theme.name.lowercase()}"
+            shell(theme)
+            compose.runOnIdle {
+                player.value = player.value.copy(queue = PlayQueue(queue).startAt(1), playback = null,
+                    metadata = mapOf("title" to queue[1].title))
+            }
+            frame(400)
+            shot("b77-playlist-$suffix")
+            compose.onNodeWithText(queue[2].title).performTouchInput { longClick() }; shot("b77-selecting-$suffix")
+            compose.runOnIdle { activity.get().onBackPressedDispatcher.onBackPressed() }
+            compose.onNodeWithTag("queue-toggle").performClick()
+            shot("b77-queue-$suffix")
+            // Queue stays open across the next pass's new content otherwise.
+            compose.onNodeWithTag("queue-toggle").performClick(); frame(300)
+        }
+    }
+
+    @Test fun `track lengths`() = lengths("en")
+    @Test @Config(qualifiers = "pl-w360dp-h800dp-xhdpi") fun `track lengths in Polish`() = lengths("pl")
+
     @Test fun `reading a tune`() = reading("en")
     @Test @Config(qualifiers = "pl-w360dp-h800dp-xhdpi") fun `reading a tune in Polish`() = reading("pl")
 

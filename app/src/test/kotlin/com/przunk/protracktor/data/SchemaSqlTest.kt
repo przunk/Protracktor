@@ -774,6 +774,70 @@ class SchemaSqlTest {
             }
         }
 
+    private fun Connection.recordLength(id: String, at: Long, lengthMs: Long?, subsongs: Int?) =
+        prepareStatement(SchemaSql.PLAY_HISTORY_RECORD).use { statement ->
+            listOf(id, id, "", "", "").forEachIndexed { i, value -> statement.setString(i + 1, value) }
+            statement.setLong(6, 0)
+            statement.setLong(7, at)
+            statement.setString(8, id)
+            lengthMs?.let { statement.setLong(9, it) }
+            subsongs?.let { statement.setInt(10, it) }
+            statement.executeUpdate()
+        }
+
+    private fun Connection.lengthOf(id: String): Pair<Long, Int> = createStatement().use { statement ->
+        statement.executeQuery("SELECT duration_ms, subsongs FROM play_history WHERE track_id = '$id'").use { row ->
+            check(row.next()); row.getLong(1) to row.getInt(2)
+        }
+    }
+
+    /** B77: a tune's length and count of tunes, kept from 23 on, the rows and their data unharmed. */
+    @Test
+    fun `version 25 gives tunes a length and a count, and every row survives`() {
+        memoryDatabase().use { connection ->
+            connection.run(VERSION_1_SCHEMA + SchemaSql.migrationsBetween(1, 23))
+            connection.run(listOf(
+                "INSERT INTO playlists (id, name, position) VALUES (1, 'Keep', 0)",
+                "INSERT INTO tracks (id, title, subtitle, size, file_name, author) VALUES ('t', 'Title', 'Modland', 7, 't.mod', 'A')",
+                "INSERT INTO playlist_tracks (playlist_id, track_id, position) VALUES (1, 't', 0)",
+                "INSERT INTO play_history (track_id, title, played_at, play_count, listened) VALUES ('t', 'Title', 5, 3, 1)",
+            ))
+            connection.run(SchemaSql.migrationsBetween(23, 25))
+            connection.createStatement().use { statement ->
+                statement.executeQuery("SELECT t.title, t.author, t.size, t.duration_ms, t.subsongs, h.play_count, h.listened, " +
+                    "h.duration_ms, h.subsongs FROM tracks t JOIN play_history h ON h.track_id = t.id " +
+                    "JOIN playlist_tracks pt ON pt.track_id = t.id").use { row ->
+                    assertTrue(row.next())
+                    assertEquals(listOf("Title", "A", "7", "0", "0", "3", "1", "0", "0"), (1..9).map { row.getString(it) })
+                }
+            }
+        }
+    }
+
+    /** B77: 24 is B51's, and empty here, so a phone that ran B51's own 24 reaches 25 as well. */
+    @Test
+    fun `version 24 changes nothing, so either 24 leads to 25`() {
+        assertTrue(SchemaSql.migrationsBetween(23, 24).isEmpty())
+        assertEquals(4, SchemaSql.migrationsBetween(24, 25).size)
+    }
+
+    /** B77: a play that learnt no length keeps the one an earlier play learnt; a new one replaces it. */
+    @Test
+    fun `a play that learnt no length keeps the last one`() {
+        memoryDatabase().use { connection ->
+            connection.run(SchemaSql.CREATE)
+            connection.recordLength("a", 1, 222_000, 3)
+            assertEquals(222_000L to 3, connection.lengthOf("a"))
+            connection.recordLength("a", 2, null, null)
+            assertEquals(222_000L to 3, connection.lengthOf("a"))
+            connection.recordLength("a", 3, 0, 0)
+            assertEquals(222_000L to 3, connection.lengthOf("a"))
+            connection.recordLength("a", 4, 180_000, 1)
+            assertEquals(180_000L to 1, connection.lengthOf("a"))
+            assertEquals(4, connection.historyRows().single().third)
+        }
+    }
+
     @Test
     fun `playing the same track again counts it instead of adding a row`() {
         memoryDatabase().use { connection ->

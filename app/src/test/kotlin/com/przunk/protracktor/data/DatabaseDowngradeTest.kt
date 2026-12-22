@@ -16,6 +16,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.SQLiteMode
+import java.io.File
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [29], application = Application::class)
@@ -133,17 +134,20 @@ class DatabaseDowngradeTest {
     }
 
     @Test fun `preflight leaves older data for the real helper to migrate`() {
-        seedFuture()
-        SQLiteDatabase.openDatabase(context.getDatabasePath(SchemaSql.NAME).absolutePath, null,
-            SQLiteDatabase.OPEN_READWRITE).use { db ->
-            db.execSQL("DROP TABLE saved_places")
+        val file = context.getDatabasePath(SchemaSql.NAME)
+        file.parentFile!!.mkdirs()
+        // Version 22 as it was kept, not today's schema with parts taken away: a later version's
+        // column cannot be dropped from a table in the SQLite these tests run on.
+        SQLiteDatabase.openOrCreateDatabase(file, null).use { db ->
+            File("schemas/22.sql").readText().split(';').filter { it.isNotBlank() }.forEach(db::execSQL)
+            db.execSQL("INSERT INTO play_history (track_id, title, played_at, play_count, listened) VALUES ('keep', 'Keep me', 42, 1, 1)")
             db.version = 22
         }
         assertEquals(DatabaseAccessState.Ready, DatabaseAccess.check(context))
         SQLiteDatabase.openDatabase(context.getDatabasePath(SchemaSql.NAME).absolutePath, null,
             SQLiteDatabase.OPEN_READONLY).use { assertEquals(22, it.version) }
         val db = ProtracktorDatabase.of(context).writableDatabase
-        assertEquals(23, db.version)
+        assertEquals(SchemaSql.VERSION, db.version)
         db.rawQuery("SELECT title FROM play_history WHERE track_id = 'keep'", null).use {
             assertTrue(it.moveToFirst()); assertEquals("Keep me", it.getString(0))
         }

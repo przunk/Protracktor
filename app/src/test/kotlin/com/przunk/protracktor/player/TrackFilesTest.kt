@@ -127,6 +127,22 @@ class TrackFilesTest {
 
     private fun files(access: Access) = TrackFiles(access, Dispatchers.Unconfined) { access.calls += "refreshed" }
 
+    /** B77: the background length pass reads what is on the phone and nothing else. */
+    @Test
+    fun `a held read never fetches`() = runBlocking {
+        val access = Access(payload)
+        val files = files(access)
+        val url = "https://ftp.modland.com/pub/modules/Delta%20Music/A/a.dm"
+        assertNull(files.readHeld(track(url)))
+        access.cachedFiles[url] = payload
+        assertSame(payload, files.readHeld(track(url)))
+        assertNull(files.readHeld(track("amp://S/Superbee/MOD.komeplipop.gz", "MOD.komeplipop")))
+        assertSame(payload, files.readHeld(track("asma://Composers/Song.sap")))
+        assertSame(payload, files.readHeld(track("content://folder/a.mod")))
+        assertEquals(listOf("archive:asma:Composers/Song.sap", "document:content://folder/a.mod"), access.calls)
+        assertEquals(listOf(url, url), access.cacheReads)
+    }
+
     @Test
     fun `VBlank timing is asked of AMP for AMP's modules only (B70)`() {
         val access = Access(payload).apply { vblankPaths = setOf("S/Superbee/MOD.komeplipop.gz") }

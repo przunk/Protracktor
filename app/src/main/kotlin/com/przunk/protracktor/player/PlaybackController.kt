@@ -246,6 +246,8 @@ class PlaybackController private constructor(private val context: Context) {
 
     /** The open file's MD5, for recording a length learnt while it plays (A50). */
     private var openMd5: String = ""
+    /** The subsong the open file started at: its length is the one a list row shows (B77). */
+    private var openStartSubsong: Int = 0
 
     /**
      * What the metadata database said about the open **file**, kept for a subsong switch.
@@ -277,6 +279,9 @@ class PlaybackController private constructor(private val context: Context) {
 
     /** The background metadata pass. Cancelled and restarted whenever the track list changes. */
     private var resolveJob: Job? = null
+    private var lengthJob: Job? = null
+    /** Rows the length pass has read this session and found nothing for: not read again at every change. */
+    private val lengthLookedUp = HashSet<String>()
 
     /**
      * What the first playlist is called, and what an unnamed one falls back to.
@@ -460,7 +465,8 @@ class PlaybackController private constructor(private val context: Context) {
     private val historyWrites = HistoryWrites(
         scope = scope,
         record = { ref ->
-            history.record(ref.id, ref.title, ref.subtitle, ref.fileNameOrTitle, ref.author, ref.sizeBytes)
+            history.record(ref.id, ref.title, ref.subtitle, ref.fileNameOrTitle, ref.author, ref.sizeBytes,
+                ref.lengthMs, ref.subsongs)
         },
         qualify = history::qualify,
         erase = history::clear,
@@ -789,6 +795,7 @@ class PlaybackController private constructor(private val context: Context) {
                 _state.update { it.copy(
                     listenedIds = rows.filterValues { row -> row.listened }.keys,
                     learnedTitles = rows.mapValues { row -> row.value.title }.filterValues { title -> title.isNotBlank() },
+                    learnedLengths = rows.mapValues { row -> row.value.lengthMs }.filterValues { length -> length > 0 },
                 ) }
             },
             failed = { android.util.Log.w("Protracktor", "History presentation read failed", it) },
@@ -989,17 +996,44 @@ class PlaybackController private constructor(private val context: Context) {
      * Only UADE's: every other backend states its length when it opens, or after a subsong switch
      * from the file itself, and storing that would be writing down what the file says anyway. And
      * only a length that *arrived* -- zero a tick ago, a figure now -- for a subsong nothing knew.
+     *
+     * **The list row takes any backend's** (B77): an NSF or an AY that GME or ASAP found the end of
+     * while it played has a length from then on, though nothing stores it under its hash.
      */
     private fun rememberLearntLength(before: PlayerUiState, after: PlayerUiState) {
         if (before.durationSeconds > 0.0 || after.durationSeconds <= 0.0) return
         if (before.subsong != after.subsong || before.current?.id != after.current?.id) return
-        if (after.metadata["format"]?.endsWith("(UADE)") != true) return
         val subsong = after.subsong
+        val seconds = after.durationSeconds
+        // The tune the file starts at is the one its list row times.
+        if (subsong == openStartSubsong) after.current?.let { learnStartLength(it, (seconds * 1000).toLong()) }
+        if (after.metadata["format"]?.endsWith("(UADE)") != true) return
         if ((openSongLengths.getOrNull(subsong) ?: 0.0) > 0.0 || openMd5.isEmpty()) return
         val md5 = openMd5
-        val seconds = after.durationSeconds
         openSongLengths = LengthSource.learn(openSongLengths, subsong, seconds) ?: openSongLengths
         scope.launch { learnedLengths.remember(md5, subsong, seconds) }
+    }
+
+    /** [ref]'s length, learnt after it opened: shown in every list from now on and kept (B77). */
+    private fun learnStartLength(ref: TrackRef, lengthMs: Long) {
+        if (lengthMs <= 0 || ref.lengthMs == lengthMs) return
+        _state.update { it.withLearnedTrack(ref.copy(lengthMs = lengthMs)) }
+        if (_state.value.queue.tracks.any { it.id == ref.id }) playlistSession.scheduleTrackWrite()
+        scope.launch {
+            store.learn(ref.id, null, null, lengthMs)
+            history.learnLength(ref.id, lengthMs)
+        }
+    }
+
+    /**
+     * Every subsong's length the databases and this phone know for the file hashed [md5]: HVSC's for a
+     * SID, songdb's for the rest, and the gaps from what this phone measured by playing, last -- a
+     * database's figure is a considered one, ours is a run to the end (A50, A52).
+     */
+    private suspend fun knownLengths(md5: String): List<Double> {
+        val hvsc = songLengths.forMd5(md5).orEmpty()
+        val songdb = if (hvsc.any { it > 0.0 }) emptyList() else songDbLengths.forMd5(md5)
+        return LengthSource.fill(LengthSource.known(hvsc, songdb), learnedLengths.forMd5(md5))
     }
 
     // --- playlist session ---------------------------------------------------------------------
@@ -1224,6 +1258,8 @@ class PlaybackController private constructor(private val context: Context) {
         } else {
             trackFileAccess.readDocumentCompanions(candidate.uri)
         }
+        val md5 = Md5.of(bytes)
+        val lengths = knownLengths(md5)
         val opened = NativeEngine.open(bytes, candidate.fileName, companions).track ?: return null
         return try {
             val described = opened.describe()
@@ -1237,8 +1273,11 @@ class PlaybackController private constructor(private val context: Context) {
                 format = described["format"].orEmpty(),
                 title = described["title"]?.trim().orEmpty(),
                 // As playing it would name it, songdb's credit first (B76).
-                author = Credits.learned(null, described, trackMetadata.forMd5(Md5.of(bytes))).orEmpty(),
-                durationMs = (opened.durationSeconds() * 1000).toLong(),
+                author = Credits.learned(null, described, trackMetadata.forMd5(md5)).orEmpty(),
+                // The tune it starts at, as playing would time it: the databases too, not the decoder
+                // alone, which knows no SID's or Amiga tune's length (B77).
+                durationMs = (LengthSource.forSubsong(opened.durationSeconds(), lengths,
+                    described["subsong"]?.toIntOrNull() ?: 0) * 1000).toLong(),
                 subsongs = described["subsongs"]?.toIntOrNull() ?: 1,
             )
         } finally {
@@ -1254,6 +1293,7 @@ class PlaybackController private constructor(private val context: Context) {
         fileName = entry.fileName,
         author = entry.author,
         subsongs = entry.subsongs,
+        lengthMs = entry.durationMs,
     )
 
     fun closeFolder() = localFolders.closeFolder()
@@ -1969,6 +2009,8 @@ class PlaybackController private constructor(private val context: Context) {
                 sizeBytes = entry.sizeBytes,
                 fileName = entry.fileName,
                 author = entry.author,
+                lengthMs = entry.lengthMs,
+                subsongs = entry.subsongs.coerceAtLeast(1),
             )
         })
     }
@@ -3883,11 +3925,7 @@ class PlaybackController private constructor(private val context: Context) {
             // SID, songdb for the rest. What they know is handed to the engine, and UADE works out
             // only the subsongs they do not.
             val md5 = Md5.of(bytes)
-            val hvsc = songLengths.forMd5(md5).orEmpty()
-            val songdb = if (hvsc.any { it > 0.0 }) emptyList() else songDbLengths.forMd5(md5)
-            // And the gaps from what this phone learnt by playing, last: a database's figure is a
-            // considered one, ours is a run to the end (A50).
-            openSongLengths = LengthSource.fill(LengthSource.known(hvsc, songdb), learnedLengths.forMd5(md5))
+            openSongLengths = knownLengths(md5)
             openMd5 = md5
             opened.knownLengths(openSongLengths)
 
@@ -3931,6 +3969,7 @@ class PlaybackController private constructor(private val context: Context) {
             // subsong of silence (`LengthSource`).
             val openedAt = described["subsong"]?.toIntOrNull() ?: 0
             val duration = LengthSource.forSubsong(opened.durationSeconds(), openSongLengths, openedAt)
+            openStartSubsong = openedAt
             _state.update {
                 it.copy(
                     playing = started,
@@ -3948,7 +3987,8 @@ class PlaybackController private constructor(private val context: Context) {
             }
             // Recorded with the name the tune calls itself rather than the filename it arrived
             // under, which is why this waits until after the metadata has been read.
-            val describedRef = adoptTitleFrom(described, fromDatabase, ref)
+            val describedRef = adoptTitleFrom(described, fromDatabase, ref,
+                (duration * 1000).toLong(), opened.subsongCount().coerceAtLeast(1))
             recordPlayed(describedRef, historyGeneration)
             if (historyGeneration == historyWrites.generation) {
                 listeningTrack = describedRef
@@ -3986,6 +4026,9 @@ class PlaybackController private constructor(private val context: Context) {
         described: Map<String, String>,
         found: com.przunk.protracktor.data.SongDbMetadata.Entry?,
         ref: TrackRef,
+        /** The starting tune's length and the file's count of tunes, 0 where the open did not say (B77). */
+        lengthMs: Long,
+        subsongs: Int,
     ): TrackRef {
         val realTitle = described["title"]?.trim().orEmpty()
 
@@ -3993,14 +4036,22 @@ class PlaybackController private constructor(private val context: Context) {
         // songdb's credit before the file's own, and neither over an archive's (B76): `Credits`.
         val learnedAuthor = Credits.learned(ref.id, described, found)
         val newAuthor = Credits.kept(ref, learnedAuthor)
-        val improved = ref.copy(title = newTitle, author = newAuthor, fileName = ref.fileNameOrTitle)
+        val newLength = lengthMs.takeIf { it > 0 } ?: ref.lengthMs
+        val newSubsongs = subsongs.takeIf { it > 0 } ?: ref.subsongs
+        val improved = ref.copy(title = newTitle, author = newAuthor, fileName = ref.fileNameOrTitle,
+            lengthMs = newLength, subsongs = newSubsongs)
         // Kept with the tune itself, in every playlist that holds it, whichever list it played from:
         // what is learned once is not learned again (C154). Asked even when this row knew it already,
         // because another playlist's copy of the tune may not.
-        if (realTitle.isNotBlank() || learnedAuthor != null) {
-            scope.launch { store.learn(ref.id, realTitle.ifBlank { null }, newAuthor.takeIf { learnedAuthor != null }) }
+        if (realTitle.isNotBlank() || learnedAuthor != null || lengthMs > 0 || subsongs > 0) {
+            scope.launch {
+                store.learn(ref.id, realTitle.ifBlank { null }, newAuthor.takeIf { learnedAuthor != null },
+                    lengthMs.takeIf { it > 0 }, subsongs.takeIf { it > 0 })
+            }
         }
-        if (newTitle == ref.title && newAuthor == ref.author) return improved
+        if (newTitle == ref.title && newAuthor == ref.author && newLength == ref.lengthMs && newSubsongs == ref.subsongs) {
+            return improved
+        }
 
         _state.update { it.withLearnedTrack(improved) }
         // Written straight away rather than waiting for the user to press Save: this is not one of
@@ -4008,6 +4059,34 @@ class PlaybackController private constructor(private val context: Context) {
         // every launch.
         if (_state.value.queue.tracks.any { it.id == ref.id }) playlistSession.scheduleTrackWrite()
         return improved
+    }
+
+    /**
+     * Times the playlist's rows whose files are on the phone (B77), from the length databases.
+     *
+     * Nothing is opened -- the file is read and hashed -- so unlike the pass below this needs no
+     * decoder, does not wait for silence, and never fetches: a file not on the phone stays untimed
+     * until it is played. The formats only a decoder can time (MOD, XM, NSF...) learn it then too.
+     */
+    private fun resolveLengthsInBackground() {
+        lengthJob?.cancel()
+        lengthJob = scope.launch {
+            val pending = _state.value.queue.tracks.filter { it.lengthMs <= 0 && it.id !in lengthLookedUp }
+            if (pending.isEmpty()) return@launch
+            val here = browseCache.onPhoneOf(pending.map { it.id })
+            for (ref in pending) {
+                if (ref.id !in here) continue
+                ensureActive()
+                // `readHeld`, not `read`: a cached file dropped since the check above is not fetched.
+                val bytes = trackFiles.readHeld(ref) ?: continue
+                val md5 = withContext(Dispatchers.Default) { Md5.of(bytes) }
+                val length = StartLength.of(knownLengths(md5), StartLength.sidStart(bytes))
+                if (length <= 0) { lengthLookedUp += ref.id; continue }
+                // The row as it is now, which may have learnt more meanwhile.
+                val now = _state.value.queue.tracks.firstOrNull { it.id == ref.id } ?: continue
+                if (now.lengthMs <= 0) learnStartLength(now, length)
+            }
+        }
     }
 
     /**
@@ -4023,6 +4102,7 @@ class PlaybackController private constructor(private val context: Context) {
      * resolves nothing until you stop — is real and accepted.
      */
     private fun resolveMetadataInBackground() {
+        resolveLengthsInBackground()
         resolveJob?.cancel()
         resolveJob = scope.launch {
             // Only the ones that would learn something. A track whose title already differs from its
@@ -4052,12 +4132,17 @@ class PlaybackController private constructor(private val context: Context) {
                 // All of it belongs on the background thread, not just the open.
                 val companions = try { trackFiles.companions(ref, bytes) }
                 catch (_: TrackFiles.UsfLibraryTooLarge) { continue }
-                val described = withContext(backgroundWork) {
+                val md5 = Md5.of(bytes)
+                val lengths = knownLengths(md5)
+                val (described, length, count) = withContext(backgroundWork) {
                     val opened = NativeEngine.open(bytes, ref.fileNameOrTitle, companions, trackFiles.vblank(ref)).track
                         ?: return@withContext null
                     val text = opened.describe()
+                    // What playing it would show at the start (B77).
+                    val length = LengthSource.forSubsong(opened.durationSeconds(), lengths, text["subsong"]?.toIntOrNull() ?: 0)
+                    val count = opened.subsongCount()
                     opened.close()
-                    text
+                    Triple(text, (length * 1000).toLong(), count)
                 } ?: continue
 
                 // Logged rather than guessed at: when this pass is blamed for stutter, the first
@@ -4067,7 +4152,7 @@ class PlaybackController private constructor(private val context: Context) {
                     "resolved ${ref.fileNameOrTitle} in ${SystemClock.elapsedRealtime() - startedAt} ms",
                 )
                 // The same as playing it teaches, songdb's credit included (B76).
-                adoptTitleFrom(described, trackMetadata.forMd5(Md5.of(bytes)), ref)
+                adoptTitleFrom(described, trackMetadata.forMd5(md5), ref, length, count)
             }
         }
     }

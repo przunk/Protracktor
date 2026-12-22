@@ -26,7 +26,27 @@ object SchemaSql {
     const val NAME = "protracktor.db"
 
     /** Reserve the next number before starting work; two branches must not both claim one. */
-    const val VERSION = 23
+    const val VERSION = 25
+
+    /**
+     * **Nothing, on purpose.** Version 24 belongs to B51 (a single subsong as a playlist entry), whose
+     * shelved branch claims it (`docs/WISHLIST.md`). It runs nowhere here, so a phone at 23 passes
+     * through it and one that ran B51's own 24 for a trial goes on from there: both reach 25. B51, if
+     * resumed, takes the next free number, since a phone at 25 will never run a 24.
+     */
+    private val RESERVED_FOR_B51_V24 = emptyList<String>()
+
+    /**
+     * **What a tune's list row shows of its length** (B77): the tune the file starts at, in
+     * milliseconds, and how many the file holds -- both 0 until something has said. Kept with the
+     * tune's shared row and with History, the two places what playing it teaches is kept (C154).
+     */
+    private val TRACK_LENGTHS_V25 = listOf(
+        "ALTER TABLE tracks ADD COLUMN duration_ms INTEGER NOT NULL DEFAULT 0",
+        "ALTER TABLE tracks ADD COLUMN subsongs INTEGER NOT NULL DEFAULT 0",
+        "ALTER TABLE play_history ADD COLUMN duration_ms INTEGER NOT NULL DEFAULT 0",
+        "ALTER TABLE play_history ADD COLUMN subsongs INTEGER NOT NULL DEFAULT 0",
+    )
 
     private val SAVED_PLACES_V23 = listOf("""
         CREATE TABLE saved_places (
@@ -590,7 +610,7 @@ object SchemaSql {
         MODLAND_FAVOURITES_V12 + RANDOM_SCOPE_V13 + FALLBACK_LENGTH_V14 +
         CATALOGUE_PLAYABLE_V15 + CATALOGUE_ARCHIVE_COUNT_V16 + SONGDB_LENGTHS_V17 +
         REREAD_DAMAGED_TITLES_V18 + SEARCH_FOLDED_V19 + CATALOGUE_PLATFORM_V20 +
-        CATALOGUE_PLATFORM_INDEX_V21 + LISTENED_V22 + SAVED_PLACES_V23
+        CATALOGUE_PLATFORM_INDEX_V21 + LISTENED_V22 + SAVED_PLACES_V23 + RESERVED_FOR_B51_V24 + TRACK_LENGTHS_V25
 
 
 
@@ -624,6 +644,8 @@ object SchemaSql {
         21 to CATALOGUE_PLATFORM_INDEX_V21,
         22 to LISTENED_V22,
         23 to SAVED_PLACES_V23,
+        24 to RESERVED_FOR_B51_V24,
+        25 to TRACK_LENGTHS_V25,
     )
 
     /**
@@ -635,7 +657,7 @@ object SchemaSql {
      * History holds five hundred tunes or fifty thousand.
      */
     const val PLAY_HISTORY_ROWS: String =
-        "SELECT track_id, title, subtitle, file_name, author, size, played_at, play_count " +
+        "SELECT track_id, title, subtitle, file_name, author, size, played_at, play_count, duration_ms, subsongs " +
             "FROM play_history ORDER BY played_at DESC"
 
     const val PLAY_HISTORY_PAGE: String = "$PLAY_HISTORY_ROWS LIMIT ? OFFSET ?"
@@ -660,15 +682,19 @@ object SchemaSql {
      * SQLite through `sqlite-jdbc` and this machine has no emulator.
      *
      * Parameters: track_id, title, subtitle, file_name, author, size, played_at, **track_id again**
-     * for the count lookup.
+     * for the count lookup, then the starting tune's length in milliseconds and the number of tunes
+     * (B77). Those two may be left unbound or 0: a play that learnt neither keeps what an earlier one
+     * did, because REPLACE writes every column.
      */
     val PLAY_HISTORY_RECORD: String = """
         INSERT OR REPLACE INTO play_history
-            (track_id, title, subtitle, file_name, author, size, played_at, play_count, listened)
+            (track_id, title, subtitle, file_name, author, size, played_at, play_count, listened, duration_ms, subsongs)
         VALUES (
             ?, ?, ?, ?, ?, ?, ?,
             COALESCE((SELECT play_count FROM play_history WHERE track_id = ?8), 0) + 1,
-            COALESCE((SELECT listened FROM play_history WHERE track_id = ?8), 0)
+            COALESCE((SELECT listened FROM play_history WHERE track_id = ?8), 0),
+            CASE WHEN ?9 > 0 THEN ?9 ELSE COALESCE((SELECT duration_ms FROM play_history WHERE track_id = ?8), 0) END,
+            CASE WHEN ?10 > 0 THEN ?10 ELSE COALESCE((SELECT subsongs FROM play_history WHERE track_id = ?8), 0) END
         )
     """.trimIndent()
 

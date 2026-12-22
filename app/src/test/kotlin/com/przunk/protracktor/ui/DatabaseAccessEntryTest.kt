@@ -116,7 +116,7 @@ class DatabaseAccessEntryTest {
         compose.onNodeWithText("Retry").assertIsDisplayed()
         compose.onNodeWithText("Close").performClick()
         assertTrue(activity!!.get().isFinishing)
-        assertEquals(DatabaseAccessState.Newer(24, 23), DatabaseAccess.check(context))
+        assertEquals(DatabaseAccessState.Newer(SchemaSql.VERSION + 1, SchemaSql.VERSION), DatabaseAccess.check(context))
     }
 
     @Test @Config(qualifiers = "pl-w360dp-h800dp-xhdpi")
@@ -163,8 +163,8 @@ class DatabaseAccessEntryTest {
         awaitText(context.getString(R.string.database_unavailable_title))
         assertEquals(2, reads)
         compose.onNodeWithText("Ready content").assertDoesNotExist()
-        assertEquals(DatabaseAccessState.Newer(24, 23), DatabaseAccess.check(context))
-        // Synthetic fixture only: its shape is schema 23, with a deliberately higher user_version.
+        assertEquals(DatabaseAccessState.Newer(SchemaSql.VERSION + 1, SchemaSql.VERSION), DatabaseAccess.check(context))
+        // Synthetic fixture only: its shape is today's schema, with a deliberately higher user_version.
         SQLiteDatabase.openDatabase(context.getDatabasePath(SchemaSql.NAME).absolutePath, null,
             SQLiteDatabase.OPEN_READWRITE).use { it.version = SchemaSql.VERSION }
         compose.onNodeWithText("Retry").performClick()
@@ -196,11 +196,11 @@ class DatabaseAccessEntryTest {
         val manager = context.getSystemService(NotificationManager::class.java)
         val notice = Shadows.shadowOf(manager).allNotifications.single()
         assertEquals(context.getString(R.string.database_unavailable_title), notice.extras.getString(Notification.EXTRA_TITLE))
-        assertTrue(notice.extras.getCharSequence(Notification.EXTRA_TEXT).toString().contains("24"))
+        assertTrue(notice.extras.getCharSequence(Notification.EXTRA_TEXT).toString().contains("${SchemaSql.VERSION + 1}"))
         assertNotNull(notice.contentIntent)
         assertTrue(notice.actions.isNullOrEmpty())
         service.destroy()
-        assertEquals(DatabaseAccessState.Newer(24, 23), DatabaseAccess.check(context))
+        assertEquals(DatabaseAccessState.Newer(SchemaSql.VERSION + 1, SchemaSql.VERSION), DatabaseAccess.check(context))
     }
 
     @Test fun `stale scan notification Stop does not initialize a player`() {
@@ -209,6 +209,6 @@ class DatabaseAccessEntryTest {
         Shadows.shadowOf(manager).allNotifications.single().actions.single().actionIntent.send()
         Shadows.shadowOf(Looper.getMainLooper()).idle()
         assertTrue(Shadows.shadowOf(manager).allNotifications.isEmpty())
-        assertEquals(DatabaseAccessState.Newer(24, 23), DatabaseAccess.check(context))
+        assertEquals(DatabaseAccessState.Newer(SchemaSql.VERSION + 1, SchemaSql.VERSION), DatabaseAccess.check(context))
     }
 }

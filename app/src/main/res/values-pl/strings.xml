@@ -82,6 +82,10 @@
         <item quantity="many">%,d utworów</item>
         <item quantity="other">%,d utworu</item>
     </plurals>
+    <string name="playlist_total_hours">%1$,d h %2$,d min</string>
+    <string name="playlist_total_minutes">%1$,d min</string>
+    <string name="playlist_total_seconds">%1$,d s</string>
+    <string name="playlist_total_untimed">(%1$,d bez długości)</string>
 
     <string name="dock_idle_title">Nic nie gra</string>
     <string name="dock_loading">Wczytywanie…</string>
@@ -101,6 +105,7 @@
     <string name="a11y_now_playing_row">Teraz odtwarzane</string>
     <string name="a11y_track_actions">Akcje dla %1$s</string>
     <string name="a11y_reorder">Przeciągnij, aby przenieść %1$s</string>
+    <string name="a11y_track_length">Długość %1$s</string>
     <string name="action_back">Wstecz</string>
     <string name="action_delete">Usuń</string>
     <string name="action_save">Zapisz</string>

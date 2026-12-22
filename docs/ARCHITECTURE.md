@@ -795,6 +795,20 @@ file's folder. `TrackRef.author` stays storage: Browse's folder until a tune is 
 `replaceTracks` merges each row it writes with the earlier records (`KnownTracks`: the row, then History),
 so no write takes learned details away. History is the record for a tune in no playlist.
 
+The starting tune's length and the file's count of tunes are kept the same way (B77, schema 25:
+`duration_ms` and `subsongs` on `tracks` and `play_history`, 0 for unknown). `TrackRef.lengthMs` carries
+it; `KnownTracks` fills it from the row, History or a scanned folder's `library_index`, and the freshest
+wins. A play records it, and a play that learnt none keeps the last one (`PLAY_HISTORY_RECORD`). Three
+sources write it: the opening (`adoptTitleFrom`); a length any backend finds for the starting subsong while
+it plays (`rememberLearntLength`; only UADE's is also kept by hash, A50); and the background pass over
+playlist files on the phone, which hashes the file and asks the length databases. That pass reads only
+what is held (`TrackFiles.readHeld`: the cache, an archive, a local document -- never the network), picks
+the starting subsong as the decoders do (`StartLength`: a SID's header, UADE's skip of silent leading
+subsongs) and opens nothing, so it may run while a tune plays. A file it finds no length for is not read
+again that session. Browse, Search and Random rows take History's length through the same overlay as its
+titles (`LearnedTitles.display`). `PlaylistTotal` sums the header's figure; unknown lengths are counted,
+never estimated.
+
 `NowPlayingText` owns the dock/notification author-platform-year subtitle rule. The dock supplies
 localised status strings; `PlaybackPresentation` resolves them through the selected app locale.
 That factory builds the actual notification and session metadata/state, with bold title spans,

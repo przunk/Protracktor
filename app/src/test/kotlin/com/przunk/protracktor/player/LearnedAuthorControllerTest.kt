@@ -17,6 +17,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Assert.fail
 import org.junit.Before
 import org.junit.Test
@@ -28,7 +29,8 @@ import org.robolectric.annotation.SQLiteMode
 import org.robolectric.util.ReflectionHelpers
 
 /**
- * B76: what the real controller keeps of a tune's author once its file is opened. Called at the
+ * B76, C154 and B77: what the real controller keeps of a tune -- its author, title and length -- once
+ * its file is opened. Called at the
  * method a played or background-read file goes through, with what the decoder and songdb would give:
  * the host decodes no audio, so the opening itself is not run here.
  */
@@ -51,6 +53,7 @@ class LearnedAuthorControllerTest {
         // One database for the whole test process: earlier tests' rows would answer for these.
         ProtracktorDatabase.of(app).writableDatabase.apply {
             delete("playlist_tracks", null, null); delete("tracks", null, null); delete("play_history", null, null)
+            delete("learned_lengths", null, null)
         }
         Appearance.selectCacheAhead(app, CacheAhead.OFF)
         controller = PlaybackController.get(app)
@@ -83,12 +86,109 @@ class LearnedAuthorControllerTest {
         fail("Controller did not reach the expected host state")
     }
 
-    private fun open(ref: TrackRef, described: Map<String, String>, songdbAuthor: String?): TrackRef =
+    private fun open(ref: TrackRef, described: Map<String, String>, songdbAuthor: String?, lengthMs: Long = 0,
+        subsongs: Int = 0): TrackRef =
         ReflectionHelpers.callInstanceMethod(controller, "adoptTitleFrom",
             ReflectionHelpers.ClassParameter.from(Map::class.java, described),
             ReflectionHelpers.ClassParameter.from(SongDbMetadata.Entry::class.java,
                 songdbAuthor?.let { SongDbMetadata.Entry("0123456789ab", it, "", "", "") }),
-            ReflectionHelpers.ClassParameter.from(TrackRef::class.java, ref))
+            ReflectionHelpers.ClassParameter.from(TrackRef::class.java, ref),
+            ReflectionHelpers.ClassParameter.from(Long::class.javaPrimitiveType, lengthMs),
+            ReflectionHelpers.ClassParameter.from(Int::class.javaPrimitiveType, subsongs))
+
+    private fun learnt(before: PlayerUiState, after: PlayerUiState) = ReflectionHelpers.callInstanceMethod<Unit>(controller,
+        "rememberLearntLength", ReflectionHelpers.ClassParameter.from(PlayerUiState::class.java, before),
+        ReflectionHelpers.ClassParameter.from(PlayerUiState::class.java, after))
+
+    /** B77: a length UADE measured while the tune played times its row, when it is the tune the file starts at. */
+    @Test fun `a length measured for the starting tune reaches every list, another subsong's does not`() {
+        val other = runBlocking { store.createPlaylist("Other").also { store.replaceTracks(it, listOf(elysium)) } }
+        runBlocking { com.przunk.protracktor.data.HistoryStore(app).record(elysium.id, "elysium", "", "elysium.mod", "", 0) }
+        state.value = state.value.copy(queue = PlayQueue(listOf(elysium)).startAt(0))
+        ReflectionHelpers.setField(controller, "openMd5", "0123456789abcdef0123456789abcdef")
+        ReflectionHelpers.setField(controller, "openSongLengths", emptyList<Double>())
+        ReflectionHelpers.setField(controller, "openStartSubsong", 1)
+        val playing = state.value.copy(metadata = mapOf("format" to "Delta Music (UADE)"), subsong = 0, durationSeconds = 0.0)
+        learnt(playing, playing.copy(durationSeconds = 30.0))
+        shadowOf(Looper.getMainLooper()).idle()
+        assertEquals(0L, state.value.queue.tracks.single().lengthMs)
+        val started = playing.copy(subsong = 1)
+        learnt(started, started.copy(durationSeconds = 95.5))
+        assertEquals(95_500L, state.value.queue.tracks.single().lengthMs)
+        await { runBlocking { store.tracksIn(other) }.single().lengthMs == 95_500L }
+        await { runBlocking { com.przunk.protracktor.data.HistoryStore(app).page(0, 1) }.single().lengthMs == 95_500L }
+    }
+
+    /** B77: a playlist file already on the phone is timed from the length databases, without playing it. */
+    @Test fun `a file on the phone is timed from what is known of its tune`() {
+        // A SID whose header starts it at its second song.
+        val bytes = ByteArray(0x7C).also { "PSID".toByteArray().copyInto(it); it[0x0F] = 3; it[0x11] = 2; it[0x7B] = 42 }
+        val file = java.io.File(app.filesDir, "b77.sid").apply { writeBytes(bytes) }
+        // With an author, so the title pass -- which reads files of its own -- leaves these alone.
+        val local = TrackRef(android.net.Uri.fromFile(file).toString(), "b77.sid", fileName = "b77.sid", author = "B77")
+        val playlist = state.value.activePlaylistId
+        runBlocking {
+            store.replaceTracks(playlist, listOf(local))
+            com.przunk.protracktor.data.LearnedLengthStore(app).remember(com.przunk.protracktor.data.Md5.of(bytes), 0, 10.0)
+            com.przunk.protracktor.data.LearnedLengthStore(app).remember(com.przunk.protracktor.data.Md5.of(bytes), 1, 61.288)
+        }
+        // Every read the pass makes, seen: a fetch is a failure whatever it would have returned.
+        val real = ReflectionHelpers.getField<TrackFiles.Access>(controller, "trackFileAccess")
+        val reads = java.util.Collections.synchronizedList(mutableListOf<String>())
+        val watched = object : TrackFiles.Access by real {
+            override suspend fun fetch(url: String): ByteArray? { reads += "fetch:$url"; return null }
+            override suspend fun fetchBounded(url: String, maxBytes: Int): ByteArray? { reads += "fetch:$url"; return null }
+            override fun readDocument(id: String): ByteArray? { reads += "document:$id"; return real.readDocument(id) }
+        }
+        ReflectionHelpers.setField(controller, "trackFiles", TrackFiles(watched, kotlinx.coroutines.Dispatchers.IO) {})
+        val unknown = java.io.File(app.filesDir, "b77.mod").apply { writeBytes(ByteArray(64) { 7 }) }
+        val untimed = TrackRef(android.net.Uri.fromFile(unknown).toString(), "b77.mod", fileName = "b77.mod", author = "B77")
+        state.value = state.value.copy(queue = PlayQueue(listOf(local, elysium, untimed)).startAt(1))
+        ReflectionHelpers.callInstanceMethod<Unit>(controller, "resolveLengthsInBackground")
+        await { state.value.queue.tracks.first().lengthMs == 61_288L }
+        await { ReflectionHelpers.getField<Job?>(controller, "lengthJob")?.isCompleted == true }
+        // Elysium is not on the phone: nothing fetched it, nothing timed it.
+        assertEquals(0L, state.value.queue.tracks[1].lengthMs)
+        await { runBlocking { store.tracksIn(playlist) }.single().lengthMs == 61_288L }
+        // A file the databases do not know is read once a session, not at every change of the list.
+        ReflectionHelpers.callInstanceMethod<Unit>(controller, "resolveLengthsInBackground")
+        repeat(20) { shadowOf(Looper.getMainLooper()).idle(); Thread.sleep(5) }
+        assertEquals(listOf("document:${local.id}", "document:${untimed.id}"), reads.toList())
+    }
+
+    /** B77: GME or ASAP finding a tune's end while it plays times its row too, though nothing stores it by hash. */
+    @Test fun `a length any backend finds for the starting tune reaches the row`() {
+        val other = runBlocking { store.createPlaylist("Other").also { store.replaceTracks(it, listOf(elysium)) } }
+        state.value = state.value.copy(queue = PlayQueue(listOf(elysium)).startAt(0))
+        ReflectionHelpers.setField(controller, "openMd5", "0123456789abcdef0123456789abcdef")
+        ReflectionHelpers.setField(controller, "openSongLengths", emptyList<Double>())
+        ReflectionHelpers.setField(controller, "openStartSubsong", 0)
+        val playing = state.value.copy(metadata = mapOf("format" to "NES Sound Format"), subsong = 0, durationSeconds = 0.0)
+        learnt(playing, playing.copy(durationSeconds = 29.4))
+        assertEquals(29_400L, state.value.queue.tracks.single().lengthMs)
+        await { runBlocking { store.tracksIn(other) }.single().lengthMs == 29_400L }
+        assertTrue(runBlocking { com.przunk.protracktor.data.LearnedLengthStore(app).forMd5("0123456789abcdef0123456789abcdef") }.isEmpty())
+    }
+
+    /** B77: History keeps the length a play learnt, and its rows show it. */
+    @Test fun `History records a played tune's length and shows it`() {
+        val writes = ReflectionHelpers.getField<HistoryWrites>(controller, "historyWrites")
+        writes.record(elysium.copy(lengthMs = 222_000, subsongs = 3), writes.generation)
+        await { runBlocking { com.przunk.protracktor.data.HistoryStore(app).page(0, 1) }.singleOrNull()?.lengthMs == 222_000L }
+        controller.openDomain(BrowseDomain.HISTORY)
+        await { controller.browse.value.tracks.singleOrNull()?.let { it.lengthMs == 222_000L && it.subsongs == 3 } == true }
+    }
+
+    /** B77: opening a tune times its row, in the list on screen and in a playlist that is not open. */
+    @Test fun `what opening a tune times reaches every list`() {
+        val other = runBlocking { store.createPlaylist("Other").also { store.replaceTracks(it, listOf(elysium)) } }
+        state.value = state.value.copy(queue = PlayQueue(listOf(elysium)).startAt(0))
+        val learnt = open(elysium, emptyMap(), null, lengthMs = 222_000, subsongs = 3)
+        assertEquals(222_000L, learnt.lengthMs)
+        assertEquals(3, learnt.subsongs)
+        assertEquals(222_000L, state.value.queue.tracks.single().lengthMs)
+        await { runBlocking { store.tracksIn(other) }.single().let { it.lengthMs == 222_000L && it.subsongs == 3 } }
+    }
 
     private val store get() = ReflectionHelpers.getField<com.przunk.protracktor.data.LibraryStore>(controller, "store")
 

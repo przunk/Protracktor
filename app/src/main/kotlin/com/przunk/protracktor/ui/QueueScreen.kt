@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
@@ -25,6 +26,7 @@ import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.testTag
@@ -103,7 +105,7 @@ fun QueueScreen(
         LazyColumn(state = listState, modifier = Modifier.weight(1f).testTag("playback-list"), contentPadding = PaddingValues(bottom = 24.dp)) {
             itemsIndexed(rows, key = { _, row -> if (row is PlaybackRow.Source) "${state.schedule.generation}:${row.key}" else row.key }) { index, row ->
                 val manual = row as? PlaybackRow.Manual
-                val track = LearnedTitles.display(row.track, state.learnedTitles)
+                val track = LearnedTitles.display(row.track, state.learnedTitles, state.learnedLengths)
                 val fromHistory = manual?.request?.fromHistory ?: active.fromHistory
                 val pendingIndex = manual?.request?.id?.let(pendingIds::indexOf) ?: -1
                 val dragging = manual != null && reorder.draggedId == manual.request.id
@@ -134,12 +136,15 @@ fun QueueScreen(
                             else if (!row.playing) Icon(PlayerIcons.Playlist, null, Modifier.size(24.dp))
                         } },
                         trailingContent = if (pendingIndex >= 0 && pendingIds.size > 1) ({
-                            ManualQueueGrip(pendingIds[pendingIndex], track.title, reorder,
-                                onEarlier = pendingIds.getOrNull(pendingIndex - 1)?.let { target ->
-                                    { onMovePending(pendingIds[pendingIndex], target) } },
-                                onLater = pendingIds.getOrNull(pendingIndex + 1)?.let { target ->
-                                    { onMovePending(pendingIds[pendingIndex], target) } })
-                        }) else null,
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                TrackLength(track.lengthMs)
+                                ManualQueueGrip(pendingIds[pendingIndex], track.title, reorder,
+                                    onEarlier = pendingIds.getOrNull(pendingIndex - 1)?.let { target ->
+                                        { onMovePending(pendingIds[pendingIndex], target) } },
+                                    onLater = pendingIds.getOrNull(pendingIndex + 1)?.let { target ->
+                                        { onMovePending(pendingIds[pendingIndex], target) } })
+                            }
+                        }) else if (track.lengthMs > 0) ({ TrackLength(track.lengthMs) }) else null,
                         colors = if (row.playing) playingRowColours() else ListItemDefaults.colors(containerColor = rowColor),
                         modifier = Modifier.background(rowColor).combinedClickable(
                             onLongClick = { haptics.gestureStart(); info = track }, onLongClickLabel = infoLabel, onClick = {

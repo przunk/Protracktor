@@ -1465,7 +1465,7 @@ private fun Selectable(
 
     // One row for a tune wherever it is listed, the level's own or one below.
     val TrackItem: @Composable (TrackRef, String, Int, () -> Unit) -> Unit = { source, tag, index, play ->
-        val track = com.przunk.protracktor.player.LearnedTitles.display(source, browse.learnedTitles)
+        val track = com.przunk.protracktor.player.LearnedTitles.display(source, browse.learnedTitles, browse.learnedLengths)
         QueueSwipeRow(onAdd = onEnqueue?.let { enqueue -> { enqueue(track) } }, enabled = !selecting,
             swipeHint = index == 0, modifier = Modifier.testTag(tag)) {
         BrowseTrackRow(
@@ -1807,12 +1807,14 @@ private fun BrowseTrackRow(
                 }
             }
         },
-        // Nothing here while selecting: a menu on a row you are ticking is a second meaning for a
-        // press that already has one.
+        // No menu while selecting: a menu on a row you are ticking is a second meaning for a press
+        // that already has one. The length stays (B77).
         trailingContent = if (selecting) {
-            null
+            if (track.lengthMs > 0) ({ TrackLength(track.lengthMs) }) else null
         } else {
             {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                TrackLength(track.lengthMs)
                 Box {
                     IconButton(onClick = { menuOpen = true }) {
                         Icon(PlayerIcons.More, stringResource(R.string.a11y_track_menu, track.title))
@@ -1843,6 +1845,7 @@ private fun BrowseTrackRow(
                         }
                         ShareMenuEntry(shares) { sharing = true }
                     }
+                }
                 }
             }
         },

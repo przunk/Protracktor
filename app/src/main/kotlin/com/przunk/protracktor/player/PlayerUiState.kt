@@ -9,6 +9,8 @@ data class PlayerUiState(
     /** Read model for Browse/Random only; not part of saved Browse navigation snapshots. */
     val listenedIds: Set<String> = emptySet(),
     val learnedTitles: Map<String, String> = emptyMap(),
+    /** The starting tune's length History knows, for rows that know none yet (B77). */
+    val learnedLengths: Map<String, Long> = emptyMap(),
     val queue: PlayQueue = PlayQueue(tracks = emptyList()),
     val playing: Boolean = false,
     val metadata: Map<String, String> = emptyMap(),

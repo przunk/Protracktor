@@ -80,6 +80,11 @@
         <item quantity="one">%,d track</item>
         <item quantity="other">%,d tracks</item>
     </plurals>
+    <!-- B77: how long a playlist lasts, after its count of tracks. -->
+    <string name="playlist_total_hours">%1$,d h %2$,d min</string>
+    <string name="playlist_total_minutes">%1$,d min</string>
+    <string name="playlist_total_seconds">%1$,d s</string>
+    <string name="playlist_total_untimed">(%1$,d without length)</string>
 
     <string name="dock_idle_title">Nothing playing</string>
     <string name="dock_loading">Loading…</string>
@@ -176,6 +181,7 @@
     <string name="a11y_now_playing_row">Now playing</string>
     <string name="a11y_track_actions">Actions for %1$s</string>
     <string name="a11y_reorder">Drag to move %1$s</string>
+    <string name="a11y_track_length">Length %1$s</string>
     <string name="action_back">Back</string>
     <string name="action_delete">Delete</string>
     <string name="action_save">Save</string>

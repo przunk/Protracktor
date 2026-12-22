@@ -114,6 +114,41 @@ and whether its map is newer than the one of 2026-11-22.
 **Closed 2026-12-05:** the phone was running an older build than APK 1709, as I found in Settings → About;
 with 1709 the folders are there, MTM among them.
 
+## B77 A tune's length in the lists — built on `feature/b77-list-lengths` 2026-12-21, not checked on the phone
+
+A wish, not a defect: what was agreed is in `docs/WISHLIST.md` B77. Recorded here for what the agent
+checked and what it did not. Schema 25; 24 is left empty for B51.
+
+**Checked by the agent, on the host (2026-12-21):**
+
+- the migration from 23 to 25 and from 24 to 25 on real SQLite: playlists, rows and History survive and the
+  new columns read 0; snapshots `app/schemas/24.sql` (the same as 23) and `25.sql`; a database at 22, built
+  from its snapshot, is migrated by the real helper;
+- History keeps the last length when a play learnt none;
+- through the real controller (Robolectric): a length learnt at the opening, found while playing (UADE's,
+  and any backend's for the row), and looked up for a playlist file on the phone reaches every playlist and
+  History; the lookup fetches nothing, takes a SID's start song from its header, and reads a file nobody
+  knows the length of once a session;
+- the playlist's and Queue's rows drawn, an unknown length drawing nothing; the header's total drawn; the
+  screenshots of the playlist, ticking rows and Queue looked at, in both languages and themes
+  (`dist/evidence/b77/screens/`);
+- 32 runs breaking one guard each, all caught except two that another layer covers by design: the length
+  read with a playlist's rows, which `knownIn` reads again from the same row, and the background pass's
+  on-the-phone filter and fetch-free read, each alone (both together are caught)
+  (`dist/evidence/b77/breaks*.log`);
+- full suite: 1,889 passed, lint no errors (`dist/evidence/b77/gate*.log`).
+
+**On the phone, 2026-12-21** (APK 1762, `a435ab40`), as I reported: Tadpole's `stars.nsf` has no length in
+the list while the bar shows `~2:38`. **As agreed, not a defect:** the file states no length, and the agent
+played it through game-music-emu on the host for twenty minutes without it falling silent
+(`dist/evidence/b77/stars/`): it loops. `~2:38` is where the player stops it, 2:30 and an 8 s fade.
+
+**Not checked:** the rest on the phone. On the host, the opening and the folder scan themselves (both
+need the native decoder: their lengths are passed in by the tests), a real measurement by UADE, GME or
+ASAP, and the Browse, Search and History rows drawn (only the function that gives them History's length is
+tested). **A cost to judge:** in the playlist the length takes room from the second line, so "· 3 tunes"
+can be cut off there.
+
 ## C154 A tune I had played showed only part of its details again in a playlist — fixed 2026-12-20, merged into develop 2026-12-21, checked on the phone 2026-12-21
 
 Reported by me on 2026-12-20, with APK 1753: a saved playlist shows a tune's full details only once I play
