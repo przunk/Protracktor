@@ -7,6 +7,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.snapshots.Snapshot
@@ -52,5 +53,24 @@ class FloatingHeartsScreensTest {
     @Test fun states() {
         picture("dark", AppTheme.DARK)
         picture("light", AppTheme.LIGHT)
+        film("dark", AppTheme.DARK)
+        film("light", AppTheme.LIGHT)
     }
+
+    /** The dock's burst, moment by moment, twice its size. */
+    private fun film(name: String, theme: AppTheme) = render(720, 640, atMillis = 200) {
+        ProtracktorTheme(theme, dynamicColour = false) {
+            val density = androidx.compose.ui.platform.LocalDensity.current
+            androidx.compose.runtime.CompositionLocalProvider(androidx.compose.ui.platform.LocalDensity provides
+                androidx.compose.ui.unit.Density(density.density * 2f, 1f)) {
+                Column(Modifier.fillMaxSize().background(androidx.compose.material3.MaterialTheme.colorScheme.surfaceContainer)) {
+                    for (row in 0..2) androidx.compose.foundation.layout.Row {
+                        for (column in 0..3) com.przunk.protracktor.ui.HeartBurst({ FILM[row * 4 + column] },
+                            Modifier.padding(start = 0.dp).size(44.dp))
+                    }
+                }
+            }
+        }
+    }.saveAs("dock-heart-$name")
+    private val FILM = listOf(.02f, .12f, .26f, .32f, .36f, .4f, .45f, .5f, .56f, .62f, .8f, .94f)
 }

@@ -343,11 +343,8 @@ class FloatingControlsPanelTest {
     private fun caption(text: String) = compose.onNodeWithTag("floating-heart").assertTextEquals(text)
     private fun said() = compose.onNodeWithTag("floating-heart").fetchSemanticsNode()
         .config[androidx.compose.ui.semantics.SemanticsProperties.StateDescription]
-    private fun mark(text: String?) = compose.onNodeWithTag("floating-heart-taps", useUnmergedTree = true).let {
-        if (text == null) it.assertDoesNotExist() else it.assertExists()
-    }
 
-    @Test fun `the heart says at every step what it does and how many taps it needs (B78)`() {
+    @Test fun `the heart says at every step what it does and what the next tap does (B78)`() {
         show()
         for ((member, words) in listOf(
             false to listOf("Add", "Tap twice to add this tune to My list", "Add?", "Added", "Added to My list"),
@@ -355,14 +352,14 @@ class FloatingControlsPanelTest {
         )) {
             compose.runOnIdle { model.value = model.value.copy(heart = heart.copy(member = member)) }
             compose.waitForIdle()
-            caption(words[0]); assertEquals(words[1], said()); mark("2")
-            gesture("heart"); caption(words[2]); mark("1")
+            caption(words[0]); assertEquals(words[1], said())
+            gesture("heart"); caption(words[2])
             gesture("heart")
             // The save is under way, then written, and the tune's membership has turned over.
             compose.runOnIdle { model.value = model.value.copy(heart = heart.copy(member = !member, saving = true)) }
-            compose.waitForIdle(); caption("Saving…"); mark(null)
+            compose.waitForIdle(); caption("Saving…")
             compose.runOnIdle { model.value = model.value.copy(heart = heart.copy(member = !member)); written!!(true) }
-            compose.waitForIdle(); caption(words[3]); assertEquals(words[4], said()); mark(null)
+            compose.waitForIdle(); caption(words[3]); assertEquals(words[4], said())
             settle()
             caption(if (member) "Add" else "Remove")
         }

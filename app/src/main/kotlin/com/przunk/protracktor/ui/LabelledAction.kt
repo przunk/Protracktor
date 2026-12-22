@@ -4,7 +4,6 @@
 package com.przunk.protracktor.ui
 
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.RowScope
@@ -16,7 +15,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.wrapContentSize
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
@@ -214,8 +212,6 @@ internal fun LabelledAction(
      */
     holdFill: () -> Float = { 0f },
     holdGesture: Modifier? = null,
-    /** Drawn over the icon from its top left corner, taking no room of its own. */
-    iconMark: (@Composable () -> Unit)? = null,
 ) {
     val haptics = rememberHaptics()
     val currentClick by rememberUpdatedState(onClick)
@@ -291,17 +287,12 @@ internal fun LabelledAction(
         ) {
             // The same quieter pair as the follow-track navigation button. Using the named
             // content colour with its container keeps contrast intact for dynamic colour schemes.
-            Box {
-                Icon(
-                    imageVector = icon,
-                    contentDescription = null,
-                    tint = LocalContentColor.current,
-                    modifier = if (slim) Modifier.size(SLIM_ICON) else Modifier,
-                )
-                iconMark?.let { mark ->
-                    Box(Modifier.matchParentSize().wrapContentSize(Alignment.TopStart, unbounded = true)) { mark() }
-                }
-            }
+            Icon(
+                imageVector = icon,
+                contentDescription = null,
+                tint = LocalContentColor.current,
+                modifier = if (slim) Modifier.size(SLIM_ICON) else Modifier,
+            )
             Text(
                 text = label,
                 style = MaterialTheme.typography.labelSmall,

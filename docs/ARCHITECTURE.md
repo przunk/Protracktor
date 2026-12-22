@@ -791,6 +791,8 @@ is the row that followed. `PlaybackSchedule.detachedFrom` names that state: prev
 row, `awayFromPlaylist` is true, and Queue dropping that row does not stop the tune. `RemovedPlace` in
 `PlayerUiState` gives the tune back its row, and the cursor, for that one playing; every way of adding goes
 through it. `KeepArm` counts the taps and, after a change, ignores them until two seconds pass without one.
+`DockHeart` is the heart of both docks, offered by `PlayerUiState.canAddPlaying`; its burst follows a press
+only, and with the phone's animations off it is the tick alone for the same time.
 
 `Credits` owns the author rule (B76, C153), read through `TrackRef.displayAuthor` by every place that names
 one: the archive's credit (`Catalogue.creditFor`: Modland's folder read by its measured layout, AMP's

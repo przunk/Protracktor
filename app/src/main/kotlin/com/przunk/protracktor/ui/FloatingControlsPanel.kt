@@ -6,7 +6,6 @@ package com.przunk.protracktor.ui
 import android.content.Context
 import android.os.SystemClock
 import android.view.accessibility.AccessibilityManager
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -14,7 +13,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ColorScheme
@@ -43,7 +41,6 @@ import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -126,8 +123,7 @@ internal fun FloatingControlsPanel(
                     onHeart(change) { written -> if (!written) keep.settle() }
                 }
             },
-            heartDescription, armed = armed != null, announced = armed != null || done != null,
-            tapsLeft = when { heart == null || saving || done != null -> null; armed != null -> 1; else -> 2 }),
+            heartDescription, armed = armed != null, announced = armed != null || done != null),
     )
     val captionHeight = with(LocalDensity.current) { MaterialTheme.typography.labelSmall.lineHeight.toDp() }
     val gridHeight = maxOf(76.dp, captionHeight + 38.dp)
@@ -244,11 +240,10 @@ private data class FloatingAction(
     val description: String? = null,
     val onLongClick: (() -> Unit)? = null,
     val longLabel: String? = null,
-    /** Waiting for the tap that confirms: outlined and said at once, not told by colour alone. */
+    /** Waiting for the tap that confirms: in Play's strong colour, and asking in words as well. */
     val armed: Boolean = false,
     /** A change a screen reader says without being asked. */
     val announced: Boolean = false,
-    val tapsLeft: Int? = null,
 )
 
 private fun keepWindow(context: Context): Long {
@@ -260,28 +255,18 @@ private fun keepWindow(context: Context): Long {
         AccessibilityManager.FLAG_CONTENT_TEXT or AccessibilityManager.FLAG_CONTENT_CONTROLS).toLong()
 }
 
-/**
- * How many taps the heart still needs, at its corner (B78). On trial: how this looks is all here, and
- * TalkBack hears it from the button's own words instead.
- */
-@Composable
-private fun TapsLeft(count: Int) {
-    // The space beside the icon does not grow with the text size.
-    val size = with(LocalDensity.current) { 10.dp.toSp() }
-    Text("$count×", fontSize = size, lineHeight = size, fontWeight = FontWeight.Bold, softWrap = false,
-        modifier = Modifier.offset(x = 23.dp, y = (-1).dp).testTag("floating-heart-taps").clearAndSetSemantics {})
-}
-
 @Composable
 private fun FloatingActionButton(action: FloatingAction, modifier: Modifier) {
-    val outline = if (action.armed) Modifier.border(2.dp, MaterialTheme.colorScheme.onSecondaryContainer,
-        MaterialTheme.shapes.medium) else Modifier
-    LabelledAction(action.icon, action.label, action.onClick,
-        modifier.then(outline).testTag(action.tag).semantics {
-            action.description?.let { stateDescription = it }
-            if (action.announced) liveRegion = LiveRegionMode.Polite
-        },
-        enabled = action.enabled, fillLabelWidth = true,
-        onLongClick = action.onLongClick, longClickLabel = action.longLabel,
-        iconMark = action.tapsLeft?.let { left -> { TapsLeft(left) } })
+    val scheme = MaterialTheme.colorScheme
+    // Always wrapped, armed or not: a button that moved in the tree would lose the press under way.
+    MaterialTheme(colorScheme = if (action.armed) scheme.copy(secondaryContainer = scheme.primary,
+        onSecondaryContainer = scheme.onPrimary) else scheme) {
+        LabelledAction(action.icon, action.label, action.onClick,
+            modifier.testTag(action.tag).semantics {
+                action.description?.let { stateDescription = it }
+                if (action.announced) liveRegion = LiveRegionMode.Polite
+            },
+            enabled = action.enabled, fillLabelWidth = true,
+            onLongClick = action.onLongClick, longClickLabel = action.longLabel)
+    }
 }

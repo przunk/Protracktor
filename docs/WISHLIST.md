@@ -25,15 +25,20 @@ same pair in the floating controls. Built on 2026-12-22 as below; what was check
   blindly while driving.
 - **After removing, the tune plays on** and the button turns back to the plus. Adding it again while it still
   plays puts it back where it was, not at the end.
-- **Dock: a heart with a plus in place of the plus**, for consistency. It only adds, and shows where the plus
-  shows today, so the title loses no room.
+- **Dock: a heart with a plus in place of the plus**, for consistency. It only adds.
 
-**Proposed by the agent and accepted, 2026-12-22**, except that I am not convinced by the `2×` / `1×`: it is
-built to be judged on the phone, and is drawn in one place (`TapsLeft` in `FloatingControlsPanel`):
+**Changed after seeing it on the phone (APK 1768), 2026-12-22:**
 
-- *Showing the two taps:* a small `2×` at the heart's corner. The first tap changes it to `1×`, outlines the
-  button and turns the caption into "Add?" / "Remove?"; the heart stays, where a tick stood before. The
-  captions were measured in both languages at every text size; the English ones needed the button's side margins.
+- **No `2×` / `1×`.** It read as if the tune would be added twice. Instead the first tap gives the button the
+  strong colour Play has in the dock, for as long as the second tap is awaited; the caption still asks "Add?" /
+  "Remove?", so colour is not the only sign.
+- **The dock's heart bursts when pressed**: it cracks, lines fly out, a tick takes its place, and then it is
+  gone, so that it is plain the tune was added. For it to stay gone, the heart shows only while the tune
+  playing is not on the playlist; the plus used to stay after adding, as long as the tune played from Random or
+  Search. A tune added elsewhere takes the heart away without the show.
+
+**Proposed by the agent and accepted, 2026-12-22:**
+
 - *Resetting the count:* starting again from zero is not enough, because four quick taps would add and then
   remove. After adding or removing, the button shows a tick with "Added" / "Removed" and takes no tap until
   about two seconds have passed without one. Then the other heart appears.

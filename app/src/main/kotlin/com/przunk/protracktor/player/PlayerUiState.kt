@@ -229,6 +229,10 @@ data class PlayerUiState(
     val randomMode: Boolean get() = activePlayback.source is QueueSource.Random
     val externalMode: Boolean get() = activePlayback.source == QueueSource.External
     val searchMode: Boolean get() = activePlayback.source is QueueSource.Collection
+    /** Whether the dock offers to add the tune playing: it is not a row of the playlist, nor on it already (B78). */
+    val canAddPlaying: Boolean
+        get() = awayFromPlaylist && current.let { tune -> tune != null && queue.tracks.none { it.sameFileAs(tune) } }
+
     val awayFromPlaylist: Boolean
         get() = manualCurrent || !activePlayback.belongsTo(activePlaylistId) || schedule.detachedFrom(activePlayback)
 

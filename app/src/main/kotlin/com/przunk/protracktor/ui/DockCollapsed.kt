@@ -16,12 +16,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.res.vectorResource
 import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -68,7 +66,7 @@ internal fun Modifier.dockDrag(threshold: Float, act: (DockDrag.Intent) -> Unit)
 /**
  * The collapsed dock (redesign E2, shaped after my sketch of 2026-11-11): the seek bar on its top
  * edge ([EdgeSeekBar]); under it the tune and author, scrolling when they do
- * not fit as on the full dock; **+** when the tune is not in the playlist; a smaller Play/Pause;
+ * not fit as on the full dock; a heart ([DockHeart]) when the tune is not in the playlist; a smaller Play/Pause;
  * Queue as its icon.
  *
  * Tap the tune or drag the dock up to expand; swipe the tune sideways for the next or previous
@@ -154,11 +152,7 @@ internal fun CollapsedDock(
                     modifier = Modifier.dockLine(DockMarquee.scrolls(animatorScale, isStatus = state.loadingTrack)),
                 )
             }
-            if (state.awayFromPlaylist) {
-                IconButton(onClick = onKeep, modifier = Modifier.size(44.dp).testTag("dock-keep")) {
-                    Icon(ImageVector.vectorResource(R.drawable.ic_playlist_heart_plus), stringResource(R.string.a11y_keep_track))
-                }
-            }
+            DockHeart(state.canAddPlaying, loaded?.id, animatorScale, onKeep, Modifier.size(44.dp))
             FilledIconButton(
                 onClick = onPlayPause,
                 enabled = state.canPlay,
