@@ -55,11 +55,15 @@ internal class LoudnessPreparation(
     suspend fun prepare(bytes: ByteArray, name: String, companions: List<Pair<String,ByteArray>>,
         subsong: Int, width: Int, vblank: Boolean = false): Prepared {
         val base=LoudnessProfiles.contentKey(bytes,name,companions,revision(),vblank)
+        // The -1 alias only skips repeated warming. Audible playback always asks its actual index.
+        val key=LoudnessProfiles.key(base,subsong,width)
+        // **A known profile waits for nobody**: the lock is for measuring. Next onto a tune measured ahead
+        // stood behind the measuring of the ones after it (C155).
+        cache.read(key)?.let { return Prepared(base,it) }
         return mutex.withLock {
             coroutineContext.ensureActive()
-            // The -1 alias only skips repeated warming. Audible playback always asks its actual index.
-            val known=cache.read(LoudnessProfiles.key(base,subsong,width))
-            if (known != null) return@withLock Prepared(base,known)
+            // Asked again: it may have been measured while this waited.
+            cache.read(key)?.let { return@withLock Prepared(base,it) }
             val values=try { measure(bytes,name,companions,subsong,width,vblank,null) }
                 catch (cancelled: CancellationException) { throw cancelled }
                 catch (_: Exception) { null }

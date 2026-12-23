@@ -179,7 +179,7 @@ fun PlaylistScreen(
             contentPadding = contentPadding,
             enabled = true,
             modifier = modifier,
-            loadingCurrent = state.loadingTrack,
+            loadingCurrent = state.loadingShown,
         )
     }
 }

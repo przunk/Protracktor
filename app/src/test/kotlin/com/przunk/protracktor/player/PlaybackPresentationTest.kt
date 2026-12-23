@@ -11,6 +11,7 @@ import android.graphics.Typeface
 import android.media.MediaMetadata
 import android.text.Spanned
 import android.text.style.StyleSpan
+import android.media.session.PlaybackState
 import androidx.test.core.app.ApplicationProvider
 import com.przunk.protracktor.AppLanguage
 import com.przunk.protracktor.AppLocale
@@ -108,12 +109,22 @@ class PlaybackPresentationTest {
     @Test fun `raw service context resolves shared loading and idle statuses in the selected app language`() {
         AppLocale.select(context, AppLanguage.POLISH)
         val local = AppLocale.wrap(context)
-        val loading = PlaybackPresentation.contentOf(context, state().copy(loadingTrack = true))
+        val waiting = state().copy(loadingTrack = true, loadingSlow = true)
+        val loading = PlaybackPresentation.contentOf(context, waiting)
         assertEquals(local.getString(R.string.dock_loading), loading.subtitle)
-        assertEquals(loading.subtitle, PlaybackPresentation.metadata(context, state().copy(loadingTrack = true)).description.subtitle.toString())
+        assertEquals(loading.subtitle, PlaybackPresentation.metadata(context, waiting).description.subtitle.toString())
         val idle = PlaybackPresentation.contentOf(context, PlayerUiState())
         assertNull(idle.title)
         assertEquals(local.getString(R.string.dock_idle_subtitle), idle.subtitle)
+    }
+
+    @Test fun `a moment between two tunes changes neither the notification nor the system player (C155)`() {
+        val playing = state().copy(playing = true, loadingTrack = false)
+        val moment = playing.copy(playing = false, loadingTrack = true)
+        assertEquals(PlaybackPresentation.contentOf(context, playing), PlaybackPresentation.contentOf(context, moment))
+        fun shown(state: PlayerUiState) = PlaybackPresentation.playbackState(context, state).let { it.state to it.playbackSpeed }
+        assertEquals("the system's player", PlaybackState.STATE_PLAYING to 1f, shown(moment))
+        assertEquals(PlaybackState.STATE_PAUSED to 0f, shown(moment.copy(loadingSlow = true)))
     }
 
     @Test fun `notification glyph is a flat white silhouette with transparent corners`() {

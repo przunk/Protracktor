@@ -54,7 +54,7 @@ class FloatingControlsActionTest {
             val action = rememberFloatingControlsPermission(available, enabled.value) { _, show -> panelRequests += show }
             PlayerDock(
                 PlayerUiState(queue = PlayQueue(listOf(TrackRef("song", "Song"))).startAt(0),
-                    restored = available, playing = playing, loadingTrack = loading),
+                    restored = available, playing = playing, loadingTrack = loading, loadingSlow = loading),
                 onSeek = {}, onKeep = {}, onExpand = {}, onBrowse = {},
                 onPlayPause = { playTaps++ }, onPrevious = {}, onPreviousFile = {},
                 onNext = {}, onNextFile = {}, onShuffle = {}, onRepeat = {},

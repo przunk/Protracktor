@@ -50,6 +50,8 @@ class NowPlayingSharedTextUiTest {
         compose.onNodeWithText("Song title").assertIsDisplayed()
         compose.onNodeWithText("Author · Amiga · 1992").assertIsDisplayed()
         compose.runOnIdle { state.value = state.value.copy(loadingTrack = true) }
+        compose.onNodeWithText("Author · Amiga · 1992").assertIsDisplayed()
+        compose.runOnIdle { state.value = state.value.copy(loadingSlow = true) }
         compose.onNodeWithText(activity.get().getString(R.string.dock_loading)).assertIsDisplayed()
     }
 

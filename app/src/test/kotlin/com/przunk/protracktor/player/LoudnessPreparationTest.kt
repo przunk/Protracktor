@@ -6,6 +6,7 @@ import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.async
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
 import org.junit.Assert.*
@@ -78,6 +79,21 @@ class LoudnessPreparationTest {
         preparation.prepare(b,"a.mod",emptyList(),1,100)
         preparation.prepare(b,"a.mod",emptyList(),0,0)
         assertEquals(3,calls)
+    }
+    @Test fun `a tune measured ahead does not wait while the one after it is measured (C155)`() = runBlocking {
+        val entered=CountDownLatch(1); val release=CountDownLatch(1)
+        val preparation=LoudnessPreparation(LoudnessProfiles(temporary.newFolder()),{"decoder"}) { _,name,_,_,_,_,_ ->
+            if (name=="after.sid") { entered.countDown(); check(release.await(5,TimeUnit.SECONDS)) }
+            doubleArrayOf(20.0,-23.0,.4,0.0,0.0)
+        }
+        val ahead=preparation.prepare(byteArrayOf(1),"next.mod",emptyList(),-1,100)
+        val measuring=async(Dispatchers.IO) { preparation.prepare(byteArrayOf(2),"after.sid",emptyList(),-1,100) }
+        try {
+            assertTrue(entered.await(5,TimeUnit.SECONDS))
+            val opened=withTimeoutOrNull(1000) { preparation.prepare(byteArrayOf(1),"next.mod",emptyList(),0,100) }
+            assertNotNull("waited for another tune's measurement",opened)
+            assertEquals(ahead,opened)
+        } finally { release.countDown(); measuring.await() }
     }
     @Test fun `a decoder's initial audible subsong warms its actual identity not zero`() = runBlocking {
         val cache=LoudnessProfiles(temporary.newFolder())

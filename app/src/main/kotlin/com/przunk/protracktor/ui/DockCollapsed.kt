@@ -151,7 +151,7 @@ internal fun CollapsedDock(
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 1,
-                    modifier = Modifier.comesInWith(morph).dockLine(DockMarquee.scrolls(animatorScale, isStatus = state.loadingTrack)),
+                    modifier = Modifier.comesInWith(morph).dockLine(DockMarquee.scrolls(animatorScale, isStatus = state.loadingShown)),
                 )
             }
             DockHeart(state.canAddPlaying, loaded?.id, animatorScale, onKeep, Modifier.size(44.dp))
@@ -164,13 +164,13 @@ internal fun CollapsedDock(
             ) {
                 Icon(
                     when {
-                        state.loadingTrack -> PlayerIcons.Stop
-                        state.playing -> PlayerIcons.Pause
+                        state.loadingShown -> PlayerIcons.Stop
+                        state.playingShown -> PlayerIcons.Pause
                         else -> PlayerIcons.Play
                     },
                     stringResource(when {
-                        state.loadingTrack -> R.string.a11y_stop_loading
-                        state.playing -> R.string.a11y_pause
+                        state.loadingShown -> R.string.a11y_stop_loading
+                        state.playingShown -> R.string.a11y_pause
                         else -> R.string.a11y_play
                     }),
                     Modifier.size(22.dp),

@@ -147,31 +147,18 @@ internal class TrackFiles(
     }
 
     /**
-     * Reads [ref] and its companions for opening, saying through [loading] while either is on its way.
+     * Reads [ref] and its companions for opening. [ready] is the read-ahead copy, when there is one.
      *
-     * **Loading lasts until the libraries are in, not until the track is.** A `.miniusf` is a few
-     * hundred bytes and its `.usflib` can be a megabyte from a slow server; with the indicator off
-     * after the track, the wait for the library looked like a tap that did nothing, and each further
-     * tap started the wait again. [ready] is the read-ahead copy: a single-file format then needs no
-     * indicator at all, a USF one shows it while its libraries are read (normally from the cache).
+     * Its caller counts as loading from the press to the first sound, so the wait for a library is part
+     * of it: a `.miniusf` is a few hundred bytes and its `.usflib` can be a megabyte from a slow server.
      */
-    suspend fun readForOpening(ref: TrackRef, ready: ByteArray?, loading: (Boolean) -> Unit): Opening {
-        val bytes = ready ?: run {
-            loading(true)
-            read(ref)
-        }
-        if (bytes == null) {
-            loading(false)
-            return Opening.Unreadable
-        }
-        if (ready != null && Companions.isUsf(bytes)) loading(true)
+    suspend fun readForOpening(ref: TrackRef, ready: ByteArray?): Opening {
+        val bytes = ready ?: read(ref) ?: return Opening.Unreadable
         val companions = try {
             companions(ref, bytes)
         } catch (limit: UsfLibraryTooLarge) {
-            loading(false)
             return Opening.LibraryTooLarge(limit.fileName)
         }
-        loading(false)
         return Opening.Files(bytes, companions)
     }
 

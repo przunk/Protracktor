@@ -66,7 +66,7 @@ internal data class FloatingControlsState(
         const val PROGRESS_STEPS = 400
 
         fun of(state: PlayerUiState) = FloatingControlsState(
-            state.current != null, state.playing, state.loadingTrack,
+            state.current != null, state.playingShown, state.loadingShown,
             state.canGoPrevious, state.canGoNext, PlaylistHeart.of(state),
             state.canGoPreviousFile, state.canGoNextFile, tuneOf(state.current), progressOf(state),
         )

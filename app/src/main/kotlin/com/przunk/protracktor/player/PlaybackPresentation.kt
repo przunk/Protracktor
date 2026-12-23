@@ -37,7 +37,7 @@ internal object PlaybackPresentation {
             NowPlayingText.subtitle(state, local.getString(R.string.dock_loading),
                 local.getString(R.string.dock_idle_subtitle)),
             state.current?.fileName.orEmpty(), state.current?.id.orEmpty(),
-            PlaylistHeart.of(state), state.playing, state.loadingTrack)
+            PlaylistHeart.of(state), state.playingShown, state.loadingShown)
     }
 
     private fun bold(title: String): CharSequence = SpannableString(title).apply {
@@ -75,8 +75,8 @@ internal object PlaybackPresentation {
         if (state.seekable) actions = actions or PlaybackState.ACTION_SEEK_TO
         return PlaybackState.Builder().setActions(actions)
             .apply { PlaylistHeartActions.customAction(context, PlaylistHeart.of(state))?.let { addCustomAction(it) } }
-            .setState(if (state.playing) PlaybackState.STATE_PLAYING else PlaybackState.STATE_PAUSED,
-                (state.positionSeconds * 1000).toLong(), if (state.playing) 1f else 0f)
+            .setState(if (state.playingShown) PlaybackState.STATE_PLAYING else PlaybackState.STATE_PAUSED,
+                (state.positionSeconds * 1000).toLong(), if (state.playingShown) 1f else 0f)
             .build()
     }
 

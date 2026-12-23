@@ -274,58 +274,44 @@ class TrackFilesTest {
     private fun usfTrack() = ByteArray(16).apply { "PSF!".encodeToByteArray().copyInto(this) }
 
     @Test
-    fun `opening a USF track keeps loading on until its library has arrived`() = runBlocking {
+    fun `opening a USF track brings its library with it`() = runBlocking {
         val main = usfTrack()
         val library = usfTrack().also { it[15] = 1 }
-        val loading = mutableListOf<Boolean>()
-        val seenWhileFetching = mutableMapOf<String, Boolean?>()
         val access = Access(main).apply {
             usfReferences = mapOf(main to listOf("bk64.usflib"))
-            onFetch = { url ->
-                seenWhileFetching[url.substringAfterLast('/')] = loading.lastOrNull()
-                fetched = if (url.endsWith(".usflib")) library else main
-            }
+            onFetch = { url -> fetched = if (url.endsWith(".usflib")) library else main }
         }
-        val opening = files(access).readForOpening(track("https://example.org/BK/logo.miniusf"), null) { loading += it }
+        val opening = files(access).readForOpening(track("https://example.org/BK/logo.miniusf"), null)
         assertTrue(opening is TrackFiles.Opening.Files)
         assertEquals(listOf("bk64.usflib"), (opening as TrackFiles.Opening.Files).companions.map { it.first })
-        assertEquals(mapOf("logo.miniusf" to true, "bk64.usflib" to true), seenWhileFetching)
-        assertEquals(false, loading.last())
+        assertSame(library, opening.companions.single().second)
     }
 
     @Test
-    fun `a read-ahead copy shows loading for USF libraries only`() = runBlocking {
+    fun `a read-ahead copy is not read again, only a USF track's library is`() = runBlocking {
         val main = usfTrack()
-        val loading = mutableListOf<Boolean>()
         val access = Access(main).apply { usfReferences = mapOf(main to listOf("bk64.usflib")) }
-        files(access).readForOpening(track("https://example.org/BK/logo.miniusf"), main) { loading += it }
-        assertEquals(listOf(true, false), loading)
+        files(access).readForOpening(track("https://example.org/BK/logo.miniusf"), main)
+        assertEquals(listOf("fetch:https://example.org/BK/bk64.usflib"), access.calls)
 
-        loading.clear()
         val plain = Access(payload)
-        val opening = files(plain).readForOpening(track("https://example.org/tune.mod"), payload) { loading += it }
-        assertTrue(opening is TrackFiles.Opening.Files)
-        assertFalse(true in loading)
+        val opening = files(plain).readForOpening(track("https://example.org/tune.mod"), payload)
+        assertSame(payload, (opening as TrackFiles.Opening.Files).bytes)
         assertTrue(plain.calls.isEmpty())
     }
 
     @Test
-    fun `an unreadable track or an oversized library ends loading and says which`() = runBlocking {
-        val loading = mutableListOf<Boolean>()
+    fun `an unreadable track or an oversized library says which it was`() = runBlocking {
         val gone = Access(payload).apply { fetched = null }
-        assertEquals(TrackFiles.Opening.Unreadable,
-            files(gone).readForOpening(track("https://example.org/gone.mod"), null) { loading += it })
-        assertEquals(listOf(true, false), loading)
+        assertEquals(TrackFiles.Opening.Unreadable, files(gone).readForOpening(track("https://example.org/gone.mod"), null))
 
-        loading.clear()
         val main = usfTrack()
         val huge = Access(main).apply { usfReferences = mapOf(main to listOf("big.usflib")) }
         val opening = TrackFiles(huge, Dispatchers.Unconfined) {}.let { files ->
             huge.onFetch = { url -> if (url.endsWith(".usflib")) huge.fetched = ByteArray(33 * 1024 * 1024) }
-            files.readForOpening(track("https://example.org/N64/t.miniusf"), null) { loading += it }
+            files.readForOpening(track("https://example.org/N64/t.miniusf"), null)
         }
         assertEquals(TrackFiles.Opening.LibraryTooLarge("big.usflib"), opening)
-        assertEquals(false, loading.last())
     }
 
     @Test

@@ -244,7 +244,7 @@ fun PlayerDock(
                                 // rather than consuming its entire width.
                                 modifier = Modifier.weight(1f).widthIn(min = 64.dp)
                                     .align(Alignment.CenterVertically).comesInWith(morph).dockLine(
-                                        DockMarquee.scrolls(animatorScale, isStatus = state.loadingTrack)),
+                                        DockMarquee.scrolls(animatorScale, isStatus = state.loadingShown)),
                                 style = MaterialTheme.typography.bodyMedium,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 maxLines = 1,
@@ -318,15 +318,15 @@ fun PlayerDock(
                     // that would restart the same download is the one press nobody wants twice.
                     Icon(
                         imageVector = when {
-                            state.loadingTrack -> PlayerIcons.Stop
-                            state.playing -> PlayerIcons.Pause
+                            state.loadingShown -> PlayerIcons.Stop
+                            state.playingShown -> PlayerIcons.Pause
                             else -> PlayerIcons.Play
                         },
                         modifier = Modifier.size(34.dp),
                         contentDescription = stringResource(
                             when {
-                                state.loadingTrack -> R.string.a11y_stop_loading
-                                state.playing -> R.string.a11y_pause
+                                state.loadingShown -> R.string.a11y_stop_loading
+                                state.playingShown -> R.string.a11y_pause
                                 else -> R.string.a11y_play
                             }
                         ),

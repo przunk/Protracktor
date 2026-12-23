@@ -121,6 +121,21 @@ class DockCollapseUiTest {
         compose.onNodeWithTag("dock-collapsed-play").assertIsNotEnabled()
     }
 
+    @Test fun `both docks keep Pause over a moment's wait and offer Stop for a longer one (C155)`() {
+        show()
+        for (small in listOf(false, true)) {
+            collapsed.value = small
+            state.value = state.value.copy(playing = false, loadingTrack = true, loadingSlow = false)
+            frame()
+            compose.onNodeWithContentDescription(text(R.string.a11y_pause)).assertExists()
+            compose.onNodeWithText(text(R.string.dock_loading)).assertDoesNotExist()
+            state.value = state.value.copy(loadingSlow = true)
+            frame()
+            compose.onNodeWithContentDescription(text(R.string.a11y_stop_loading)).assertExists()
+            compose.onNodeWithText(text(R.string.dock_loading)).assertExists()
+        }
+    }
+
     @Test fun `the collapsed bar seeks, and Play, Queue and the heart are there`() {
         collapsed.value = true
         // Playing from Random and not on the playlist, so the heart is offered.

@@ -728,7 +728,7 @@ fun ProtracktorApp(
                         // current track is the queue's, not the playlist's.
                         playingId = state.current?.id?.takeUnless { state.manualCurrent },
                         // What is being fetched, so its row says so by breathing (`docs/WISHLIST.md` B32).
-                        loadingId = state.current?.id?.takeIf { state.loadingTrack && !state.manualCurrent },
+                        loadingId = state.current?.id?.takeIf { state.loadingShown && !state.manualCurrent },
                         onEnqueue = { track -> viewModel.enqueueTrack(track, browse.domain == BrowseDomain.HISTORY) },
                         // Whose folder, while the dice waits under it — from the moment the jump lands,
                         // not only once something here is playing.

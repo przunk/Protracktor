@@ -886,6 +886,7 @@ class PlaybackController private constructor(private val context: Context) {
         // there is a stale one.
         ScanNotification.clear(context)
 
+        scope.launch { LoadingMark.follow(_state) }
         playlistSession.restore()
         // One loop drives both the progress bar and end-of-track handling. The native side flags
         // completion rather than calling back, so something has to look; since the progress bar
@@ -2356,8 +2357,11 @@ class PlaybackController private constructor(private val context: Context) {
 
     private fun randomNext(placement: SchedulePlacement = SchedulePlacement.APPEND, autoPlay: Boolean = true) {
         val epoch = ++playbackEpoch
-        stopPlayback()
+        // One update, and before anything else. The end-of-track poll reads `playing` (C35), and whoever
+        // follows the state must not see a tune that neither plays nor is on its way (C155).
         _state.update { it.copy(playing = false, loadingTrack = true, schedule = it.schedule.finishCurrent()) }
+        // The next picks were read ahead for exactly this step.
+        stopPlayback(keepReadAhead = true)
         launchRandomAdvance(epoch, placement, autoPlay)
     }
 
@@ -3464,6 +3468,8 @@ class PlaybackController private constructor(private val context: Context) {
     fun togglePlayPauseTo(play: Boolean) {
         if (!play && alarmBootstrap != null) { cancelPendingPlayback(); return }
         if (play == _state.value.playing) return
+        // Already on its way: a toggle would call it off, and this is no request to stop.
+        if (play && _state.value.loadingTrack) return
         togglePlayPause()
     }
 
@@ -3570,10 +3576,7 @@ class PlaybackController private constructor(private val context: Context) {
             QueueStep.RandomNext -> if (!ended && _browse.value.randomUnheard && !randomHistory.nextIsRecorded &&
                 !_state.value.loadingTrack && (_state.value.playing || track != null)) {
                 lookThenNext(placement, autoPlay)
-            } else {
-                _state.update { it.copy(playing = false) }
-                randomNext(placement, autoPlay)
-            }
+            } else randomNext(placement, autoPlay)
             QueueStep.RandomPrevious -> randomPrevious(placement, autoPlay)
             QueueStep.Replay -> {
                 val playing = track?.restart() ?: false
@@ -3635,7 +3638,8 @@ class PlaybackController private constructor(private val context: Context) {
         if (alarmBlocksPlayback { startActualPlayback(ref) }) return
         ++playbackEpoch
         installPendingRetry(ref)
-        _state.update { it.copy(playing = false, positionSeconds = 0.0, durationSeconds = 0.0,
+        // On its way from here to the first sound; [load] takes the mark down.
+        _state.update { it.copy(playing = false, loadingTrack = true, positionSeconds = 0.0, durationSeconds = 0.0,
             metadata = emptyMap(), subsong = 0, subsongCount = 1, schedule = it.schedule.resumeCurrent()) }
         load(ref)
     }
@@ -3811,11 +3815,11 @@ class PlaybackController private constructor(private val context: Context) {
         listening.forget()
         listeningTrack = null
         val historyGeneration = historyWrites.generation
-        openJob?.cancel()
+        cancelOpening()
         // A seek belongs to the tune it was made on; a new tune ends it.
         seekGeneration++
         _state.update { it.copy(seekingTo = null, seekSlow = false) }
-        openJob = scope.launch {
+        val opening = scope.launch(start = kotlinx.coroutines.CoroutineStart.LAZY) {
             closeCurrentTrack()
 
             // Already read while the previous track was playing, which is the whole point.
@@ -3823,10 +3827,10 @@ class PlaybackController private constructor(private val context: Context) {
             // copy of it helps nobody.
             val ready = readAhead.take(ref.id)
 
-            val opening = trackFiles.readForOpening(ref, ready) { on -> _state.update { it.copy(loadingTrack = on) } }
+            val read = trackFiles.readForOpening(ref, ready)
             ensureActive()
 
-            val (bytes, companions) = when (opening) {
+            val (bytes, companions) = when (read) {
                 TrackFiles.Opening.Unreadable -> {
                     val failure = if (ref.id.startsWith("amp://")) {
                         localized.getString(if (Amp.access.enabled) R.string.notice_amp_unavailable else R.string.notice_amp_disabled)
@@ -3836,11 +3840,11 @@ class PlaybackController private constructor(private val context: Context) {
                     return@launch
                 }
                 is TrackFiles.Opening.LibraryTooLarge -> {
-                    say(Message(localized.getString(R.string.notice_usf_library_too_large, opening.fileName), failure = true))
+                    say(Message(localized.getString(R.string.notice_usf_library_too_large, read.fileName), failure = true))
                     if (_state.value.randomMode && !_state.value.manualCurrent) skipFailedRandomPick()
                     return@launch
                 }
-                is TrackFiles.Opening.Files -> opening.bytes to opening.companions
+                is TrackFiles.Opening.Files -> read.bytes to read.companions
             }
             if (Companions.isUsf(bytes)) refreshOnPhone()
             // A cancelled dispatcher handoff can discard the result after native allocation.
@@ -3902,8 +3906,6 @@ class PlaybackController private constructor(private val context: Context) {
             val described = opened.describe()
             val measuredWidth=_state.value.stereoMix.widthPercent
             val openedSubsong=described["subsong"]?.toIntOrNull() ?: 0
-            // Keep the existing cancel-on-second-press rule alive during optional analysis too.
-            _state.update { it.copy(loadingTrack=true) }
             // Keep the unopened-for-playback handle private across suspension: subsong controls
             // must not start it before its metadata, lengths and normalization are ready.
             val prepared=opened.prepareOrClose {
@@ -3915,7 +3917,6 @@ class PlaybackController private constructor(private val context: Context) {
                 }
             }
             ensureActive()
-            _state.update { it.copy(loadingTrack=false) }
             if (!audioFocus.acquire()) {
                 opened.close()
                 _state.update { it.copy(message = Message(localized.getString(R.string.notice_audio_busy), failure = true)) }
@@ -3984,6 +3985,7 @@ class PlaybackController private constructor(private val context: Context) {
             _state.update {
                 it.copy(
                     playing = started,
+                    loadingTrack = false,
                     metadata = merged(described, fromDatabase),
                     // Where the backend actually opened, which is not always the beginning. A HES
                     // or KSS file often has nothing at track 0, so `GmeBackend` starts at the first
@@ -4007,6 +4009,17 @@ class PlaybackController private constructor(private val context: Context) {
 
             prefetchUpcoming()
         }
+        openJob = opening
+        // However the opening ends, the mark goes with it, unless something newer has taken over.
+        opening.invokeOnCompletion { if (openJob === opening) _state.update { it.copy(loadingTrack = false) } }
+        opening.start()
+    }
+
+    /** Let go of first: the mark now belongs to whatever comes next, and the ending of this one must not take it down. */
+    private fun cancelOpening() {
+        val opening = openJob
+        openJob = null
+        opening?.cancel()
     }
 
     /**
@@ -4223,14 +4236,13 @@ class PlaybackController private constructor(private val context: Context) {
             .distinctBy { it.id }.take(READ_AHEAD))
     }
 
-    private fun stopPlayback() {
+    private fun stopPlayback(keepReadAhead: Boolean = false) {
         sampleListening()
         listening.forget()
         listeningTrack = null
         // Retire the old native/file open whenever an explicit playback command moves on.
-        openJob?.cancel()
-        openJob = null
-        readAhead.clear()
+        cancelOpening()
+        if (!keepReadAhead) readAhead.clear()
         closeCurrentTrack()
         // A retry cannot resurrect the abandoned source.
         pendingRetry = null

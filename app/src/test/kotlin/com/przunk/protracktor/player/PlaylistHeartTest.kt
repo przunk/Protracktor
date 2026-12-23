@@ -35,7 +35,9 @@ class PlaylistHeartTest {
         assertNull(PlaylistHeart.of(state().copy(restored = false)))
         assertNull(PlaylistHeart.of(state().copy(activePlaylistId = 0)))
         assertNull(PlaylistHeart.of(state().copy(playlists = emptyList())))
-        assertNull(PlaylistHeart.of(state().copy(loadingTrack = true)))
+        assertNull(PlaylistHeart.of(state().copy(loadingTrack = true, loadingSlow = true)))
+        // It does not go and come back over a moment's wait; the request names the tune all the same (C155).
+        assertEquals(PlaylistHeart.of(state()), PlaylistHeart.of(state().copy(loadingTrack = true)))
         assertNull(PlaylistHeart.of(state().copy(queue = PlayQueue(emptyList()), playback = null)))
     }
 
@@ -93,7 +95,7 @@ class PlaylistHeartTest {
         f.saver.add(PlaylistHeart.Request("other", 7))
         f.saver.add(PlaylistHeart.Request(played.id, 8))
         f.saver.add(null)
-        f.player.value = f.player.value.copy(loadingTrack = true)
+        f.player.value = f.player.value.copy(loadingTrack = true, loadingSlow = true)
         f.saver.add(PlaylistHeart.Request(played.id, 7))
         assertTrue(f.writes.isEmpty())
         assertEquals(listOf(first), f.player.value.queue.tracks)
