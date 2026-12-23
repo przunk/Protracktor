@@ -130,11 +130,14 @@ other archives.
 Every server the app's code names was compared with the policy: none is missing.
 
 **Checked on the host:** `NextTuneControllerTest` plays Random from AMP through the real controller, from the number
-AMP is asked for to the next tune playing at once; `PlaybackReadAheadTest` holds AMP to the same rule as the others.
+AMP is asked for to the next tune playing at once; `PlaybackReadAheadTest` holds AMP to the same rule as the others,
+and `LegalTextTest` the policy to what it now says. 1,953 tests, the other checks and lint without errors on
+`a8cdbf86`, the commit of the release APK 1790 (`dist/evidence/b81/`); two guards broken and caught.
 
-**Not checked:** anything on the phone, or a request to AMP itself: this machine cannot fetch its files.
+**Not checked:** anything on the phone, or a request to AMP itself; none was made from here.
 
-**Mine to do:** put the new description into Play Console and publish the policy's page.
+**Mine to do:** put the new description into Play Console. The policy Play links to is the file on `master`, so it
+changes when a release is pushed.
 
 ## C155 In Random every new tune was shown loading, though it was already here — fixed and merged into develop 2026-12-23, not checked on the phone
 
