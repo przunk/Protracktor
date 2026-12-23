@@ -114,7 +114,7 @@ and whether its map is newer than the one of 2026-11-22.
 **Closed 2026-12-05:** the phone was running an older build than APK 1709, as I found in Settings → About;
 with 1709 the folders are there, MTM among them.
 
-## C156 At Next in Random the line under the title goes out and comes back — fixed on `fix/c156-line-under-title`, waits for the phone, found 2026-12-23
+## C156 At Next in Random the line under the title goes out and comes back — fixed, merged into develop and checked on the phone 2026-12-23
 
 Reported by me on 2026-12-23, with APK 1790: pressing Next in Random shows the second line for a fraction of a second,
 then it disappears and fades in.
@@ -132,7 +132,10 @@ in after them. Where the line becomes another one, as after "Loading…", the ol
 can be read. The first build faded one into the other evenly, and in its pictures the two were a smudge.
 
 **Checked on the host:** the rule by itself, each place that shows the line in the real shell or on its own screen, and
-pictures of both docks moment by moment, looked at by the agent. **Not checked:** how it looks in motion, on the phone.
+pictures of both docks moment by moment, looked at by the agent. 1,971 tests, the other checks and lint without errors on
+`4afca0d0`, the commit of the release APK 1794 (`dist/evidence/c156/`); 16 guards broken and caught.
+
+**On the phone, 2026-12-23** (APK 1794), as I reported: fine at Next in Random, after "Loading…", and in Browse's rows.
 
 ## B81 AMP's next tunes are fetched ahead — built, checked on the phone and merged into develop 2026-12-23
 
