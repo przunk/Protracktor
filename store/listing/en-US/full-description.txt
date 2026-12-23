@@ -9,7 +9,7 @@ Supported families include:
 • Atari 8-bit SAP and related tracker formats
 • Commodore 64 SID, with subsong lengths from the HVSC database
 • Amiga: AHX and HVL, and custom formats such as TFMX, Jochen Hippel, David Whittaker, Future Composer and Sonic Arranger through the UADE emulator, whose replay routines are downloaded on request
-• console and 8-bit computer formats including NSF, GBS, SPC, VGM, HES, AY and KSS
+• console and 8-bit computer formats including NSF, GBS, SPC, Nintendo 64 USF, VGM, HES, AY and KSS
 
 Online archives you can browse:
 • Modland, indexed for offline browsing

@@ -1,3 +1,4 @@
-New: AMP files modules under their real composers, co-authors included, and plays the modules it marks as VBL at the right speed.
-Floating controls: Keep asks for a second tap, a line shows the tune, and the panel takes the app's colours.
-Fixed: bookmarked AMP authors open after the change; Search's "showing N of about M" no longer stays in folders; alarm titles keep accented letters; titles are not downloaded in the background on mobile data under "Cache folders ahead: Wi-Fi only".
+New: Nintendo 64 music (USF). Lists show how long a tune lasts, and a playlist its total. Random can skip what you have heard. Track volume: Maximised, Even or As decoded, plus left/right balance.
+Floating controls: a heart adds the tune or removes it, and a line shows progress.
+Better: Next starts at once more often; messages no longer cover the list; a played tune keeps its title, author and length in every playlist.
+Fixed: AMP's XM, IT and S3M modules appear in Browse.

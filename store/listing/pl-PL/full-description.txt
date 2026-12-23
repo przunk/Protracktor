@@ -9,7 +9,7 @@ Obsługiwane rodziny formatów:
 • Atari 8-bit: SAP i powiązane formaty trackerowe
 • Commodore 64: SID, z długościami podutworów z bazy HVSC
 • Amiga: AHX i HVL oraz formaty autorskie, między innymi TFMX, Jochen Hippel, David Whittaker, Future Composer i Sonic Arranger, przez emulator UADE, którego procedury odtwarzające są pobierane na życzenie
-• formaty konsol i komputerów 8-bitowych, między innymi NSF, GBS, SPC, VGM, HES, AY i KSS
+• formaty konsol i komputerów 8-bitowych, między innymi NSF, GBS, SPC, Nintendo 64 USF, VGM, HES, AY i KSS
 
 Archiwa internetowe do przeglądania:
 • Modland, indeksowany do przeglądania offline

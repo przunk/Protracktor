@@ -1,3 +1,4 @@
-Nowe: AMP układa moduły według prawdziwych autorów, ze współautorami, i gra oznaczone jako VBL we właściwym tempie.
-Pływające przyciski: Zapisz wymaga drugiego stuknięcia, linia pokazuje utwór, a panel ma kolory aplikacji.
-Poprawki: zapisane miejsca z AMP otwierają się po zmianie; napis wyszukiwania „… z około …” nie zostaje w folderach; tytuły w budziku zachowują polskie litery; tytuły nie pobierają się w tle przez dane komórkowe przy „Pobieraj foldery z wyprzedzeniem: Tylko Wi-Fi”.
+Nowe: muzyka z Nintendo 64 (USF). Listy pokazują długość utworu, a playlista łączny czas. Losuj może pomijać już przesłuchane. Głośność utworów: Maksymalna, Wyrównana lub Bez zmian, oraz balans.
+Pływające przyciski: serce dodaje lub usuwa utwór, a linia pokazuje postęp.
+Lepiej: następny utwór częściej rusza od razu; komunikaty nie zasłaniają listy; odtworzony utwór zachowuje tytuł, autora i długość w każdej playliście.
+Poprawki: moduły XM, IT i S3M z AMP są w Przeglądaj.
