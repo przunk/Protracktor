@@ -6,6 +6,7 @@ import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
@@ -124,11 +125,12 @@ fun QueueScreen(
                         fadeOutSpec = tween(160),
                     ).testTag("playback-row-${row.key}").then(
                         if (dragging) Modifier.zIndex(1f).graphicsLayer { translationY = reorder.offset } else Modifier)) {
+                    val morph = rememberTitleMorph(track.id, track.title)
                     ListItem(
-                        headlineContent = { Text(track.title, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                        headlineContent = { MorphingTitle(track.title, morph, Modifier.fillMaxWidth(), Modifier.fillMaxWidth(),
                             fontWeight = if (row.playing) FontWeight.Bold else FontWeight.Normal) },
                         supportingContent = lines[index].takeIf { it.isNotBlank() }?.let { line ->
-                            { Text(line, maxLines = 1, overflow = TextOverflow.Ellipsis) } },
+                            { Text(line, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.comesInWith(morph)) } },
                         leadingContent = { Column {
                             if (row.playing) Icon(PlayerIcons.Play, stringResource(R.string.a11y_now_playing_row), Modifier.size(24.dp))
                             if (manual != null) Icon(PlayerIcons.QueueAdd, stringResource(R.string.queue_manual_current),

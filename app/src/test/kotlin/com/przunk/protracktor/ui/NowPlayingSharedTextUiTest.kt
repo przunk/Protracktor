@@ -53,9 +53,9 @@ class NowPlayingSharedTextUiTest {
         compose.onNodeWithText(activity.get().getString(R.string.dock_loading)).assertIsDisplayed()
     }
 
-    private fun details(track: TrackRef, vararg metadata: Pair<String, String>) {
+    private fun details(track: TrackRef, vararg metadata: Pair<String, String>, known: Map<String, String> = emptyMap()) {
         activity.get().setContent { MaterialTheme { NowPlaying(PlayerUiState(queue = PlayQueue(listOf(track)).startAt(0),
-            metadata = mapOf(*metadata)), onSeek = {}, onShowInPlaylist = {}, onShowNeighbours = {}, onShareFile = {},
+            metadata = mapOf(*metadata), learnedTitles = known), onSeek = {}, onShowInPlaylist = {}, onShowNeighbours = {}, onShareFile = {},
             onShareAudio = {}, onShareLink = {}) } }
         compose.waitForIdle()
     }
@@ -72,6 +72,15 @@ class NowPlayingSharedTextUiTest {
         // Said once: the author and the year have no row of their own.
         compose.onNodeWithText("Treks").assertDoesNotExist()
         compose.onNodeWithText("1992").assertDoesNotExist()
+    }
+
+    /** B80: a catalogue's row brings only the file's name, while History knows the title. */
+    @Test fun `a tune heard before is under its title before its file is opened`() {
+        details(TrackRef("song", "elysium.mod", subtitle = "Modland/Protracker/Jester", author = "Jester"),
+            known = mapOf("song" to "Elysium"))
+        compose.onNodeWithText("Elysium").assertIsDisplayed()
+        compose.onNodeWithText("elysium.mod").assertDoesNotExist()
+        compose.onNodeWithText("Modland/Protracker/Jester/elysium.mod").assertExists()
     }
 
     @Test fun `an artist the file names differently keeps its row, and nothing known leaves no line`() {

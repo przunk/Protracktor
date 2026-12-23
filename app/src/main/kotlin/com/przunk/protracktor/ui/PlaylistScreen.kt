@@ -575,10 +575,11 @@ private fun TrackRow(
         .filter { it.isNotBlank() }
         .joinToString(" · ")
 
+    val morph = rememberTitleMorph(track.id, track.title)
     ListItem(
-        headlineContent = { Text(track.title, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+        headlineContent = { MorphingTitle(track.title, morph, Modifier.fillMaxWidth(), Modifier.fillMaxWidth()) },
         supportingContent = subtitle.takeIf { it.isNotBlank() }?.let {
-            { Text(it, maxLines = 1, overflow = TextOverflow.Ellipsis) }
+            { Text(it, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.comesInWith(morph)) }
         },
         leadingContent = {
             // The checkbox takes the ordinal's slot, which is already reserved and already this

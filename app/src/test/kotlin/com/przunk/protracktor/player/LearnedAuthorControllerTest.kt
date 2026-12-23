@@ -192,6 +192,15 @@ class LearnedAuthorControllerTest {
 
     private val store get() = ReflectionHelpers.getField<com.przunk.protracktor.data.LibraryStore>(controller, "store")
 
+    /** B80: only a title read out of the file just now is new; one the row had is not, whatever else was learned. */
+    @Test fun `a title just read is marked as learned, an author or a length alone is not`() {
+        open(exp, mapOf("title" to exp.title), "Someone", lengthMs = 5_000)
+        assertEquals(null, state.value.justLearned)
+        open(elysium, mapOf("title" to "elysium (remix)"), null)
+        assertEquals(elysium.id, state.value.justLearned?.id)
+        assertEquals("elysium (remix)", state.value.queue.tracks[1].title)
+    }
+
     /** C154: learned once, kept with the tune -- in a playlist that is not the open one too. */
     @Test fun `what opening a tune teaches reaches a playlist that is not open`() {
         val other = runBlocking { store.createPlaylist("Other").also { store.replaceTracks(it, listOf(elysium)) } }

@@ -4064,7 +4064,9 @@ class PlaybackController private constructor(private val context: Context) {
             return improved
         }
 
-        _state.update { it.withLearnedTrack(improved) }
+        _state.update { state ->
+            state.withLearnedTrack(improved).let { if (newTitle == ref.title) it else it.copy(justLearned = JustLearned(ref.id)) }
+        }
         // Written straight away rather than waiting for the user to press Save: this is not one of
         // their edits, it is the app learning something, and losing it would mean relearning it on
         // every launch.

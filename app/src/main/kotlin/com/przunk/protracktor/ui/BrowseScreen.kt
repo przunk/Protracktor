@@ -1770,13 +1770,14 @@ private fun BrowseTrackRow(
     var sharing by remember { mutableStateOf(false) }
     val shares = ShareActions(file = onShareFile, audio = onShareAudio, link = onShareLink, protracktor = onSendToWeb)
 
+    val morph = rememberTitleMorph(track.id, track.title)
     ListItem(
-        headlineContent = { Text(track.title, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+        headlineContent = { MorphingTitle(track.title, morph, Modifier.fillMaxWidth(), Modifier.fillMaxWidth()) },
         supportingContent = (if (showFileName) com.przunk.protracktor.player.LearnedTitles.sourceLine(track)
             else track.subtitle).takeIf { it.isNotBlank() }?.let { where ->
             // The full source rather than just the author: in a search result the question is
             // "which one is this", and two tunes with one name are told apart by where they live.
-            { Text(where, maxLines = 1, overflow = TextOverflow.Ellipsis) }
+            { Text(where, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.comesInWith(morph)) }
         },
         // The slot is always here, empty or not. Letting it appear along with the checkbox made
         // every row grow the moment selection started, so the list jumped by more than a row --
