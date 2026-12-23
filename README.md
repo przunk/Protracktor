@@ -7,13 +7,16 @@
 An Android player for the music formats of retro platforms — Amiga, Atari ST, Atari 8-bit,
 Commodore 64, ZX Spectrum and the 8/16-bit consoles.
 
+**[Get Protracktor on Google Play](https://play.google.com/store/apps/details?id=com.przunk.protracktor)**
+— for Android 10 and newer.
+
 The design centres on keeping your place, multiple saved playlists, shuffle with a history, and
 browsing without replacing what is playing. The active playback context and manual queue are
 independent of the list currently on screen.
 
-**Protracktor is in closed testing on Google Play.** This README describes the current development
-code; a tagged release or deployed browser copy can have fewer features. Prepared store bundles,
-their versions, exact source commits/tags and hashes are recorded in
+This README describes the current development code; the version on Google Play, a tagged release or a
+deployed browser copy can have fewer features. Prepared store bundles, their versions, exact source
+commits/tags and hashes are recorded in
 [`store/play-console/releases.md`](store/play-console/releases.md) by `scripts/release.sh`.
 Preparing a bundle or creating a tag does not establish upload or publication. Current release
 and verification status is tracked in [`docs/STATUS.md`](docs/STATUS.md).
