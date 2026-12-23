@@ -114,7 +114,20 @@ and whether its map is newer than the one of 2026-11-22.
 **Closed 2026-12-05:** the phone was running an older build than APK 1709, as I found in Settings → About;
 with 1709 the folders are there, MTM among them.
 
-## B81 AMP's next tunes are fetched ahead — built 2026-12-23 on `feature/b81-amp-read-ahead`, not checked on the phone
+## C156 At Next in Random the line under the title goes out and comes back — open, found 2026-12-23
+
+Reported by me on 2026-12-23, with APK 1790: pressing Next in Random shows the second line for a fraction of a second,
+then it disappears and fades in.
+
+**Cause**, from the code: when a title is learned, the line under it comes in from nothing together with the morph
+(B80). While an opening was always said to be loading, that line really was new. Since C155 the author and the platform
+are there from the press, so the effect puts them out first and then brings in, as a rule, the same text.
+
+**Agreed:** what is already there stays, and only what is new comes in, such as the year, which is known once the file
+is open. The whole line comes in only where there was none, or where the author changed. The same in both docks, Now
+Playing and the lists.
+
+## B81 AMP's next tunes are fetched ahead — built, checked on the phone and merged into develop 2026-12-23
 
 What was decided and why is in `docs/WISHLIST.md` B81. While a tune plays, the next one of a playlist and the next
 three of Random or the queue are now fetched from AMP too, so Next starts them without a wait, as C155 did for the
@@ -134,12 +147,13 @@ AMP is asked for to the next tune playing at once; `PlaybackReadAheadTest` holds
 and `LegalTextTest` the policy to what it now says. 1,953 tests, the other checks and lint without errors on
 `a8cdbf86`, the commit of the release APK 1790 (`dist/evidence/b81/`); two guards broken and caught.
 
-**Not checked:** anything on the phone, or a request to AMP itself; none was made from here.
+**On the phone, 2026-12-23** (APK 1790), as I reported: it works, with one remark, C156 above. Merged into `develop`
+the same day (`cfc522e7`) at my word.
 
-**Mine to do:** put the new description into Play Console. The policy Play links to is the file on `master`, so it
+**Mine to do:** put the new description into Play Console; its list of archives now names AMP, which it had left out. The policy Play links to is the file on `master`, so it
 changes when a release is pushed.
 
-## C155 In Random every new tune was shown loading, though it was already here — fixed and merged into develop 2026-12-23, not checked on the phone
+## C155 In Random every new tune was shown loading, though it was already here — fixed, merged into develop and checked on the phone 2026-12-23
 
 Reported by me on 2026-12-23, with APK 1783: in Random each new tune blinks as loading, even when the one before it
 has been playing for two minutes. What I expect: Next plays the next pick at once and without a blink, unless it had
@@ -177,8 +191,9 @@ controls, the notification, the hearts and the volume measurement have cases of 
 without errors on `6d9667e0` (`dist/evidence/c155/gate.log`), the commit of the release APK 1786; 19 guards broken
 once each and caught (`breaks.log`, `breaks-2.log`).
 
-**Not checked:** anything on the phone. Half a second was chosen without measuring how long an opening takes there; a
-tune that needs a little longer would still blink. That the rows breathe by the same rule has no test.
+**On the phone, 2026-12-23** (APK 1790), as I reported: it works, with one remark, C156 above. Half a second was chosen
+without measuring how long an opening takes there; a tune that needs a little longer would still blink. That the rows
+breathe by the same rule has no test.
 
 Merged into `develop` on 2026-12-23 (`63e86702`) at my word, before anything from the phone was recorded.
 

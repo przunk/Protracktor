@@ -10,7 +10,7 @@ been overtaken by work already done, it says so.
 
 ---
 
-## B81. AMP's next tunes fetched ahead, like the other archives' — decided 2026-12-23
+## B81. AMP's next tunes fetched ahead, like the other archives' — merged into develop 2026-12-23, checked on the phone, decided 2026-12-23
 
 Follows C155 (a tune in Random was shown loading though it was already here). While one tune plays, the app fetches
 the next one of a playlist and the next three of Random, from every archive but AMP; an AMP tune still loads when its

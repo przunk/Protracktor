@@ -13,6 +13,7 @@ Obsługiwane rodziny formatów:
 
 Archiwa internetowe do przeglądania:
 • Modland, indeksowany do przeglądania offline
+• AMP (Amiga Music Preservation), indeksowany do przeglądania offline
 • ASMA, kolekcja Atari 8-bit
 • The Mod Archive, przeszukiwany na żywo
 • UnExoticA, muzyka z gier na Amigę

@@ -13,6 +13,7 @@ Supported families include:
 
 Online archives you can browse:
 • Modland, indexed for offline browsing
+• AMP (Amiga Music Preservation), indexed for offline browsing
 • ASMA, the Atari 8-bit collection
 • The Mod Archive, searched live
 • UnExoticA, Amiga game soundtracks
