@@ -149,7 +149,9 @@ the phone Random draws them often.
 controller, on a stand-in for the native engine, and follows every state on the way: Random, Random under "Not heard
 yet", a list, a pick not here yet, Next over a pick still loading, a pick and a tune in a list that cannot be read, a
 USF tune waiting for its library, Pause and Play in the meantime, a tune that ends. The docks, the floating
-controls, the notification, the hearts and the volume measurement have cases of their own.
+controls, the notification, the hearts and the volume measurement have cases of their own. 1,952 tests and lint
+without errors on `6d9667e0` (`dist/evidence/c155/gate.log`), the commit of the release APK 1786; 19 guards broken
+once each and caught (`breaks.log`, `breaks-2.log`).
 
 **Not checked:** anything on the phone. Half a second was chosen without measuring how long an opening takes there; a
 tune that needs a little longer would still blink. That the rows breathe by the same rule has no test.
