@@ -69,7 +69,6 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
 import com.przunk.protracktor.R
@@ -576,11 +575,10 @@ private fun TrackRow(
         .joinToString(" · ")
 
     val morph = rememberTitleMorph(track.id, track.title)
+    val lineChange = rememberLineChange(track.id, subtitle, animates = morph != null)
     ListItem(
         headlineContent = { MorphingTitle(track.title, morph, Modifier.fillMaxWidth(), Modifier.fillMaxWidth()) },
-        supportingContent = subtitle.takeIf { it.isNotBlank() }?.let {
-            { Text(it, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.comesInWith(morph)) }
-        },
+        supportingContent = subtitle.takeIf { it.isNotBlank() }?.let { { LineUnderTitle(it, lineChange) } },
         leadingContent = {
             // The checkbox takes the ordinal's slot, which is already reserved and already this
             // size -- so entering selection moves nothing (`docs/ARCHITECTURE.md` §17). The

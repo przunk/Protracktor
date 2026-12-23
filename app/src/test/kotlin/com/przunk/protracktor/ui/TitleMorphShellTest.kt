@@ -5,6 +5,7 @@ package com.przunk.protracktor.ui
 import android.app.Application
 import android.os.Looper
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.*
 import com.przunk.protracktor.Appearance
 import com.przunk.protracktor.data.HistoryStore
@@ -131,6 +132,90 @@ class TitleMorphShellTest : PlaybackShellTest() {
             learn()
             morphs.assertCountEquals(0)
         } finally { Appearance.selectDockCollapsed(application, false) }
+    }
+
+    /** What is not seen in full of every line under a title that says [words], place by place. */
+    private fun faint(words: String, where: SemanticsMatcher = isEnabled() or isNotEnabled()): List<String> =
+        compose.onAllNodes(hasText(words, substring = true) and where, useUnmergedTree = true).fetchSemanticsNodes().map { node ->
+            val drawn = node.config[SemanticsProperties.Text].single()
+            drawn.spanStyles.filter { it.item.color.alpha < 1f }.joinToString { drawn.text.substring(it.start, it.end) }
+        }.sorted()
+
+    /** The file is open: its title, and the year. */
+    private fun opened() {
+        compose.runOnIdle {
+            player.value = player.value.withLearnedTrack(named)
+                .copy(justLearned = JustLearned(file.id), metadata = mapOf("year" to "1992"))
+        }
+        frame(100)
+    }
+    private fun collapsed(test: () -> Unit) = try {
+        compose.onNodeWithTag("player-dock").performTouchInput {
+            down(Offset(centerX, 20f)); moveBy(Offset(0f, 60f)); moveBy(Offset(0f, 60f)); up()
+        }
+        frame(500)
+        compose.onNodeWithTag("dock-collapsed").assertExists()
+        test()
+    } finally { Appearance.selectDockCollapsed(application, false) }
+
+    @Test fun `the author stands still while the title is learned, and only the year comes in (C156)`() {
+        playing()
+        opened()
+        // The playlist's row, which has no year, and the dock.
+        assertEquals(listOf("", " · 1992"), faint("Known author"))
+        compose.onAllNodesWithTag("line-leaving", useUnmergedTree = true).assertCountEquals(0)
+        frame(500)
+        assertEquals(listOf("", ""), faint("Known author"))
+        compose.onNodeWithText("Known author · Amiga · 1992", useUnmergedTree = true).assertExists()
+    }
+
+    @Test fun `so it does in the small dock`() {
+        playing()
+        collapsed { opened(); assertEquals(listOf("", " · 1992"), faint("Known author")) }
+    }
+
+    /** A tune with no author anywhere, a folder being where one is looked for next, and then with one. */
+    private fun credited(read: Boolean, queueOpen: Boolean = false) {
+        val nobodys = file.copy(author = "", subtitle = "Downloads")
+        compose.runOnIdle { player.value = player.value.copy(queue = PlayQueue(listOf(nobodys)).startAt(0), playback = null) }
+        frame(400)
+        if (queueOpen) { compose.onNodeWithTag("queue-toggle").performClick(); frame(600) }
+        compose.onAllNodesWithText("Jester", substring = true, useUnmergedTree = true).assertCountEquals(0)
+        compose.runOnIdle {
+            player.value = player.value.withLearnedTrack(nobodys.copy(title = "Elysium", author = "Jester"))
+                .copy(justLearned = JustLearned(file.id).takeIf { read })
+        }
+        frame(100)
+    }
+    private val row = hasAnyAncestor(hasTestTag("enqueue-row-0"))
+    private val queueRow = hasAnyAncestor(hasTestTag("playback-panel"))
+
+    @Test fun `an author the playlist did not have comes in with the title`() {
+        credited(read = true)
+        assertEquals(listOf("Jester · MOD · Downloads"), faint("Jester ·", row))
+        frame(500)
+        assertEquals(listOf(""), faint("Jester ·", row))
+    }
+
+    @Test fun `and so it does in the queue`() {
+        credited(read = true, queueOpen = true)
+        assertEquals(listOf("Jester · MOD · Downloads"), faint("Jester ·", queueRow))
+    }
+
+    @Test fun `an author that was only looked up is in the playlist at once`() {
+        credited(read = false)
+        assertEquals(listOf(""), faint("Jester ·", row))
+    }
+
+    @Test fun `and at once in the queue`() {
+        credited(read = false, queueOpen = true)
+        assertEquals(listOf(""), faint("Jester ·", queueRow))
+    }
+
+    @Test fun `in Browse the place stands still and the file's name comes in after it`() {
+        browsing(file, other)
+        hears(JustLearned(file.id), file.id to "Elysium", other.id to "Known before")
+        assertEquals("the other rows are not new", listOf("", "", "/elysium.mod"), faint("Modland/Protracker/Jester/"))
     }
 
     @Test fun `a folder left and opened again does not morph the tune a second time`() {

@@ -42,8 +42,11 @@ class DockCollapseUiTest {
 
     // Driven frame by frame, as the shell tests are: with the clock running by itself this harness
     // never reports idle after some presses, while the same presses settle in the shell.
+    // Compose passes on a change of state by itself only until some test ends in the middle of an animation:
+    // the task it had posted is lost with that test's looper, and nothing is passed on in this process again.
     private fun frame(ms: Long = 300) {
         org.robolectric.Shadows.shadowOf(android.os.Looper.getMainLooper()).idle()
+        androidx.compose.runtime.snapshots.Snapshot.sendApplyNotifications()
         compose.mainClock.advanceTimeBy(ms)
         org.robolectric.Shadows.shadowOf(android.os.Looper.getMainLooper()).idle()
     }
