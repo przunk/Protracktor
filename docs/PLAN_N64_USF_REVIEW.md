@@ -49,7 +49,8 @@ then prepare it for integration with the latest `develop`. Keep the author’s c
   Search that were never played or fetched in their folder are unmarked by design.
 - **Fixed on 2026-12-11:**
   - `TrackFiles.readForOpening` keeps loading on until the libraries are in (also for a
-    read-ahead USF copy) and ends it on every failure;
+    read-ahead USF copy) and ends it on every failure (since 2026-12-23 the opening as a whole does this, in
+    `PlaybackController.load`; `docs/STATUS.md` C155);
   - `RemoteFiles` reports each file it stores, from the shared download itself, and a stored
     `.usflib` refreshes the on-phone marks;
   - a host test reads a local track's library from its folder and reports a missing one as

@@ -35,6 +35,11 @@ class NowPlayingTextTest {
         assertEquals("Ładowanie", NowPlayingText.subtitle(PlayerUiState(loadingTrack = true), "Ładowanie", "Gotowy"))
         assertEquals("Gotowy", NowPlayingText.subtitle(PlayerUiState(), "Ładowanie", "Gotowy"))
     }
+    @Test fun `with a tune on screen loading is said only once the wait has lasted (C155)`() {
+        val next = state(TrackRef("song", "Title", author = "Author")).copy(loadingTrack = true)
+        assertEquals("Author", NowPlayingText.subtitle(next, "Loading…", "Idle"))
+        assertEquals("Loading…", NowPlayingText.subtitle(next.copy(loadingSlow = true), "Loading…", "Idle"))
+    }
     @Test fun `missing or invalid year leaves author and platform intact`() {
         assertEquals("Author · Amiga", text(state(
             TrackRef("song", "Title", fileName = "song.mod", author = "Author"), mapOf("year" to "0"))))

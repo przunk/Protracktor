@@ -114,6 +114,48 @@ and whether its map is newer than the one of 2026-11-22.
 **Closed 2026-12-05:** the phone was running an older build than APK 1709, as I found in Settings → About;
 with 1709 the folders are there, MTM among them.
 
+## C155 In Random every new tune was shown loading, though it was already here — fixed 2026-12-23 on `fix/c155-random-next`, not checked on the phone
+
+Reported by me on 2026-12-23, with APK 1783: in Random each new tune blinks as loading, even when the one before it
+has been playing for two minutes. What I expect: Next plays the next pick at once and without a blink, unless it had
+no time to load.
+
+**Cause**, seen in a run of the real controller before anything was changed (`dist/evidence/c155/before-the-fix/`).
+The picks were drawn and read ahead as they should be: with one tune playing, the next three were held in memory.
+Next in Random then did two things a list does not:
+
+- it went through the full stop of playback, which also drops what was read ahead, so the file was read a second
+  time (from the phone's cache; a download is kept there);
+- it put the loading mark up from the press, whatever was ready.
+
+Reading the code showed two more, in lists as well. The mark went on and off between the stages of an opening, so
+Pause could turn into Play, Stop and Play again within one Next. And a tune whose volume had been measured ahead
+still waited while the volume of the ones after it was being measured.
+
+**Fixed:**
+
+- Next in Random keeps what was read ahead.
+- Loading is said only once it has lasted half a second. Until then the docks, the rows, the hearts, the floating
+  controls, the notification and the system's player look as they do for a playing tune. Pause pressed in that time
+  calls the tune off.
+- A volume already known waits for nobody.
+- Play from a headset or the lock screen leaves a tune on its way alone; it used to call it off.
+
+**Still loads when its turn comes:** a tune that has had no time to arrive, and every tune from AMP. AMP's music is
+not fetched ahead without its permission (`docs/PLAN_AMP.md`), and AMP offers 175,017 modules, so with its index on
+the phone Random draws them often.
+
+**Checked on the host:** `NextTuneControllerTest` goes from a press to the next tune playing through the real
+controller, on a stand-in for the native engine, and follows every state on the way: Random, Random under "Not heard
+yet", a list, a pick not here yet, Next over a pick still loading, a pick and a tune in a list that cannot be read, a
+USF tune waiting for its library, Pause and Play in the meantime, a tune that ends. The docks, the floating
+controls, the notification, the hearts and the volume measurement have cases of their own. 1,952 tests and lint
+without errors on `6d9667e0` (`dist/evidence/c155/gate.log`), the commit of the release APK 1786; 19 guards broken
+once each and caught (`breaks.log`, `breaks-2.log`).
+
+**Not checked:** anything on the phone. Half a second was chosen without measuring how long an opening takes there; a
+tune that needs a little longer would still blink. That the rows breathe by the same rule has no test.
+
 ## B80 A file name morphs into the title — built, checked on the phone and merged into develop 2026-12-23
 
 What was agreed is in `docs/WISHLIST.md` B80, how it works in `docs/ARCHITECTURE.md`. With it, a tune heard before and

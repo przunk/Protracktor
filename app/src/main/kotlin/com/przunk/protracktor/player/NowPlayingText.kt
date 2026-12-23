@@ -6,7 +6,8 @@ package com.przunk.protracktor.player
 /** One subtitle policy for the dock and platform playback surfaces; callers supply localised statuses. */
 internal object NowPlayingText {
     fun subtitle(state: PlayerUiState, loading: String, idle: String): String {
-        if (state.loadingTrack) return loading
+        // With no tune yet there is nothing else to say, so then it is said at once.
+        if (state.loadingShown || state.loadingTrack && state.current == null) return loading
         val track = state.current ?: return idle
         // With neither an author nor a platform the format says what it can.
         val format = state.metadata["format"].orEmpty()

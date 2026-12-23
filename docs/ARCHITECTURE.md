@@ -678,7 +678,7 @@ plan. See [Architecture closeout](ARCHITECTURE_CLOSEOUT.md) for the boundary ass
 | Area | Current owner and lifetime | Boundary and status |
 | --- | --- | --- |
 | Playback state and events | Process singleton `PlaybackController`; main-immediate supervisor scope; read-only flows exposed to UI and service | **Extracted:** `Message.kt`, `PlayerUiState.kt`, `BrowseState.kt`, `DownloadKeys.kt`; same package, definitions, defaults and derived rules; no change to state ownership |
-| Native playback | Controller owns `NativeEngine.Track`, open/seek operations and focus; `stopPlayback` cancels opens/prefetch, closes the track and releases focus | Playback collaborator after the independent workflows have been extracted; retain operation order |
+| Native playback | Controller owns `NativeEngine.Track`, open/seek operations and focus; `stopPlayback` cancels opens/prefetch, closes the track and releases focus; Next in Random keeps the prefetch (C155) | Playback collaborator after the independent workflows have been extracted; retain operation order |
 | Scanning | Controller owns the scan job, folder/probe adapters and two background-priority dispatchers; `ScanBatch` owns only per-run candidate/result bookkeeping | **Extracted:** testable scan execution with injected probe, append/replace persistence and progress callbacks; four safe workers and the existing serial lane, checkpoint timing and cancellation boundary unchanged |
 | Playlist-session persistence | Existing stores own database access; `PlaylistSession` owns the persistence ID and both save jobs in the controller's scope; the working queue remains in the existing player flow | **Extracted:** restore, debounced settings/track writes, Save/Discard and create/rename/delete/switch. `PlaylistSessionState` applies narrow transitions to the same flows, including suspended list reads inside atomic retries; controller retains native stop and metadata callbacks. Queue editing remains separate |
 | Playlist file transfer | `PlaylistTransfer` uses the controller's scope and an immutable export selection; controller owns the active queue, playlist list and share/message flows | **Extracted:** M3U import/export and matching order through existing stores and `PlaylistFile`; `AndroidPlaylistFiles` binds document reads, shared copies and intents, and `AndroidPlaylistText` maps typed notices. Imports do not activate or edit the current playlist |
@@ -1687,6 +1687,30 @@ come back to does not morph.
 A tune played from a catalogue's row brings only its file's name, whatever History knows. The docks and Now Playing
 therefore show `PlayerUiState.currentShown`, the title the lists show, from the first moment; otherwise a tune heard
 many times would morph in the dock at every play.
+
+### Loading is said only when it lasts (C155)
+
+`PlayerUiState.loadingTrack` is what the player goes by: a tune is on its way, from the press to its first sound, and
+a press on the transport calls it off. The opening in `PlaybackController.load` owns it and takes it down however it
+ends, unless something newer has taken over. That is why an opening is let go of before it is cancelled: cancelled
+first, it could end on the spot and take down the mark of the tune that follows.
+
+What is drawn goes by two other questions. `loadingShown` is true once the wait has lasted `LoadingMark.SHOWN_AFTER_MS`
+(half a second), and brings Stop, "Loading…" and the breathing row. Until then `playingShown` keeps Pause, since the
+tune is as good as playing. The docks, the lists, the hearts, the floating controls, the notification and the
+system's player all ask these two, so none of them can blink alone. With no tune on screen yet, as in the first
+roll, there is nothing else to say and the text says it at once.
+
+`LoadingMark.follow` times the wait by watching the state, not by being told, so a new place that starts a wait
+cannot forget it. The notification follows the state as it changes, on the main thread, and sees even what lasts
+between two updates: leaving one tune for the next is therefore one update, never `playing` first and `loadingTrack`
+after.
+
+Next in Random ends the tune with `stopPlayback(keepReadAhead = true)`: the picks were read ahead for exactly that
+step, and `prefetchUpcoming` drops what is no longer coming. Every other stop clears them.
+
+`ShadowNativeEngine`, in the tests, stands in for the native calls, so a host test can go from a press to a playing
+tune through everything above them.
 
 ### Deliberately still open
 

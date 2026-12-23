@@ -24,7 +24,7 @@ internal data class PlaylistHeart(
         fun of(state: PlayerUiState): PlaylistHeart? {
             val track = state.current ?: return null
             val name = state.activePlaylistName ?: return null
-            if (!state.restored || state.activePlaylistId <= 0 || state.loadingTrack) return null
+            if (!state.restored || state.activePlaylistId <= 0 || state.loadingShown) return null
             return PlaylistHeart(Request(track.id, state.activePlaylistId), track, name,
                 state.queue.tracks.any { it.sameFileAs(track) }, state.notificationPlaylistSaving)
         }

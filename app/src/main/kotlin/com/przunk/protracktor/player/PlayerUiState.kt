@@ -59,8 +59,13 @@ data class PlayerUiState(
     /** The longest a tune shared as audio runs, in minutes (A62). */
     val shareAudioMinutes: Int = AudioExport.DEFAULT_LIMIT_MINUTES,
     val scanning: Boolean = false,
-    /** A track is being read. Shown, because on a network share this is seconds, not milliseconds. */
+    /**
+     * A tune is on its way: being drawn, fetched or opened, from the press to its first sound. A press on
+     * the transport calls it off. The screens ask [loadingShown] and [playingShown] instead (C155).
+     */
     val loadingTrack: Boolean = false,
+    /** [loadingTrack] has lasted long enough to be said ([LoadingMark]). */
+    val loadingSlow: Boolean = false,
     /** Source continuation; schedule may temporarily supply actual playback instead. */
     val playback: ActiveQueue? = null,
     /** One-shot manual requests; source history remains owned by playback. */
@@ -124,6 +129,15 @@ data class PlayerUiState(
      */
     val canPlay: Boolean
         get() = loadingTrack || current != null || transportQueue.tracks.isNotEmpty() || schedule.pending.isNotEmpty()
+
+    /**
+     * Whether the screens say that a tune is loading, and offer Stop for it. On a network share that is
+     * seconds; a tune read ahead is there in a moment, and says nothing (C155).
+     */
+    val loadingShown: Boolean get() = loadingTrack && loadingSlow
+
+    /** Whether the transport offers Pause: music plays, or is about to after a wait too short to show. */
+    val playingShown: Boolean get() = playing || loadingTrack && !loadingSlow
 
     val activePlayback: ActiveQueue
         get() = playback?.let { if (it.belongsTo(activePlaylistId)) it.withOrder(queue) else it }

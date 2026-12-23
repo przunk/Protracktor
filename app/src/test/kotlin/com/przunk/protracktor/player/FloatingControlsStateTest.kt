@@ -60,9 +60,13 @@ class FloatingControlsStateTest {
         val pending = FloatingControlsState.of(state.copy(notificationPlaylistSaving = true))
         assertTrue(pending.heart!!.saving)
         assertEquals(PlaylistHeart.of(state)!!.request, pending.heart.request)
-        val loading = FloatingControlsState.of(state.copy(loadingTrack = true))
+        val loading = FloatingControlsState.of(state.copy(loadingTrack = true, loadingSlow = true))
         assertTrue(loading.loading)
+        assertFalse(loading.playing)
         assertNull(loading.heart)
+        // A moment's wait between two tunes leaves the panel as it was (C155).
+        val moment = FloatingControlsState.of(state.copy(playing = false, loadingTrack = true))
+        assertEquals(FloatingControlsState.of(state.copy(playing = true)).copy(progress = moment.progress), moment)
     }
 
     @Test fun `subsong transport availability and an absent playlist reuse existing rules`() {
