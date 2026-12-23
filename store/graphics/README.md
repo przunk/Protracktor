@@ -1,6 +1,6 @@
 # Store graphics
 
-Screenshots must show the final application on a real device. The icon and the feature graphic are
+Screenshots show the final application as it runs on my phone. The icon and the feature graphic are
 generated from the launcher's own geometry and are not drawn by hand.
 
 ## What goes where in Play Console
@@ -36,8 +36,9 @@ on it is the mark and the tracker pattern the letter is built from, fading east.
 ## Required assets
 
 **A phone screenshot is not a store screenshot, and the gap is invisible until Play says no.** The
-owner's device captures **864×1920** — 2.22:1, where Play's limit is 2:1, and 864 on the short side
-where these surfaces want 1080. Both wrong, and nothing on the device says so.
+owner's device captures **864×1920**: 2.22:1 and 864 on the short side. Google's page allows up to 2.3:1 (read on
+2026-12-23; this file said 2:1 until then), but the recommendation surfaces want 9:16 and at least 1080×1920, and
+nothing on the device says so.
 
 `node scripts/fit-store-screenshots.mjs store/graphics/*.png` writes a `-store.png` beside each one:
 **padded to 1080 wide, never scaled**, with the bars filled from the image's own top-left pixel. On
@@ -50,12 +51,35 @@ original back, and a second copy of each screenshot was only clutter. Delete the
 
 - **Feature graphic:** exactly 1024×500 px, JPEG or 24-bit PNG without alpha.
 - **Screenshots:** at least two to publish; JPEG or 24-bit PNG without alpha, dimensions from 320 to
-  3840 px, with the long side no more than twice the short side.
+  3840 px, with the long side no more than 2.3 times the short side (read on 2026-12-23).
 - **Recommended phone set:** at least four portrait screenshots at 1080×1920 px or greater for
   eligibility in screenshot-led recommendation surfaces.
 
 Source:
 [Google Play preview-asset requirements](https://support.google.com/googleplay/android-developer/answer/9866151?hl=en).
+
+## Next set — agreed 2026-12-23, not captured yet
+
+Play's English listing opens with an almost empty Random and shows no archive, and its Polish one still has the
+pictures from before the November redesign. One set replaces both: the app in English and dark, a short caption above
+each picture in the listing's own language.
+
+1. a playlist of tunes from several machines, with their lengths, and the full dock;
+2. Browse → Online catalogues;
+3. Now Playing for a file that holds several tunes;
+4. Random with a full list;
+5. Search, with results in several formats;
+6. floating controls over the phone's home screen;
+7. the Queue with two tunes added by hand;
+8. Alarms.
+
+I capture them on the phone; the agent adds the captions and brings them to 1080×1920. By
+[Google's page](https://support.google.com/googleplay/android-developer/answer/9866151?hl=en) (read on 2026-12-23) a
+caption takes at most a fifth of the picture, claims no rank or price and does not ask anybody to install; the text
+over a picture is translated, the app's own need not be.
+
+`chiptune-mix.m3u8` here is the playlist to import for them: sixteen tunes in ten formats, all on Modland, from the
+demo scene rather than from commercial games. The captures wait for a build with B83, whose rows name no files.
 
 ## Current set — captured 2026-11-14 and 2026-11-15, after the redesign
 
@@ -81,8 +105,8 @@ Queue with its count, Random with its dice, the playlists sheet as cards, Now Pl
 actions, Saved places, played-before marks, music alarms and AMP. The set planned for 1.7.0 never
 got captured and no longer shows the app; this one replaces it.
 
-**Who:** captured by me on the phone -- the store requires the real application on a real device,
-and there is no emulator here. **English only, dark theme**, one coherent library; Settings →
+**Who:** captured by me on the phone: there is no emulator here. Google's page does not ask for a real
+device (read on 2026-12-23; this file said it did). **English only, dark theme**, one coherent library; Settings →
 Language → English before capturing. No notification banners, no network-provider names (airplane
 mode with the tunes already on the phone does it), no personal folder names. After capture,
 `node scripts/fit-store-screenshots.mjs store/graphics/<new files>` makes the `-store` versions;
