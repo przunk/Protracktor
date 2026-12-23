@@ -1,1 +1,1 @@
-Offline-friendly player for tracker and retro-platform music
+Chiptune player for Amiga MOD, XM, C64 SID, Atari and retro game music

@@ -1,1 +1,1 @@
-Odtwarzacz muzyki trackerowej i retro, działający także offline
+Odtwarzacz chiptune: MOD z Amigi, XM, SID z C64, Atari i muzyka z gier retro
