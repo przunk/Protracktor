@@ -10,7 +10,27 @@ been overtaken by work already done, it says so.
 
 ---
 
-## B79. Notices in the dock instead of a snackbar — an experiment, built on `feature/b79-dock-notices`, may be dropped, raised 2026-12-22
+## B80. A title that comes out of the file name like code — raised 2026-12-22
+
+Raised by me on 2026-12-22: a tune added earlier or drawn by Random often shows its file name until it is played,
+and then the real title replaces it in one frame, which looks odd. I would like it to morph in about a second,
+in the manner of the Matrix's letters, the title emerging from the code.
+
+**Proposed by the agent, not agreed yet:**
+
+- The letters of the file name turn into changing signs in the accent colour, and the title settles out of them
+  from left to right, while the length runs to the new one. Latin letters, digits and symbols only: Japanese signs
+  are much wider and would make the line jump.
+- The author on the second line fades in.
+- Only when the same tune learns its title while it is on screen: in both docks, the playlist, Random, the Queue,
+  Browse and Now Playing. Not on moving to another tune, scrolling, or coming back to a screen.
+- With animations off in the phone the title changes at once; a screen reader hears the final title at once.
+- Left out: the floating controls, and the notification, which Android draws.
+
+Open: a tune playing from the playlist would morph in the dock and in its row at the same time, which may be too
+much; the phone decides.
+
+## B79. Notices in the dock instead of a snackbar — merged into develop 2026-12-23, checked on the phone, raised 2026-12-22
 
 Raised by me on 2026-12-22: the snackbar covers what I use, and it stays. I removed a row, went to the
 settings for twenty minutes, came back to the list and it was still there, as if its time had stopped when I

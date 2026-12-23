@@ -1654,7 +1654,7 @@ another playlist happen immediately on disk to avoid managing multiple concurren
 memory. A notice explicitly names the target playlist to confirm the addition since the target
 list is not currently on screen.
 
-### Notices are said in the dock (B79, an experiment)
+### Notices are said in the dock (B79)
 
 There is no snackbar over the player's screens. `NoticeOver` draws the current `Message` in the place of the
 dock's tune, in both forms of the dock; the tune stays laid out under it, so the dock keeps its height and

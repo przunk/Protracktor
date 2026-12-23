@@ -114,9 +114,9 @@ and whether its map is newer than the one of 2026-11-22.
 **Closed 2026-12-05:** the phone was running an older build than APK 1709, as I found in Settings → About;
 with 1709 the folders are there, MTM among them.
 
-## B79 Notices in the dock instead of a snackbar — an experiment on `feature/b79-dock-notices`, 2026-12-22, not checked on the phone
+## B79 Notices in the dock instead of a snackbar — built 2026-12-22, checked on the phone and merged into develop 2026-12-23
 
-May be dropped: `develop` keeps the snackbar until I say the dock is better. What was agreed is in
+It began as an experiment that could be dropped, and stays. What was agreed is in
 `docs/WISHLIST.md` B79, how it works in `docs/ARCHITECTURE.md`.
 
 **Wider than the trial agreed:** every notice of the player goes to the dock, not only the commonest, because
@@ -142,7 +142,7 @@ things to change: a notice stays too long, and I want to push it away sideways. 
 seconds and ran out of them on a loaded computer; alone it passed. The remaining checks and lint passed in a
 second run on the same commit, which reused those test results (`gate-2.log`, `gate-2b.log`).
 
-**Not checked on the phone:** the shorter times and the push.
+**On the phone, 2026-12-23** (APK 1777, `ece0235b`), as I reported: it looks good and works. Merged at my word.
 
 ## B78 A heart that adds and a heart that removes — built, checked on the phone and merged into develop 2026-12-22
 
