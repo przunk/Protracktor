@@ -51,7 +51,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.customActions
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.przunk.protracktor.R
 import com.przunk.protracktor.player.NowPlayingText
@@ -236,19 +235,18 @@ fun PlayerDock(
                             horizontalArrangement = Arrangement.End,
                             verticalArrangement = Arrangement.spacedBy(4.dp),
                         ) {
-                            Text(
-                                text = NowPlayingText.subtitle(state,
-                                    loading = stringResource(R.string.dock_loading),
-                                    idle = stringResource(R.string.dock_idle_subtitle)),
+                            val line = NowPlayingText.subtitle(state,
+                                loading = stringResource(R.string.dock_loading),
+                                idle = stringResource(R.string.dock_idle_subtitle))
+                            LineUnderTitle(
+                                line, rememberLineChange(loaded?.id, line),
                                 // At large text sizes the counter may wrap below the metadata,
                                 // rather than consuming its entire width.
-                                modifier = Modifier.weight(1f).widthIn(min = 64.dp)
-                                    .align(Alignment.CenterVertically).comesInWith(morph).dockLine(
-                                        DockMarquee.scrolls(animatorScale, isStatus = state.loadingShown)),
+                                modifier = Modifier.weight(1f).widthIn(min = 64.dp).align(Alignment.CenterVertically),
+                                textModifier = Modifier.fillMaxWidth()
+                                    .dockLine(DockMarquee.scrolls(animatorScale, isStatus = state.loadingShown)),
                                 style = MaterialTheme.typography.bodyMedium,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
                             )
                             // Show the complete label in both subsong modes: otherwise a file's
                             // extra tunes would be undiscoverable until Play all was selected.

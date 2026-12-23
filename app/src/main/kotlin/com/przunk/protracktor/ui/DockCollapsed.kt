@@ -145,14 +145,13 @@ internal fun CollapsedDock(
                 val morph = rememberTitleMorph(loaded?.id, title)
                 MorphingTitle(title, morph, Modifier.fillMaxWidth(), style = MaterialTheme.typography.titleMedium,
                     textModifier = Modifier.dockLine(DockMarquee.scrolls(animatorScale, isStatus = false)))
-                Text(
-                    NowPlayingText.subtitle(state, loading = stringResource(R.string.dock_loading),
-                        idle = stringResource(R.string.dock_idle_subtitle)),
+                val line = NowPlayingText.subtitle(state, loading = stringResource(R.string.dock_loading),
+                    idle = stringResource(R.string.dock_idle_subtitle))
+                LineUnderTitle(line, rememberLineChange(loaded?.id, line),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 1,
-                    modifier = Modifier.comesInWith(morph).dockLine(DockMarquee.scrolls(animatorScale, isStatus = state.loadingShown)),
-                )
+                    overflow = TextOverflow.Clip,
+                    textModifier = Modifier.dockLine(DockMarquee.scrolls(animatorScale, isStatus = state.loadingShown)))
             }
             DockHeart(state.canAddPlaying, loaded?.id, animatorScale, onKeep, Modifier.size(44.dp))
             }

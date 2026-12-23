@@ -1771,14 +1771,13 @@ private fun BrowseTrackRow(
     val shares = ShareActions(file = onShareFile, audio = onShareAudio, link = onShareLink, protracktor = onSendToWeb)
 
     val morph = rememberTitleMorph(track.id, track.title)
+    // The full source rather than just the author: in a search result the question is
+    // "which one is this", and two tunes with one name are told apart by where they live.
+    val where = if (showFileName) com.przunk.protracktor.player.LearnedTitles.sourceLine(track) else track.subtitle
+    val whereChange = rememberLineChange(track.id, where, animates = morph != null)
     ListItem(
         headlineContent = { MorphingTitle(track.title, morph, Modifier.fillMaxWidth(), Modifier.fillMaxWidth()) },
-        supportingContent = (if (showFileName) com.przunk.protracktor.player.LearnedTitles.sourceLine(track)
-            else track.subtitle).takeIf { it.isNotBlank() }?.let { where ->
-            // The full source rather than just the author: in a search result the question is
-            // "which one is this", and two tunes with one name are told apart by where they live.
-            { Text(where, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.comesInWith(morph)) }
-        },
+        supportingContent = where.takeIf { it.isNotBlank() }?.let { { LineUnderTitle(it, whereChange) } },
         // The slot is always here, empty or not. Letting it appear along with the checkbox made
         // every row grow the moment selection started, so the list jumped by more than a row --
         // under the very finger that had just long-pressed one.

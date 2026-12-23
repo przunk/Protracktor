@@ -79,14 +79,13 @@ fun NowPlaying(
         MorphingTitle(title, morph, Modifier.fillMaxWidth(), Modifier.fillMaxWidth(), MaterialTheme.typography.headlineSmall,
             maxLines = Int.MAX_VALUE)
         // Who, on what and when, before anything about the file (B76).
-        NowPlayingText.about(state).takeIf { it.isNotBlank() }?.let {
-            Text(
-                text = it,
-                style = MaterialTheme.typography.bodyLarge,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.comesInWith(morph).testTag("now-playing-about"),
-            )
-        }
+        val about = NowPlayingText.about(state)
+        val aboutChange = rememberLineChange(track?.id, about)
+        if (about.isNotBlank()) LineUnderTitle(about, aboutChange,
+            style = MaterialTheme.typography.bodyLarge,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            maxLines = Int.MAX_VALUE,
+            textModifier = Modifier.testTag("now-playing-about"))
 
         SeekBar(
             positionSeconds = state.positionSeconds,

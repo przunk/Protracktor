@@ -57,7 +57,7 @@ in the manner of the Matrix's letters, the title emerging from the code.
 - The letters of the file name turn into changing signs in the accent colour, and the title settles out of them
   from left to right, while the length runs to the new one. Latin letters, digits and symbols only: Japanese signs
   are much wider and would make the line jump.
-- The author on the second line fades in.
+- The author on the second line fades in. (Since C156 only what the line did not say before.)
 - Only when the same tune learns its title while it is on screen: in both docks, the playlist, Random, the Queue,
   Browse and Now Playing. Not on moving to another tune, scrolling, or coming back to a screen.
 - With animations off in the phone the title changes at once; a screen reader hears the final title at once.

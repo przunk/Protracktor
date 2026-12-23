@@ -36,7 +36,6 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
 import com.przunk.protracktor.R
@@ -126,11 +125,11 @@ fun QueueScreen(
                     ).testTag("playback-row-${row.key}").then(
                         if (dragging) Modifier.zIndex(1f).graphicsLayer { translationY = reorder.offset } else Modifier)) {
                     val morph = rememberTitleMorph(track.id, track.title)
+                    val lineChange = rememberLineChange(track.id, lines[index], animates = morph != null)
                     ListItem(
                         headlineContent = { MorphingTitle(track.title, morph, Modifier.fillMaxWidth(), Modifier.fillMaxWidth(),
                             fontWeight = if (row.playing) FontWeight.Bold else FontWeight.Normal) },
-                        supportingContent = lines[index].takeIf { it.isNotBlank() }?.let { line ->
-                            { Text(line, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.comesInWith(morph)) } },
+                        supportingContent = lines[index].takeIf { it.isNotBlank() }?.let { { LineUnderTitle(it, lineChange) } },
                         leadingContent = { Column {
                             if (row.playing) Icon(PlayerIcons.Play, stringResource(R.string.a11y_now_playing_row), Modifier.size(24.dp))
                             if (manual != null) Icon(PlayerIcons.QueueAdd, stringResource(R.string.queue_manual_current),

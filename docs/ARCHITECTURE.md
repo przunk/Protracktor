@@ -1688,6 +1688,12 @@ A tune played from a catalogue's row brings only its file's name, whatever Histo
 therefore show `PlayerUiState.currentShown`, the title the lists show, from the first moment; otherwise a tune heard
 many times would morph in the dock at every play.
 
+The line under the title has a rule of its own, `LineChange` (C156). The whole parts with which the old and the new
+text both begin stay untouched, and only the rest comes in, within 400 ms. What goes is faint before what comes can be
+read: two names in one place are a smudge. `LineUnderTitle` also lays out the real line at once. The docks and Now
+Playing animate every change of the line of the tune they show, "Loading…" among them; a list animates only the row
+just learned, or it would shimmer from top to bottom when it is opened.
+
 ### Loading is said only when it lasts (C155)
 
 `PlayerUiState.loadingTrack` is what the player goes by: a tune is on its way, from the press to its first sound, and
