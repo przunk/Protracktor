@@ -3,6 +3,7 @@
 
 package com.przunk.protracktor.player
 
+import com.przunk.protracktor.data.SearchTerms
 import com.przunk.protracktor.net.Catalogue
 
 /**
@@ -12,7 +13,10 @@ import com.przunk.protracktor.net.Catalogue
  * **One function for the queue, the playlist and Random**, because the three were written apart and
  * said three different things about one tune: the queue named the archive, the playlist did not, and
  * the author came out differently again. Browse's rows keep their path: there the folder is what is
- * being browsed. The whole path is still in each row's information.
+ * being browsed.
+ *
+ * **No list names the file of a tune whose title is known** (B83), unless the row says too little
+ * without it. Now Playing and each row's information name the file and its whole path.
  */
 internal object TrackRowText {
 
@@ -20,10 +24,9 @@ internal object TrackRowText {
      * One line per track. Rows that would look the same say which file they are, and rows whose files
      * have one name too say the whole place. The same file listed twice is left alone: it is the same.
      *
-     * [fileNames] adds the file's name wherever it differs from the title (Random, whose titles are
-     * often what a tune calls itself), and [tunes] words the count of a file holding several.
+     * [tunes] words the count of a file holding several.
      */
-    fun lines(tracks: List<TrackRef>, fileNames: Boolean = false, tunes: (Int) -> String = { "" }): List<String> {
+    fun lines(tracks: List<TrackRef>, tunes: (Int) -> String = { "" }): List<String> {
         val short = tracks.map(::short)
         val alike = tracks.indices.groupBy { tracks[it].title to short[it] }
             .filterValues { rows -> rows.distinctBy { tracks[it].id }.size > 1 }
@@ -34,13 +37,30 @@ internal object TrackRowText {
         }.toSet()
         return tracks.mapIndexed { i, track ->
             val count = if (track.subsongs > 1) tunes(track.subsongs) else ""
-            val file = track.fileNameOrTitle.takeIf { fileNames && it != track.title }.orEmpty()
             when (i) {
                 in sameFile -> join(track.displayAuthor, track.subtitle.trimEnd('/') + "/" + track.fileNameOrTitle, count)
                 in named -> join(short[i], count, track.fileNameOrTitle)
-                else -> join(short[i], count, file)
+                else -> join(short[i], count)
             }
         }
+    }
+
+    /**
+     * The rows of Browse, Search and History, as [shown], that have to name their file after the
+     * place: those that would look the same as another tune's, and those [query] found by the file's
+     * name alone. A result with nothing of what was typed in it reads as a mistake.
+     *
+     * The title is compared with the file's name first: for most rows they are one, and this is asked
+     * again at every letter typed.
+     */
+    fun needFileName(shown: List<TrackRef>, query: String = ""): Set<String> {
+        val alike = shown.groupBy { it.title to it.subtitle }.values
+            .filter { rows -> rows.distinctBy { it.id }.size > 1 }.flatten()
+        val foundByFile = shown.filter {
+            it.title != it.fileNameOrTitle && !SearchTerms.matchesAny(query, it.title, it.subtitle) &&
+                SearchTerms.matchesAny(query, it.title, it.subtitle, it.fileNameOrTitle)
+        }
+        return (alike + foundByFile).mapTo(mutableSetOf()) { it.id }
     }
 
     private fun short(track: TrackRef): String =

@@ -800,7 +800,9 @@ one: the archive's credit (`Catalogue.creditFor`: Modland's folder read by its m
 composers; the file's header for HVSC, SNDH and ASMA), then songdb's, then the file's field, then a local
 file's folder. `TrackRef.author` stays storage: Browse's folder until a tune is opened, then what
 `Credits.adopted` keeps. Modland's credit is read from the address, so rows saved earlier need no rewrite.
-`TrackRowText` words the line of the queue, the playlist and Random alike; Browse keeps its path.
+`TrackRowText` words the line of the queue, the playlist and Random alike; Browse keeps its path. No list names the
+file of a tune whose title is known (B83), except where two rows would look the same or a search found the tune by its
+file's name alone (`TrackRowText.needFileName`).
 
 `tracks` is one row per tune, shared by every playlist, and it keeps what opening the file taught (C154):
 `LibraryStore.learn` writes the title and author there at each opening, whatever list played it, and

@@ -121,7 +121,6 @@ fun RandomScreen(
         }
         PlaylistBody(
             tracks = shownPicks,
-            showFileName = true,
             listenedIds = state.listenedIds,
             listState = listState,
             currentIndex = state.sourcePlaybackIndex.takeIf { state.randomMode },

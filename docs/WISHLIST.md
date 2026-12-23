@@ -10,6 +10,28 @@ been overtaken by work already done, it says so.
 
 ---
 
+## B83. No file name in the lists — built 2026-12-23 on `feature/b83-no-file-names-in-lists`, raised 2026-12-23
+
+Raised by me on 2026-12-23: a row reads `ALX · MOD · AMP · MOD.more juice`, and the file's name is not important
+there. Whoever wants it opens Now Playing.
+
+**Built:** no list names the file of a tune whose title is known. Random no longer adds it to the line, and Browse,
+Search and History show the place alone, as they do for a tune not played yet. So in Browse nothing under a title moves
+any more when the title is learned. A tune whose title is not known still shows its file's name as the title.
+
+**Two exceptions, proposed by the agent**, because the row would say too little:
+
+- tunes that would look the same, with one title in one place (the playlist, the queue and Random have had this since
+  B76);
+- a result of Search, of Browse's Search or of History's that was found by the file's name and nothing else on the row.
+
+Now Playing and a row's information name the file and its place, as before. The page is unchanged: there a known
+title is still followed by the file.
+
+**Checked:** `TrackRowTextTest` (the rule), `PlayedBeforeUiTest` (Random, History and Search drawn),
+`BrowseFilterUiTest` (a folder's Search in the whole shell), `TitleMorphShellTest` (the line stands still in Browse).
+**Not checked:** the phone.
+
 ## B82. A queued tune marked in the list it came from — raised 2026-12-23, not decided
 
 Raised by me on 2026-12-23: a playlist highlights the row that plays, and the highlight moves on with Next. When Next

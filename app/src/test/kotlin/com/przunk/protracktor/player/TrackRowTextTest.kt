@@ -40,14 +40,35 @@ class TrackRowTextTest {
         assertEquals("MOD", line(own.copy(subtitle = "")))
     }
 
-    @Test fun `the count of tunes in a file, and Random's file names`() {
+    @Test fun `the count of tunes in a file, and no file name beside a known title (B83)`() {
         val sid = modland("HVSC/MUSICIANS/H/Hubbard_Rob/Commando.sid", "Commando", author = "Rob Hubbard").copy(subsongs = 3)
         assertEquals("Rob Hubbard \u00b7 SID \u00b7 Modland \u00b7 3 tunes",
             TrackRowText.lines(listOf(sid)) { "$it tunes" }.single())
-        assertEquals("Rob Hubbard \u00b7 SID \u00b7 Modland \u00b7 3 tunes \u00b7 Commando.sid",
-            TrackRowText.lines(listOf(sid), fileNames = true) { "$it tunes" }.single())
-        val same = modland("Protracker/4-Mat/elysium.mod")
-        assertEquals("4-Mat \u00b7 MOD \u00b7 Modland", TrackRowText.lines(listOf(same), fileNames = true).single())
+        assertEquals("ALX \u00b7 MOD \u00b7 AMP", line(TrackRef("amp://A/ALX/MOD.more%20juice.gz", "More Juice!",
+            subtitle = "AMP (Amiga Music Preservation)/A/ALX", author = "ALX", fileName = "MOD.more juice")))
+    }
+
+    private val known = modland("Protracker/4-Mat/one.mod", "Known")
+
+    @Test fun `Browse names the file of a known tune only beside its double`() {
+        val double = modland("Protracker/4-Mat/two.mod", "Known")
+        assertEquals(emptySet<String>(), TrackRowText.needFileName(listOf(known, modland("Protracker/4-Mat/two.mod"))))
+        assertEquals(setOf(known.id, double.id), TrackRowText.needFileName(listOf(known, double)))
+        assertEquals("one file listed twice is the same", emptySet<String>(), TrackRowText.needFileName(listOf(known, known)))
+        assertEquals("another place already tells them apart", emptySet<String>(),
+            TrackRowText.needFileName(listOf(known, modland("Soundtracker/4-Mat/one.mod", "Known"))))
+    }
+
+    @Test fun `and where a search found it by nothing else the row shows`() {
+        fun asked(query: String) = TrackRowText.needFileName(listOf(known), query).isNotEmpty()
+        assertEquals(true, asked("ONE.mod"))
+        assertEquals("one word in the place, the other only in the file", true, asked("4-mat one"))
+        assertEquals("the title has it", false, asked("known"))
+        assertEquals("the place has it", false, asked("4-mat"))
+        assertEquals("the file does not have it either", false, asked("somebody else"))
+        assertEquals(false, asked(" "))
+        assertEquals("its title is the file's name", emptySet<String>(),
+            TrackRowText.needFileName(listOf(modland("Protracker/4-Mat/one.mod")), "one"))
     }
 
     @Test fun `rows that would look the same name their files`() {

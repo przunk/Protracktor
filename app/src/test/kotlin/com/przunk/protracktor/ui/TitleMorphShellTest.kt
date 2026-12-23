@@ -212,10 +212,17 @@ class TitleMorphShellTest : PlaybackShellTest() {
         assertEquals(listOf(""), faint("Jester ·", queueRow))
     }
 
-    @Test fun `in Browse the place stands still and the file's name comes in after it`() {
+    @Test fun `in Browse nothing under a title moves while it is learned`() {
         browsing(file, other)
         hears(JustLearned(file.id), file.id to "Elysium", other.id to "Known before")
-        assertEquals("the other rows are not new", listOf("", "", "/elysium.mod"), faint("Modland/Protracker/Jester/"))
+        assertEquals(listOf("", "", ""), faint("Modland/Protracker/Jester"))
+        compose.onAllNodesWithText("elysium.mod", substring = true, useUnmergedTree = true).assertCountEquals(0)
+    }
+
+    @Test fun `two tunes of one name in one place say their files, and only the new row's comes in`() {
+        browsing(file, other)
+        hears(JustLearned(file.id), file.id to "Elysium", other.id to "Elysium")
+        assertEquals("the other row is not new", listOf("", "/elysium.mod"), faint("Modland/Protracker/Jester/"))
     }
 
     @Test fun `a folder left and opened again does not morph the tune a second time`() {

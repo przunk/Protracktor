@@ -46,6 +46,7 @@ class PlayedBeforeUiTest {
     private val heard = mutableStateOf(setOf("song"))
     private val cached = mutableStateOf(setOf("song"))
     private val titles = mutableStateOf(emptyMap<String, String>())
+    private val browse = mutableStateOf(BrowseState(domain = BrowseDomain.HISTORY, tracks = listOf(track), historyTotal = 1))
 
     @Before fun start() { activity = Robolectric.buildActivity(ComponentActivity::class.java).setup().visible() }
     @After fun stop() {
@@ -76,8 +77,7 @@ class PlayedBeforeUiTest {
                         onAddToOtherPlaylist = {}, onAddSelectedToPlaylist = {}, contentPadding = PaddingValues(),
                     )
                     else -> BrowseScreen(
-                        browse = BrowseState(domain = BrowseDomain.HISTORY, tracks = listOf(track),
-                            historyTotal = 1, listenedHere = heard.value, cachedHere = cached.value,
+                        browse = browse.value.copy(listenedHere = heard.value, cachedHere = cached.value,
                             learnedTitles = titles.value),
                         playlistName = "Saved playlist", contentPadding = PaddingValues(),
                         onOpenDomain = {}, onPickFolder = {}, onPickFiles = {}, onOpenFolder = {},
@@ -101,24 +101,41 @@ class PlayedBeforeUiTest {
         compose.onNodeWithContentDescription("Played before", useUnmergedTree = true).assertDoesNotExist()
     }
 
-    @Test fun `random learns a title without moving the row and keeps the filename visible`() {
+    @Test fun `random learns a title without moving the row and without its file's name (B83)`() {
         show("random")
         val before = compose.onNodeWithText(track.title).fetchSemanticsNode().boundsInRoot
         compose.runOnIdle { titles.value = mapOf("song" to "Decoded title") }
         assertEquals(before.top, compose.onNodeWithText("Decoded title").fetchSemanticsNode().boundsInRoot.top, 0.5f)
-        compose.onNodeWithText("song.mod", substring = true).assertExists()
+        compose.onNodeWithText("song.mod", substring = true, useUnmergedTree = true).assertDoesNotExist()
         compose.runOnIdle { titles.value = emptyMap() }
         compose.onNodeWithText(track.title).assertExists()
     }
 
-    @Test fun `browse learns a title and shows its original filename in the source path`() {
+    @Test fun `browse learns a title and its place stays as it was (B83)`() {
         show("browse")
         compose.runOnIdle { titles.value = mapOf("song" to "Decoded title") }
         compose.onNodeWithText("Decoded title").assertExists()
-        compose.onNodeWithText("Modland / Artist/song.mod").assertExists()
+        compose.onNodeWithText(track.subtitle).assertExists()
+        compose.onNodeWithText("song.mod", substring = true, useUnmergedTree = true).assertDoesNotExist()
         compose.runOnIdle { titles.value = emptyMap() }
         compose.onNodeWithText(track.title).assertExists()
         compose.onNodeWithText(track.subtitle).assertExists()
+    }
+
+    @Test fun `history and search name the file a tune was found by, and only then`() {
+        titles.value = mapOf("song" to "Decoded title")
+        show("browse")
+        fun asks(state: BrowseState, named: Boolean) {
+            compose.runOnIdle { browse.value = state.copy(tracks = listOf(track), historyTotal = 1) }
+            compose.onNodeWithText("Decoded title").assertExists()
+            compose.onNodeWithText(if (named) "Modland / Artist/song.mod" else "Modland / Artist").assertExists()
+        }
+        asks(BrowseState(domain = BrowseDomain.HISTORY, historyQuery = "song.mod"), named = true)
+        asks(BrowseState(domain = BrowseDomain.HISTORY, historyQuery = "decoded"), named = false)
+        asks(BrowseState(domain = BrowseDomain.SEARCH, query = "song.mod"), named = true)
+        asks(BrowseState(domain = BrowseDomain.SEARCH, query = "artist"), named = false)
+        // A phrase left over from Search says nothing about History's rows.
+        asks(BrowseState(domain = BrowseDomain.HISTORY, query = "song.mod"), named = false)
     }
 
     @Test fun `random shows the mark even for a track that is also in the playlist`() {

@@ -90,9 +90,11 @@ import com.przunk.protracktor.player.DownloadKeys
 import com.przunk.protracktor.player.DownloadSizes
 import com.przunk.protracktor.player.BrowseState
 import com.przunk.protracktor.player.HistoryPages
+import com.przunk.protracktor.player.LearnedTitles
 import com.przunk.protracktor.player.QueueLink
 import com.przunk.protracktor.player.SearchScope
 import com.przunk.protracktor.player.TrackRef
+import com.przunk.protracktor.player.TrackRowText
 import com.przunk.protracktor.player.SavedPlacesState
 import com.przunk.protracktor.player.SavedPlaceKey
 import com.przunk.protracktor.player.saveablePlace
@@ -1435,6 +1437,15 @@ private fun Selectable(
     val shownFolders = remember(browse.subfolders, filter) { BrowseFilter.folders(browse.subfolders, filter) }
     // Every tune on screen, the level's and those below, is what ticking, Add and Share act on.
     val allTracks = remember(shownTracks, below.tracks) { shownTracks + below.tracks }
+    // What was typed to get these rows: Browse's Search on this level, Search's phrase, History's.
+    val phrase = when (browse.domain) {
+        BrowseDomain.SEARCH -> browse.query
+        BrowseDomain.HISTORY -> browse.historyQuery
+        else -> filter
+    }
+    val needFileName = remember(allTracks, browse.learnedTitles, phrase) {
+        TrackRowText.needFileName(allTracks.map { LearnedTitles.display(it, browse.learnedTitles) }, phrase)
+    }
     // A tick hidden by Search is dropped rather than kept out of sight: Add and Share act on what
     // the bar counts, and the bar counts what is on screen.
     LaunchedEffect(allTracks) {
@@ -1470,7 +1481,7 @@ private fun Selectable(
             swipeHint = index == 0, modifier = Modifier.testTag(tag)) {
         BrowseTrackRow(
             track = track,
-            showFileName = browse.learnedTitles[track.id]?.isNotBlank() == true,
+            showFileName = track.id in needFileName,
             index = index,
             ticked = track.id in selected,
             selecting = selecting,
@@ -1772,7 +1783,8 @@ private fun BrowseTrackRow(
 
     val morph = rememberTitleMorph(track.id, track.title)
     // The full source rather than just the author: in a search result the question is
-    // "which one is this", and two tunes with one name are told apart by where they live.
+    // "which one is this", and two tunes with one name are told apart by where they live. The
+    // file's name follows only where `TrackRowText.needFileName` says the row needs it.
     val where = if (showFileName) com.przunk.protracktor.player.LearnedTitles.sourceLine(track) else track.subtitle
     val whereChange = rememberLineChange(track.id, where, animates = morph != null)
     ListItem(
