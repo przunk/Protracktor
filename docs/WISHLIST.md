@@ -10,6 +10,25 @@ been overtaken by work already done, it says so.
 
 ---
 
+## B82. A queued tune marked in the list it came from — raised 2026-12-23, not decided
+
+Raised by me on 2026-12-23: a playlist highlights the row that plays, and the highlight moves on with Next. When Next
+takes a tune from the queue, nothing in the playlist is highlighted any more, only the row in the queue. If the tune
+was queued from the list on the screen, its row there could be highlighted.
+
+**As it is**, on purpose since the queue was built in October 2026 (`docs/QUEUE_EXPERIMENT.md`): a highlight says two
+things at once, what plays and that playback goes on from there, so only the list that drives playback has one. While a
+queued tune plays, the playlist only marks the row it stopped at, with a small list icon and the words "Context
+position", and has no colour on any row.
+
+**Proposed by the agent:**
+
+- The row the tune was queued from gets the playing row's highlight and the queue's icon, which the queue's own rows
+  have already, so it does not read as the place playback goes on from. The list scrolls to it as to any next tune.
+- Only in the list it was queued from: the playlist, Browse, Search, History or Random. A list that merely holds the
+  same file stays as it is, as decided in October. A queued tune has to remember its list for that; today it does not.
+- The row the playlist stopped at keeps its mark, in plainer words than "Context position".
+
 ## B81. AMP's next tunes fetched ahead, like the other archives' — merged into develop 2026-12-23, checked on the phone, decided 2026-12-23
 
 Follows C155 (a tune in Random was shown loading though it was already here). While one tune plays, the app fetches
