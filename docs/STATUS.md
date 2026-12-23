@@ -114,7 +114,7 @@ and whether its map is newer than the one of 2026-11-22.
 **Closed 2026-12-05:** the phone was running an older build than APK 1709, as I found in Settings → About;
 with 1709 the folders are there, MTM among them.
 
-## C155 In Random every new tune was shown loading, though it was already here — fixed 2026-12-23 on `fix/c155-random-next`, not checked on the phone
+## C155 In Random every new tune was shown loading, though it was already here — fixed and merged into develop 2026-12-23, not checked on the phone
 
 Reported by me on 2026-12-23, with APK 1783: in Random each new tune blinks as loading, even when the one before it
 has been playing for two minutes. What I expect: Next plays the next pick at once and without a blink, unless it had
@@ -155,6 +155,8 @@ once each and caught (`breaks.log`, `breaks-2.log`).
 
 **Not checked:** anything on the phone. Half a second was chosen without measuring how long an opening takes there; a
 tune that needs a little longer would still blink. That the rows breathe by the same rule has no test.
+
+Merged into `develop` on 2026-12-23 (`63e86702`) at my word, before anything from the phone was recorded.
 
 ## B80 A file name morphs into the title — built, checked on the phone and merged into develop 2026-12-23
 

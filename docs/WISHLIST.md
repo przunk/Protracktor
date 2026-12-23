@@ -10,6 +10,23 @@ been overtaken by work already done, it says so.
 
 ---
 
+## B81. AMP's next tunes fetched ahead, like the other archives' — decided 2026-12-23
+
+Follows C155 (a tune in Random was shown loading though it was already here). While one tune plays, the app fetches
+the next one of a playlist and the next three of Random, from every archive but AMP; an AMP tune still loads when its
+turn comes.
+
+**I decided on 2026-12-23** that AMP's tunes are fetched ahead as well. Three weigh on the archive no more than one:
+every tune I get to is downloaded anyway, and at most three are fetched that I never reach (285 KB each on average in
+AMP's list of 2026-11-22, against about 10 MB for one refresh of that list). The limit was this project's own, set when
+AMP was added; AMP has been open and welcoming to the app since, and no separate request is needed.
+
+The privacy policy and the store text are corrected with it. Both said that music is not fetched ahead, which was not
+true of the other archives either.
+
+**Stays as it was:** AMP's folders are not fetched ahead, and its files are not read in the background for titles or
+lengths.
+
 ## B80. A title that comes out of the file name like code — merged into develop 2026-12-23, checked on the phone, raised 2026-12-22
 
 Raised by me on 2026-12-22: a tune added earlier or drawn by Random often shows its file name until it is played,
