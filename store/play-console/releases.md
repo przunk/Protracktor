@@ -8,7 +8,7 @@ Record a build here **before** uploading it, and never edit a section afterwards
 
 ## 1.15.0 — versionCode 1799
 
-Internal testing and open testing, uploaded 2026-12-23; Google's review was still going on when this was written.
+Internal testing and open testing, uploaded 2026-12-23; the public store page showed these notes that evening.
 Notes as uploaded: `store/listing/*/release-notes/default.txt` at `v1.15.0`.
 
 | | |
