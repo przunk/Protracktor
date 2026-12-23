@@ -658,8 +658,8 @@ delivery and `TrackFiles` reads validate that epoch, so an off/on cycle cannot a
 overview/platform reads discard results from an older switch epoch. User playlists, History and
 bookmarks are not deleted. A disabled build rejects AMP reads while other catalogues remain usable.
 
-AMP is excluded from music read-ahead, background metadata resolution and bulk browser transfer;
-folder prefetch remains Modland-only. The stable client User-Agent is unchanged. AMP HTML is
+AMP is excluded from background metadata resolution and bulk browser transfer; folder prefetch remains
+Modland-only. Its next tunes are read ahead like any other archive's since 2026-12-23 (B81). The stable client User-Agent is unchanged. AMP HTML is
 rejected without ExoticA's cookie retry, and no Referer is forged. The release integration keeps
 these limits; no individual maintainer approval is claimed. The build gate cannot revoke
 already installed copies remotely. [Current decision and historical evidence](PLAN_AMP.md).

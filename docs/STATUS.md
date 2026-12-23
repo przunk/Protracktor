@@ -114,6 +114,31 @@ and whether its map is newer than the one of 2026-11-22.
 **Closed 2026-12-05:** the phone was running an older build than APK 1709, as I found in Settings → About;
 with 1709 the folders are there, MTM among them.
 
+## B81 AMP's next tunes are fetched ahead — built 2026-12-23 on `feature/b81-amp-read-ahead`, not checked on the phone
+
+What was decided and why is in `docs/WISHLIST.md` B81. While a tune plays, the next one of a playlist and the next
+three of Random or the queue are now fetched from AMP too, so Next starts them without a wait, as C155 did for the
+other archives.
+
+**Corrected with it:**
+
+- **The privacy policy** said that AMP's music is not fetched ahead, and for the other archives named only the tunes
+  I play. It now says what is fetched ahead, how much, and that it happens on any network. It also still had AMP's
+  list coming from GitHub; it has come from AMP itself since 2026-11-09. Its date is 2026-12-23.
+- **The store's full description** said that tracks are fetched only when chosen.
+
+Every server the app's code names was compared with the policy: none is missing.
+
+**Checked on the host:** `NextTuneControllerTest` plays Random from AMP through the real controller, from the number
+AMP is asked for to the next tune playing at once; `PlaybackReadAheadTest` holds AMP to the same rule as the others,
+and `LegalTextTest` the policy to what it now says. 1,953 tests, the other checks and lint without errors on
+`a8cdbf86`, the commit of the release APK 1790 (`dist/evidence/b81/`); two guards broken and caught.
+
+**Not checked:** anything on the phone, or a request to AMP itself; none was made from here.
+
+**Mine to do:** put the new description into Play Console. The policy Play links to is the file on `master`, so it
+changes when a release is pushed.
+
 ## C155 In Random every new tune was shown loading, though it was already here — fixed and merged into develop 2026-12-23, not checked on the phone
 
 Reported by me on 2026-12-23, with APK 1783: in Random each new tune blinks as loading, even when the one before it
@@ -141,9 +166,8 @@ still waited while the volume of the ones after it was being measured.
 - A volume already known waits for nobody.
 - Play from a headset or the lock screen leaves a tune on its way alone; it used to call it off.
 
-**Still loads when its turn comes:** a tune that has had no time to arrive, and every tune from AMP. AMP's music is
-not fetched ahead without its permission (`docs/PLAN_AMP.md`), and AMP offers 175,017 modules, so with its index on
-the phone Random draws them often.
+**Still loads when its turn comes:** a tune that has had no time to arrive and, until B81 above, every tune from AMP,
+which Random draws often: AMP offers 175,017 modules.
 
 **Checked on the host:** `NextTuneControllerTest` goes from a press to the next tune playing through the real
 controller, on a stand-in for the native engine, and follows every state on the way: Random, Random under "Not heard

@@ -1,4 +1,4 @@
-<!-- Index source changed 2026-11-09: see the section at the end. -->
+<!-- Index source changed 2026-11-09, read-ahead allowed 2026-12-23: see the sections at the end. -->
 # AMP catalogue
 
 Implementation selected 2026-10-18. Branch `feature/amp-catalogue`, originally from develop `a421afc`.
@@ -176,3 +176,9 @@ wire, 45.7 MB decoded, its MD5 equal to the `.md5` file's), and `/module/2` answ
 header. HEAD and OPTIONS answer 405, so the web player must fetch with plain GETs and no custom
 headers, which need no preflight. The web player can now have AMP; that is a separate task, not yet
 planned.
+
+## The next tunes are fetched ahead — 2026-12-23
+
+The rule above against fetching AMP's music ahead no longer holds for the tunes that come next: one in a playlist,
+up to three in Random or the queue. I decided it; the reasons are in `docs/WISHLIST.md` B81. The rest of the rule
+stands: no folder prefetch, no crawl, no bulk transfer and no reading of AMP's files in the background.

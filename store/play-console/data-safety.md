@@ -58,6 +58,10 @@ data as shared too. Do not change the answer to “not collected” merely to av
 - **Cache folders ahead** (`docs/BACKLOG.md` A55) downloads the tracks of a Modland folder the
   user opened, from the same host as a tapped track, on Wi-Fi only by default. Re-read 2026-09-23:
   the same kind of request as above, no new host and no new data type, so no answer changes.
+- **The next tunes are downloaded ahead** while one plays: one in a playlist or folder, up to three in
+  Random or from the queue, on any network, from the archive each comes from; from AMP
+  (`amp.dascene.net`) too since B81. Written down 2026-12-23: the same kind of request as above, no new
+  host and no new data type, so no answer changes.
 
 ## Security and deletion answers
 

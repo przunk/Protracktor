@@ -57,12 +57,16 @@ class LegalTextTest {
         }
     }
 
-    @Test fun `AMP host and user controlled downloads are disclosed in both languages`() {
+    @Test fun `AMP and what is downloaded ahead are disclosed in both languages`() {
         for (polish in listOf(false, true)) {
-            val bullets = LegalText.privacyBlocks(policy, polish).filterIsInstance<LegalText.Block.Bullet>()
-            assertTrue(bullets.any { it.text.startsWith("amp.dascene.net") })
-            assertTrue(bullets.first { it.text.startsWith("amp.dascene.net") }.text.contains(
-                if (polish) "wybrany utwór" else "selected AMP track"))
+            val blocks = LegalText.privacyBlocks(policy, polish)
+            val amp = blocks.filterIsInstance<LegalText.Block.Bullet>().single { it.text.startsWith("amp.dascene.net") }
+            assertTrue("AMP: ${amp.text}", amp.text.contains(if (polish) "odtwarzane utwory" else "the tracks you play"))
+            // What plays next is fetched before anybody asks for it, from AMP too (B81).
+            val ahead = blocks.filterIsInstance<LegalText.Block.Paragraph>()
+                .filter { it.text.contains(if (polish) "pobiera też z tych samych archiwów" else "also downloads what comes next") }
+            assertEquals("said once", 1, ahead.size)
+            assertTrue("how much: ${ahead[0].text}", ahead[0].text.contains(if (polish) "do trzech utworów" else "up to three at a time"))
         }
     }
 

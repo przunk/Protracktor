@@ -9,6 +9,7 @@ import androidx.test.core.app.ApplicationProvider
 import com.przunk.protracktor.Appearance
 import com.przunk.protracktor.data.ProtracktorDatabase
 import com.przunk.protracktor.engine.ShadowNativeEngine
+import com.przunk.protracktor.net.Amp
 import java.time.Duration
 import java.util.Collections
 import java.util.concurrent.ConcurrentHashMap
@@ -24,6 +25,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
+import org.junit.Assume.assumeTrue
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -48,6 +50,8 @@ class NextTuneControllerTest {
 
     /** Names of the files read, in order, whether ahead or for playing. */
     private val reads = Collections.synchronizedList(mutableListOf<String>())
+    /** AMP is asked for a tune by its number, which here is its place in this list. */
+    private val amp = listOf("MOD.a.gz", "MOD.b.gz", "MOD.c.gz", "MOD.d.gz")
     /** A file that waits here is on its way for as long as the test says. */
     private val gates = ConcurrentHashMap<String, CompletableDeferred<Unit>>()
     private val missing = ConcurrentHashMap.newKeySet<String>()
@@ -64,12 +68,13 @@ class NextTuneControllerTest {
         val real = ReflectionHelpers.getField<TrackFiles.Access>(controller, "trackFileAccess")
         val files = object : TrackFiles.Access by real {
             override suspend fun fetch(url: String): ByteArray? {
-                val name = url.substringAfterLast('/')
+                val name = url.substringAfterLast('/').let { if (url == Amp.downloadUrl(it.toLongOrNull() ?: 0)) amp[it.toInt() - 1] else it }
                 reads += name
                 gates[name]?.await()
                 return if (name in missing) null else contents(name)
             }
             override suspend fun fetchBounded(url: String, maxBytes: Int) = fetch(url)
+            override fun ampModuleId(path: String) = (amp.indexOf(path.substringAfterLast('/')) + 1L).takeIf { it > 0 }
             override fun usfLibraryNames(bytes: ByteArray) =
                 if (bytes.contentEquals(contents("logo.miniusf"))) listOf("game.usflib") else emptyList()
         }
@@ -151,6 +156,14 @@ class NextTuneControllerTest {
         await { held() == setOf("c.mod", "d.mod") }
         assertSteady(watching { controller.nextFile(); await { playing("c.mod") } })
         assertEquals(4, reads.size)
+    }
+
+    @Test fun `a pick from AMP plays at once as well (B81)`() {
+        assumeTrue("an AMP-enabled build; listed in app/src/test/amp-enabled-only.txt", Amp.ENABLED)
+        roll(amp.map { TrackRef("amp://S/Someone/$it", it, fileName = it, author = "Someone") })
+        await { playing("MOD.a.gz") && held() == amp.drop(1).toSet() }
+        assertSteady(watching { controller.nextFile(); await { playing("MOD.b.gz") } })
+        assertEquals("what was read ahead was read again", amp, reads.toList())
     }
 
     @Test fun `under Not heard yet Next looks first, and does not blink either`() {
