@@ -114,14 +114,20 @@ and whether its map is newer than the one of 2026-11-22.
 **Closed 2026-12-05:** the phone was running an older build than APK 1709, as I found in Settings → About;
 with 1709 the folders are there, MTM among them.
 
-## B80 A file name morphs into the title — built on `feature/b80-title-morph` 2026-12-23, not checked on the phone
+## B80 A file name morphs into the title — built, checked on the phone and merged into develop 2026-12-23
 
 What was agreed is in `docs/WISHLIST.md` B80, how it works in `docs/ARCHITECTURE.md`. With it, a tune heard before and
 played again from Browse, Search or Random has its title in both docks and Now Playing at once; they used to say the
 file's name until the file was opened.
 
-**Not checked:** anything on the phone: how it moves, which the agent has seen only as still pictures
-(`dist/evidence/b80/screens/`), and whether the dock and the playlist's row morphing together is too much.
+**Checked on the host:** 1,937 tests and lint without errors on `4a4787db`, the commit merged
+(`dist/evidence/b80/gate-3.log`); each guard broken once and caught (`breaks.log`, `breaks-2.log`, `breaks-3.log`).
+The run before it stopped at a new test that found a title left in History by the test before it; those tests now
+clear History and use tunes of their own.
+
+**On the phone, 2026-12-23**, as I reported: it looks very good. In the first build (`23c5dacb`) a known tune
+pressed again in Browse morphed in the dock again. In the second (`4a4787db`) it has its title at once, and I leave
+it so: the shorter effect of 0.3 to 0.5 seconds I had suggested for known titles is not needed. Merged at my word.
 
 ## B79 Notices in the dock instead of a snackbar — built 2026-12-22, checked on the phone and merged into develop 2026-12-23
 

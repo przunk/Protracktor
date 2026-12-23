@@ -10,7 +10,7 @@ been overtaken by work already done, it says so.
 
 ---
 
-## B80. A title that comes out of the file name like code — built on `feature/b80-title-morph` 2026-12-23, not checked on the phone, raised 2026-12-22
+## B80. A title that comes out of the file name like code — merged into develop 2026-12-23, checked on the phone, raised 2026-12-22
 
 Raised by me on 2026-12-22: a tune added earlier or drawn by Random often shows its file name until it is played,
 and then the real title replaces it in one frame, which looks odd. I would like it to morph in about a second,
@@ -27,8 +27,7 @@ in the manner of the Matrix's letters, the title emerging from the code.
 - With animations off in the phone the title changes at once; a screen reader hears the final title at once.
 - Left out: the floating controls, and the notification, which Android draws.
 
-Open: a tune playing from the playlist would morph in the dock and in its row at the same time, which may be too
-much; the phone decides.
+A tune playing from a list morphs in the dock and in its row at the same time; on the phone that turned out fine.
 
 ## B79. Notices in the dock instead of a snackbar — merged into develop 2026-12-23, checked on the phone, raised 2026-12-22
 
