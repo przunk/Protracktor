@@ -176,6 +176,8 @@
     <string name="action_undo">Undo</string>
     <string name="action_info">Information</string>
     <string name="action_close">Close</string>
+    <string name="a11y_dismiss_notice">Dismiss the message</string>
+    <string name="a11y_whole_notice">Show the whole message</string>
     <string name="info_location">Location</string>
     <string name="info_size">Size</string>
     <string name="a11y_now_playing_row">Now playing</string>
@@ -430,6 +432,7 @@
     <string name="random_unheard_body">Leaves out tunes you have listened to, until you switch this off.</string>
     <string name="random_all_heard">You have heard everything this filter picks from. Include heard tunes or choose another filter.</string>
     <string name="random_include_heard">Include heard tunes</string>
+    <string name="random_play_heard_anyway">Play anyway</string>
     <string name="random_scope_everything">Everything</string>
     <!-- **WEB, and the same word in Polish.** It is the name of the other half of this project,
          not a sentence about where something is going. The prose around it still says "browser",
@@ -456,7 +459,6 @@
     <!-- Notices. Every sentence the app says to the user lives here, in both languages: a
          `Message("…")` built from a literal is a sentence that reaches a Polish phone in English.
          `MessagesAreTranslatedTest` fails on one. -->
-    <string name="notice_changes_discarded">Changes discarded.</string>
     <string name="notice_playlist_emptied">Playlist emptied. It is the only one, so it stays.</string>
     <string name="notice_playlist_empty">There is nothing in this playlist.</string>
     <string name="notice_playlist_failed">Could not prepare the playlist.</string>
@@ -548,7 +550,6 @@
         <item quantity="one">Skipped %1$,d file Protracktor cannot play: %2$s</item>
         <item quantity="other">Skipped %1$,d files Protracktor cannot play: %2$s</item>
     </plurals>
-    <string name="notice_added_track">Added \"%1$s\" to the playlist.</string>
     <string name="notice_track_already_here">\"%1$s\" is already in this playlist.</string>
     <string name="notice_nothing_playable">Nothing playable found there.</string>
     <string name="notice_all_already_here">Already in this playlist.</string>

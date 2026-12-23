@@ -14,7 +14,7 @@ internal class PlaylistSessionState(
     private val browse: MutableStateFlow<BrowseState>,
     private val message: (Notice) -> Message,
 ) {
-    enum class Notice { CHANGES_DISCARDED, PLAYLIST_EMPTIED }
+    enum class Notice { PLAYLIST_EMPTIED }
 
     val tracks: List<TrackRef> get() = player.value.queue.tracks
     val ownsPlayback: Boolean get() = !player.value.manualCurrent &&
@@ -98,7 +98,9 @@ internal class PlaylistSessionState(
     fun discard(playlistId: Long, stored: List<TrackRef>) {
         player.update {
             if (it.activePlaylistId == playlistId) {
-                it.withEditorQueue(it.queue.withTracks(stored)).copy(dirty = false, message = message(Notice.CHANGES_DISCARDED))
+                it.withEditorQueue(it.queue.withTracks(stored)).copy(
+                    // The list going back and Save going away say it; a removal's Undo has nothing left to undo.
+                    dirty = false, message = null)
             } else it
         }
     }

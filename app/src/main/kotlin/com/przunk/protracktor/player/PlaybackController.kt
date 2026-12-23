@@ -142,7 +142,7 @@ class PlaybackController private constructor(private val context: Context) {
         )
         // The UI state is written on the main thread only; the failure may come from any.
         android.os.Handler(android.os.Looper.getMainLooper()).post {
-            _state.update { it.copy(message = Message(said)) }
+            _state.update { it.copy(message = Message(said, failure = true)) }
         }
     }
 
@@ -628,7 +628,7 @@ class PlaybackController private constructor(private val context: Context) {
         onSearchFailed = { failure ->
             android.util.Log.w("Protracktor", "Search failed", failure)
             val text = localized.getString(R.string.notice_search_failed)
-            _state.update { it.copy(message = Message(text)) }
+            _state.update { it.copy(message = Message(text, failure = true)) }
         },
         actions = object : BrowseWorkflow.Actions {
             override fun refreshFolders() = localFolders.refreshFolders()
@@ -644,9 +644,9 @@ class PlaybackController private constructor(private val context: Context) {
         onLiveResult = { live ->
             when (live) {
                 is ModArchive.Outcome.NotReached ->
-                    _state.update { it.copy(message = Message(localized.getString(R.string.notice_modarchive_unreachable))) }
+                    _state.update { it.copy(message = Message(localized.getString(R.string.notice_modarchive_unreachable), failure = true)) }
                 is ModArchive.Outcome.Unreadable ->
-                    _state.update { it.copy(message = Message(localized.getString(R.string.notice_modarchive_unreadable))) }
+                    _state.update { it.copy(message = Message(localized.getString(R.string.notice_modarchive_unreadable), failure = true)) }
                 is ModArchive.Outcome.Found -> Unit
             }
         },
@@ -915,7 +915,7 @@ class PlaybackController private constructor(private val context: Context) {
                     }
                     OutputRecovery.FAILED -> {
                         pause()
-                        say(Message(localized.getString(R.string.notice_audio_device_failed)))
+                        say(Message(localized.getString(R.string.notice_audio_device_failed), failure = true))
                         continue
                     }
                 }
@@ -925,7 +925,7 @@ class PlaybackController private constructor(private val context: Context) {
                 if (open.isFinished()) {
                     if (open.renderFailed()) {
                         pause()
-                        say(Message(localized.getString(R.string.notice_decoder_stopped)))
+                        say(Message(localized.getString(R.string.notice_decoder_stopped), failure = true))
                         if (_state.value.randomMode && !_state.value.manualCurrent) skipFailedRandomPick()
                     } else handleTrackEnded()
                     continue
@@ -1056,7 +1056,7 @@ class PlaybackController private constructor(private val context: Context) {
         notice = { outcome, heart ->
             val text = PlaylistHeartActions.feedback(localized, outcome, heart)
             // Toast supplies background feedback; the notice remains available when returning.
-            say(Message(text))
+            say(Message(text, failure = outcome == PlaylistHeartSave.Outcome.FAILED || outcome == PlaylistHeartSave.Outcome.STALE))
             android.widget.Toast.makeText(context, text, android.widget.Toast.LENGTH_SHORT).show()
         },
     )
@@ -1183,7 +1183,7 @@ class PlaybackController private constructor(private val context: Context) {
             if (candidates == null) {
                 _browse.update { it.copy(scanProgress = null) }
                 _state.update {
-                    it.copy(message = Message(localized.getString(R.string.notice_scan_unreadable, folder.displayName)))
+                    it.copy(message = Message(localized.getString(R.string.notice_scan_unreadable, folder.displayName), failure = true))
                 }
                 return@launch
             }
@@ -1332,12 +1332,12 @@ class PlaybackController private constructor(private val context: Context) {
         scope.launch {
             val bytes = trackFiles.read(ref)
             if (bytes == null) {
-                _state.update { it.copy(message = Message(localized.getString(R.string.notice_track_unreadable, ref.title))) }
+                _state.update { it.copy(message = Message(localized.getString(R.string.notice_track_unreadable, ref.title), failure = true)) }
                 return@launch
             }
             val uri = remoteFiles.shareableCopy(ref.fileNameOrTitle, bytes)
             if (uri == null) {
-                _state.update { it.copy(message = Message(localized.getString(R.string.notice_share_failed, ref.title))) }
+                _state.update { it.copy(message = Message(localized.getString(R.string.notice_share_failed, ref.title), failure = true)) }
                 return@launch
             }
             _share.tryEmit(
@@ -1373,7 +1373,7 @@ class PlaybackController private constructor(private val context: Context) {
                 if (uri == null) unreadable++ else uris += uri
             }
             if (uris.isEmpty()) {
-                say(Message(localized.getString(R.string.notice_share_none_readable)))
+                say(Message(localized.getString(R.string.notice_share_none_readable), failure = true))
                 return@launch
             }
             _share.tryEmit(
@@ -1425,11 +1425,11 @@ class PlaybackController private constructor(private val context: Context) {
                 com.przunk.protracktor.alarms.api.MusicAlarms.prepare(context, selected) { alarmMusicInput(ref) }
                 say(Message(localized.getString(R.string.alarm_music_ready)))
             } catch (timeout: kotlinx.coroutines.TimeoutCancellationException) {
-                say(Message(localized.getString(R.string.alarm_prepare_failed)))
+                say(Message(localized.getString(R.string.alarm_prepare_failed), failure = true))
             } catch (cancelled: kotlinx.coroutines.CancellationException) { throw cancelled }
             catch (failure: Exception) {
                 android.util.Log.w("Protracktor", "Alarm preparation failed", failure)
-                say(Message(localized.getString(R.string.alarm_prepare_failed)))
+                say(Message(localized.getString(R.string.alarm_prepare_failed), failure = true))
             }
         }
     }
@@ -1471,12 +1471,12 @@ class PlaybackController private constructor(private val context: Context) {
             say(Message(localized.getString(R.string.notice_share_audio_preparing, ref.title)))
             val bytes = trackFiles.read(ref)
             if (bytes == null) {
-                say(Message(localized.getString(R.string.notice_track_unreadable, ref.title)))
+                say(Message(localized.getString(R.string.notice_track_unreadable, ref.title), failure = true))
                 return@launch
             }
             val companions = try { trackFiles.companions(ref, bytes) }
             catch (limit: TrackFiles.UsfLibraryTooLarge) {
-                say(Message(localized.getString(R.string.notice_usf_library_too_large, limit.fileName)))
+                say(Message(localized.getString(R.string.notice_usf_library_too_large, limit.fileName), failure = true))
                 return@launch
             }
             val snapshot = _state.value
@@ -1488,7 +1488,7 @@ class PlaybackController private constructor(private val context: Context) {
                     .getOrNull()
             }
             if (uri == null) {
-                say(Message(localized.getString(R.string.notice_share_audio_failed, ref.title)))
+                say(Message(localized.getString(R.string.notice_share_audio_failed, ref.title), failure = true))
                 return@launch
             }
             say(Message(localized.getString(R.string.notice_share_audio_ready, ref.title)))
@@ -1732,7 +1732,7 @@ class PlaybackController private constructor(private val context: Context) {
                         it.copy(pairedBrowser = true, webPlayer = Appearance.webPlayer(context))
                     }
                     _state.update {
-                        it.copy(message = Message(localized.getString(R.string.notice_page_not_open)))
+                        it.copy(message = Message(localized.getString(R.string.notice_page_not_open), failure = true))
                     }
                 }
                 is WebRemote.Outcome.Unreachable -> {
@@ -1744,7 +1744,8 @@ class PlaybackController private constructor(private val context: Context) {
                     _state.update {
                         it.copy(
                             message = Message(
-                                localized.getString(R.string.notice_browser_unreachable, outcome.reason)
+                                localized.getString(R.string.notice_browser_unreachable, outcome.reason),
+                                failure = true,
                             )
                         )
                     }
@@ -1987,7 +1988,7 @@ class PlaybackController private constructor(private val context: Context) {
         onFailure = {
             android.util.Log.w("Protracktor", "History read failed", it)
             val text = localized.getString(R.string.notice_history_read_failed)
-            _state.update { state -> state.copy(message = Message(text)) }
+            _state.update { state -> state.copy(message = Message(text, failure = true)) }
         },
     )
 
@@ -2051,7 +2052,7 @@ class PlaybackController private constructor(private val context: Context) {
                 _state.update { it.copy(message = Message(localized.getString(R.string.notice_history_cleared))) }
             },
             onFailure = {
-                _state.update { it.copy(message = Message(localized.getString(R.string.notice_history_clear_failed))) }
+                _state.update { it.copy(message = Message(localized.getString(R.string.notice_history_clear_failed), failure = true)) }
             },
         )
     }
@@ -2390,7 +2391,7 @@ class PlaybackController private constructor(private val context: Context) {
         if (failedRandomPicks > maxFailedRandomPicks) {
             failedRandomPicks = 0
             _state.update {
-                it.copy(message = Message(localized.getString(R.string.notice_random_gave_up)))
+                it.copy(message = Message(localized.getString(R.string.notice_random_gave_up), failure = true))
             }
             return
         }
@@ -2448,7 +2449,7 @@ class PlaybackController private constructor(private val context: Context) {
             val epoch = playbackEpoch
             _state.update { it.copy(randomExhausted = true, randomAllHeard = true,
                 message = Message(localized.getString(R.string.notice_random_all_heard),
-                    actionLabel = localized.getString(R.string.random_include_heard)) {
+                    actionLabel = localized.getString(R.string.random_play_heard_anyway)) {
                     setRandomUnheard(false)
                     // Something else started since the notice keeps playing.
                     if (epoch == playbackEpoch) again()
@@ -2566,7 +2567,7 @@ class PlaybackController private constructor(private val context: Context) {
     fun openQueueSource(expected: QueueSource, edits: SourcePlaylistEdits = SourcePlaylistEdits.KEEP,
         onOpened: (QueueSourceView) -> Unit) {
         val state = _state.value
-        fun unavailable() { _state.update { it.copy(message = Message(localized.getString(R.string.queue_source_unavailable))) } }
+        fun unavailable() { _state.update { it.copy(message = Message(localized.getString(R.string.queue_source_unavailable), failure = true)) } }
         if (state.activePlayback.source != expected) { unavailable(); return }
         val destination = QueueSourceNavigation.destination(expected, state.playlists.map { it.id }.toSet(),
             randomSession, sessionBrowse) ?: run { unavailable(); return }
@@ -2584,7 +2585,7 @@ class PlaybackController private constructor(private val context: Context) {
                         val current = _state.value
                         if (current.activePlaylistId != selectedId) return@savePlaylist
                         if (!saved) {
-                            _state.update { it.copy(message = Message(localized.getString(R.string.queue_source_save_failed))) }
+                            _state.update { it.copy(message = Message(localized.getString(R.string.queue_source_save_failed), failure = true)) }
                         } else if (current.activePlayback.source != expected) {
                             // Saving succeeded, but a new context superseded the navigation request.
                             return@savePlaylist
@@ -2644,8 +2645,9 @@ class PlaybackController private constructor(private val context: Context) {
         // `appendTracks` happening to be synchronous, and would put a second notice into the flow
         // on the way. Saying it once is both simpler and true regardless of ordering.
         appendTracks(listOf(ref)) { added, _ ->
+            // The heart that was pressed says so itself (B79).
             if (added > 0) {
-                Message(localized.getString(R.string.notice_added_track, ref.title))
+                null
             } else {
                 Message(localized.getString(R.string.notice_track_already_here, ref.title))
             }
@@ -2938,8 +2940,7 @@ class PlaybackController private constructor(private val context: Context) {
      * visibly change at all: the new rows are at the end, and scrolling to them is not something a
      * person registers as an answer.
      *
-     * The objection that a snackbar covers the rows it reports is dealt with separately: it is
-     * swipeable (`SwipeableSnackbar`).
+     * It covers no rows: the dock says it in the tune's place (B79).
      */
     private fun describeAdded(added: Int, skipped: Int): Message? {
         // Named where there is a name to use, and a separate sentence rather than a suffix glued
@@ -3239,7 +3240,7 @@ class PlaybackController private constructor(private val context: Context) {
         // refusal leaves everything as it was.
         val wasPaused = !now.playing
         if (wasPaused && !audioFocus.acquire()) {
-            _state.update { it.copy(message = Message(localized.getString(R.string.notice_audio_busy))) }
+            _state.update { it.copy(message = Message(localized.getString(R.string.notice_audio_busy), failure = true)) }
             return
         }
         rememberLoudness()
@@ -3362,7 +3363,7 @@ class PlaybackController private constructor(private val context: Context) {
         if (!_state.value.playing && alarmBlocksPlayback { togglePlayPause() }) return
         val current = _state.value.current
         if (current?.id?.startsWith("amp://") == true && !Amp.access.enabled) {
-            say(Message(localized.getString(R.string.notice_amp_disabled)))
+            say(Message(localized.getString(R.string.notice_amp_disabled), failure = true))
             return
         }
         // **A track being fetched can be called off.** Pressing play on something not cached
@@ -3378,7 +3379,7 @@ class PlaybackController private constructor(private val context: Context) {
         if (subsongNormalization.pending) {
             val play = !_state.value.playing
             if (play && !audioFocus.acquire()) {
-                _state.update { it.copy(message = Message(localized.getString(R.string.notice_audio_busy))) }
+                _state.update { it.copy(message = Message(localized.getString(R.string.notice_audio_busy), failure = true)) }
                 return
             }
             if (!play) audioFocus.release()
@@ -3433,7 +3434,7 @@ class PlaybackController private constructor(private val context: Context) {
             // Asking first, and not starting if refused: a player that talks over a phone call is
             // worse than one that does nothing.
             if (!audioFocus.acquire()) {
-                _state.update { it.copy(message = Message(localized.getString(R.string.notice_audio_busy))) }
+                _state.update { it.copy(message = Message(localized.getString(R.string.notice_audio_busy), failure = true)) }
                 return
             }
             // **Asked of both meanings of "finished".** The engine knows when a backend stopped
@@ -3704,7 +3705,7 @@ class PlaybackController private constructor(private val context: Context) {
 
     fun enqueueTrack(ref: TrackRef, fromHistory: Boolean = false) {
         if (CatalogueRetention.blocksReference(ref.id)) {
-            _state.update { it.copy(message = Message(localized.getString(R.string.notice_amp_disabled))) }
+            _state.update { it.copy(message = Message(localized.getString(R.string.notice_amp_disabled), failure = true)) }
             return
         }
         _state.update { it.copy(schedule = it.schedule.enqueue(ref, fromHistory),
@@ -3803,7 +3804,7 @@ class PlaybackController private constructor(private val context: Context) {
         if (ref.id.startsWith("amp://") && !Amp.access.enabled) {
             stopPlayback()
             _state.update { it.copy(playing = false, loadingTrack = false,
-                message = Message(localized.getString(R.string.notice_amp_disabled))) }
+                message = Message(localized.getString(R.string.notice_amp_disabled), failure = true)) }
             return
         }
         sampleListening()
@@ -3830,12 +3831,12 @@ class PlaybackController private constructor(private val context: Context) {
                     val failure = if (ref.id.startsWith("amp://")) {
                         localized.getString(if (Amp.access.enabled) R.string.notice_amp_unavailable else R.string.notice_amp_disabled)
                     } else describeFailure(ref, fetched = false)
-                    _state.update { it.copy(message = Message(failure)) }
+                    _state.update { it.copy(message = Message(failure, failure = true)) }
                     if (_state.value.randomMode && !_state.value.manualCurrent) skipFailedRandomPick()
                     return@launch
                 }
                 is TrackFiles.Opening.LibraryTooLarge -> {
-                    say(Message(localized.getString(R.string.notice_usf_library_too_large, opening.fileName)))
+                    say(Message(localized.getString(R.string.notice_usf_library_too_large, opening.fileName), failure = true))
                     if (_state.value.randomMode && !_state.value.manualCurrent) skipFailedRandomPick()
                     return@launch
                 }
@@ -3863,7 +3864,8 @@ class PlaybackController private constructor(private val context: Context) {
                 _state.update {
                     it.copy(
                         message = Message(
-                            describeFailure(ref, fetched = true, reason = result.error, missingCompanions = missing)
+                            describeFailure(ref, fetched = true, reason = result.error, missingCompanions = missing),
+                            failure = true,
                         )
                     )
                 }
@@ -3916,7 +3918,7 @@ class PlaybackController private constructor(private val context: Context) {
             _state.update { it.copy(loadingTrack=false) }
             if (!audioFocus.acquire()) {
                 opened.close()
-                _state.update { it.copy(message = Message(localized.getString(R.string.notice_audio_busy))) }
+                _state.update { it.copy(message = Message(localized.getString(R.string.notice_audio_busy), failure = true)) }
                 return@launch
             }
             track = opened
@@ -3991,7 +3993,7 @@ class PlaybackController private constructor(private val context: Context) {
                     subsongCount = opened.subsongCount().coerceAtLeast(1),
                     durationSeconds = duration,
                     positionSeconds = 0.0,
-                    message = if (started) it.message else Message(localized.getString(R.string.notice_audio_device_failed)),
+                    message = if (started) it.message else Message(localized.getString(R.string.notice_audio_device_failed), failure = true),
                 )
             }
             // Recorded with the name the tune calls itself rather than the filename it arrived

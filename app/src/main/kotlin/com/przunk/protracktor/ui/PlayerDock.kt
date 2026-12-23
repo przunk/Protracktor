@@ -102,6 +102,8 @@ fun PlayerDock(
     /** The smaller form (redesign E2): the seek bar on its top edge, the tune, +, Play/Pause, Queue. */
     collapsed: Boolean = false,
     onCollapsedChange: (Boolean) -> Unit = {},
+    /** Said in the tune's place for a few seconds (B79). */
+    notice: DockNotice? = null,
 ) {
     val haptics = rememberHaptics()
     val loaded = state.current
@@ -147,7 +149,7 @@ fun PlayerDock(
             .animateContentSize(androidx.compose.animation.core.tween(200))) {
             collapsed.let { small ->
             if (small) CollapsedDock(state, onSeek, onKeep, onPlayPause, onPrevious, onNext, onQueue,
-                onExpand = { onCollapsedChange(false) })
+                onExpand = { onCollapsedChange(false) }, notice = notice)
             else Column {
             // The same seek control as Now Playing, so a track can be moved through from the main
             // screen without opening anything first.
@@ -184,12 +186,13 @@ fun PlayerDock(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(4.dp),
             ) {
+                NoticeOver(notice, expandLabel, if (loaded != null) onExpand else onBrowse,
+                    MaterialTheme.typography.bodyMedium, Modifier.weight(1f)) {
                 Surface(
                     onClick = if (loaded != null) onExpand else onBrowse,
                     shape = MaterialTheme.shapes.medium,
                     color = MaterialTheme.colorScheme.surfaceContainerHigh,
-                    modifier = Modifier
-                        .weight(1f)
+                    modifier = Modifier.fillMaxWidth()
                         .semantics { contentDescription = expandLabel },
                 ) {
                     // **+ owns the card's right edge** (C137, 2026-11-11): a column the card's whole
@@ -267,6 +270,7 @@ fun PlayerDock(
                         DockHeart(state.canAddPlaying, loaded?.id, animatorScale, onKeep, Modifier.fillMaxSize())
                     }
                     }
+                }
                 }
                 // How many wait in it, on its corner (B66).
                 QueueCountBadge(state.schedule.pending.size) { said ->

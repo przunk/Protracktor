@@ -159,7 +159,7 @@ class PlaylistHeartTest {
         assertEquals(listOf("a", "b", "d"), f.writes.single().second.map { it.id })
         assertTrue(f.player.value.notificationPlaylistSaving)
         f.complete(true)
-        assertEquals(PlaylistHeartSave.Outcome.REMOVED_AND_SAVED, f.notices.single().first)
+        assertTrue("the button says it itself (B79)", f.notices.isEmpty())
         assertEquals(listOf(true), heard)
         val now = f.player.value
         assertEquals("c", now.current!!.id)
@@ -171,13 +171,21 @@ class PlaylistHeartTest {
         assertEquals("nothing to look up again", 0, f.resolutions)
     }
 
+    @Test fun `the floating heart's failed save is still said (B79)`() {
+        val f = Fixture(onPlaylist(2))
+        val heard = mutableListOf<Boolean>()
+        f.change { heard += it }
+        f.complete(false)
+        assertEquals(PlaylistHeartSave.Outcome.FAILED, f.notices.single().first)
+        assertEquals(listOf(false), heard)
+    }
+
     @Test fun `added again while it plays, it is back in its place and is the playing row (B78)`() {
         for (at in names.indices) {
             val f = Fixture(onPlaylist(at))
             f.change(); f.complete(true)
             f.change(); f.complete(true)
             assertEquals(names, f.ids())
-            assertEquals(PlaylistHeartSave.Outcome.ADDED_AND_SAVED, f.notices.last().first)
             val now = f.player.value
             assertEquals(at, now.sourcePlaybackIndex)
             assertFalse(now.awayFromPlaylist)

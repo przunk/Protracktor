@@ -11,7 +11,6 @@ internal class AndroidPlaylistText(private val base: Context) {
     private val context: Context get() = com.przunk.protracktor.AppLocale.localized(base)
 
     fun message(notice: PlaylistSessionState.Notice): Message = Message(when (notice) {
-        PlaylistSessionState.Notice.CHANGES_DISCARDED -> context.getString(R.string.notice_changes_discarded)
         PlaylistSessionState.Notice.PLAYLIST_EMPTIED -> context.getString(R.string.notice_playlist_emptied)
     })
 
@@ -29,5 +28,5 @@ internal class AndroidPlaylistText(private val base: Context) {
             // the file it came from is worse than one that explains itself.
             context.getString(R.string.notice_imported_partial, notice.found, notice.offered, notice.name)
         }
-    })
+    }, failure = notice == PlaylistTransfer.Notice.ExportFailed || notice == PlaylistTransfer.Notice.UnreadableFile)
 }

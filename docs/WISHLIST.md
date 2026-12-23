@@ -10,7 +10,7 @@ been overtaken by work already done, it says so.
 
 ---
 
-## B79. Notices in the dock instead of a snackbar — an experiment, may be dropped, raised 2026-12-22
+## B79. Notices in the dock instead of a snackbar — an experiment, built on `feature/b79-dock-notices`, may be dropped, raised 2026-12-22
 
 Raised by me on 2026-12-22: the snackbar covers what I use, and it stays. I removed a row, went to the
 settings for twenty minutes, came back to the list and it was still there, as if its time had stopped when I
@@ -28,6 +28,10 @@ the phone with the commonest notices, and the other notices only if I like it.
   there and shown whole on a tap.
 - The time runs by the clock, and changing the tab ends a notice, Undo with it.
 - Android's own toast after a tap on the floating heart stays only for a failure.
+
+**After the first build on the phone, 2026-12-22:** I like the mechanism very much. A notice stays too long, so
+it is 3 seconds, and 5 where there is a button, a failure or a long text; and it can be pushed away to the left or
+the right.
 
 The cost: the tune's title is hidden for those seconds. Considered instead: a strip above the dock, which
 shortens the list and makes its end jump; Undo in the top bar, which is already full.

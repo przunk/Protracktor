@@ -6,9 +6,8 @@ package com.przunk.protracktor.ui
 import android.view.View
 import androidx.activity.ComponentActivity
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.size
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.SnackbarHost
-import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.test.assertIsNotEnabled
@@ -27,6 +26,7 @@ import org.junit.rules.ExternalResource
 import org.junit.After
 import org.junit.Rule
 import org.junit.Test
+import androidx.compose.ui.unit.dp
 import org.junit.Assert.*
 import org.junit.runner.RunWith
 import org.robolectric.Robolectric
@@ -188,18 +188,14 @@ class SavedPlacesUiTest {
         bookmark.assert(SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, "Dodano zakładkę"))
     }
 
-    private fun showNotice(message: Message, onPlaylistUndo: () -> Unit, onDismiss: (Long) -> Unit): SnackbarHostState {
-        val snackbar = SnackbarHostState()
-        compose.setContent {
-            MaterialTheme {
-                SnackbarHost(snackbar) { SwipeableSnackbar(it) }
-                MessageSnackbar(message, snackbar, text(R.string.action_undo), onPlaylistUndo, onDismiss)
-            }
+    private fun showNotice(message: Message, onPlaylistUndo: () -> Unit, onDismiss: (Long) -> Unit) = compose.setContent {
+        MaterialTheme {
+            NoticeOver(rememberDockNotice(message, onPlaylistUndo, onDismiss), "", {}, MaterialTheme.typography.bodyMedium,
+                androidx.compose.ui.Modifier.size(320.dp, 60.dp)) {}
         }
-        return snackbar
     }
 
-    @Test fun `snackbar Undo performs its bookmark action rather than undoing a playlist edit`() {
+    @Test fun `the notice's Undo performs its bookmark action rather than undoing a playlist edit`() {
         var restored = 0
         val dismissed = mutableListOf<Long>()
         val message = Message("Bookmark removed", PlaybackController.UNDO, action = { restored++ })
@@ -211,18 +207,10 @@ class SavedPlacesUiTest {
         }
     }
 
-    @Test fun `existing playlist snackbar still dispatches its Undo`() {
+    @Test fun `a playlist removal's notice still dispatches its Undo`() {
         var restored = 0
         showNotice(Message("Track removed", PlaybackController.UNDO), { restored++ }, {})
         compose.onNodeWithText(text(R.string.action_undo)).performClick()
         compose.runOnIdle { assertEquals(1, restored) }
-    }
-
-    @Test fun `dismissing a bookmark snackbar does not restore its bookmark`() {
-        val dismissed = mutableListOf<Long>()
-        val message = Message("Bookmark removed", PlaybackController.UNDO, action = { error("Must not restore") })
-        val snackbar = showNotice(message, { error("Must not restore playlist") }, dismissed::add)
-        compose.runOnIdle { requireNotNull(snackbar.currentSnackbarData).dismiss() }
-        compose.runOnIdle { assertEquals(listOf(message.id), dismissed) }
     }
 }

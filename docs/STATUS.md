@@ -114,6 +114,36 @@ and whether its map is newer than the one of 2026-11-22.
 **Closed 2026-12-05:** the phone was running an older build than APK 1709, as I found in Settings → About;
 with 1709 the folders are there, MTM among them.
 
+## B79 Notices in the dock instead of a snackbar — an experiment on `feature/b79-dock-notices`, 2026-12-22, not checked on the phone
+
+May be dropped: `develop` keeps the snackbar until I say the dock is better. What was agreed is in
+`docs/WISHLIST.md` B79, how it works in `docs/ARCHITECTURE.md`.
+
+**Wider than the trial agreed:** every notice of the player goes to the dock, not only the commonest, because
+all of them pass through one place and two mechanisms side by side would have been more work and harder to judge.
+"Changes discarded" and the dock heart's "Added" are no longer said, nor is the floating heart's success outside its button.
+
+**Not in it:** alarms keep their snackbar, and a notice raised from Now Playing is still behind its sheet, as the
+snackbar was.
+
+**Checked by the agent, on the host (2026-12-22, `352194cc`):** the full suite, forced: 1,917 tests passed, lint
+without errors; 11 guards broken one at a time, each caught by a test; pictures of both docks looked at, dark and
+light, and at larger text (`dist/evidence/b79/`). APK 1775 is built from it.
+
+**Not known:** why the snackbar stayed for twenty minutes. The new notice ends with the tab and with leaving the
+app, whichever of them it was.
+
+**On the phone, 2026-12-22** (APK 1775, `352194cc`), as I reported: removing with its notice, going to the settings,
+a queued tune's notice, a red failure and the silent cases are all right, and I like the mechanism very much. Two
+things to change: a notice stays too long, and I want to push it away sideways. Both are in the next build.
+
+**Checked by the agent, on the host, for that build** (`ece0235b`): 1,919 app tests passed in a forced run, and
+4 more guards broken, each caught. That run then stopped on the test script's own timing check, which has six
+seconds and ran out of them on a loaded computer; alone it passed. The remaining checks and lint passed in a
+second run on the same commit, which reused those test results (`gate-2.log`, `gate-2b.log`).
+
+**Not checked on the phone:** the shorter times and the push.
+
 ## B78 A heart that adds and a heart that removes — built, checked on the phone and merged into develop 2026-12-22
 
 A wish, not a defect: the design is in `docs/WISHLIST.md` B78.

@@ -287,7 +287,7 @@ class RandomDrawTest {
         said(com.przunk.protracktor.R.string.notice_random_all_heard)
         assertUntouched(before)
         assertTrue(state.value.randomExhausted && state.value.randomAllHeard)
-        assertEquals(string(com.przunk.protracktor.R.string.random_include_heard), state.value.message!!.actionLabel)
+        assertEquals(string(com.przunk.protracktor.R.string.random_play_heard_anyway), state.value.message!!.actionLabel)
         state.value.message!!.action!!()
         settled()
         assertEquals(setOf("one.mod", "two.mod"), drawnTitles())

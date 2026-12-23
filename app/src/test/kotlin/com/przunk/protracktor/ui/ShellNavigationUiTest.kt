@@ -122,6 +122,10 @@ class ShellNavigationUiTest : PlaybackShellTest() {
         frame(500)
         compose.onNodeWithTag("more-sheet").assertDoesNotExist()
         compose.onNodeWithText(application.getString(R.string.notice_nothing_to_send)).assertExists()
+        // It belongs to the tab it was said on (B79).
+        frame(1_000)
+        open("browse")
+        compose.onNodeWithTag("dock-notice").assertDoesNotExist()
     }
 
     private fun openScanner() {
