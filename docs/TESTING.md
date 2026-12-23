@@ -83,8 +83,8 @@ false-constant host profile and artifact inspection pass. [Current artifact and 
    and play a selected track. There must be no automatic catalogue download at startup.
 3. Queue AMP from Random, History and a playlist, including duplicates. Check FIFO, source return,
    swiping/removing rows and context continuation after a manual AMP occurrence.
-4. Cache a selected track and replay offline. Other AMP rows must not be prefetched by browsing
-   or changing Random filters. Missing/unavailable tracks should provide understandable feedback.
+4. Cache a selected track and replay offline. Other AMP rows must not be prefetched by browsing;
+   the next tunes of a playing list, queue or Random are, since 2026-12-23 (B81). Missing/unavailable tracks should provide understandable feedback.
 5. Restart and reuse the index/cache/saved references. An old trial preference must not hide AMP
    in an enabled build. No data reset or deletion is required to upgrade from the trial.
 6. Recheck other catalogues, normalization, notification/heart, Bluetooth and floating controls.
@@ -531,7 +531,7 @@ does not verify its interaction with the current unified queue. Retain existing 
    track over an AMP source. The actual current track decides what stops. Verify paused resume
    and queue identity after re-enabling, rather than resuming an unrelated saved playlist.
 5. Recheck disabling during index/file downloads, rapid Off/On, offline cached playback, Random
-   history and no speculative AMP prefetch using the original AMP checklist below. Recheck a
+   history and no AMP prefetch by browsing using the original AMP checklist below. Recheck a
    previously repaired legacy/nested Modland download with the new combined transport.
 6. Verify normalization, dock/Queue navigation, notification controls and Bluetooth with the
    combined build. Floating controls remain default Off and should have no activation shortcut.

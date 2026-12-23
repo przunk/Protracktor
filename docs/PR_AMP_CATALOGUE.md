@@ -95,6 +95,7 @@ The following records the original implementation, test run and APK. Rebase evid
   off/on from accepting old bytes, and active AMP connections are disconnected. Delayed index
   results cannot replace an index, and progress is retired. Overview/count reads discard old
   switch epochs. In-flight HTTP requests cannot be unsent; late data is not adopted.
+- (Read-ahead of the next tunes was allowed on 2026-12-23, `docs/WISHLIST.md` B81.)
 - No AMP music read-ahead, folder prefetch, background metadata probing or bulk browser transfer.
   Random may prepare candidate identities locally, but it does not speculatively fetch their
   music. The heard Random record remains subject to existing C97 rules.

@@ -26,13 +26,13 @@ import org.junit.Test
 
 class PlaybackReadAheadTest {
     @Test(timeout = 5_000)
-    fun `AMP speculation never reads music while ordinary read ahead still works`() = runBlocking {
+    fun `a tune from AMP is read ahead like any other (B81)`() = runBlocking {
         val calls = mutableListOf<String>()
         val ahead = PlaybackReadAhead(this) { calls += it.id; byteArrayOf(1) }
         ahead.prepare(listOf(track("amp://A/Artist/MOD.song.gz"), track("https://other/song.mod")))
         drain()
-        assertEquals(listOf("https://other/song.mod"), calls)
-        assertNull(ahead.take("amp://A/Artist/MOD.song.gz"))
+        assertEquals(listOf("amp://A/Artist/MOD.song.gz", "https://other/song.mod"), calls)
+        assertTrue(ahead.take("amp://A/Artist/MOD.song.gz") != null)
         assertTrue(ahead.take("https://other/song.mod") != null)
     }
     @Test(timeout = 5_000)

@@ -1,6 +1,6 @@
 Protracktor to odtwarzacz muzyki tworzonej na klasycznych komputerach i konsolach. Zachowuje playlisty, historię odtwarzania i ostatnie miejsce między uruchomieniami, a małe pliki modułów otwiera bez ciągłego przebudowywania biblioteki.
 
-Odtwarzaj lokalną muzykę wybraną przez systemowy selektor folderów Androida albo przeglądaj internetowe archiwa. Indeksy katalogów są zapisywane do przeglądania offline; utwory są pobierane dopiero po ich wybraniu i trafiają do pamięci podręcznej.
+Odtwarzaj lokalną muzykę wybraną przez systemowy selektor folderów Androida albo przeglądaj internetowe archiwa. Indeksy katalogów są zapisywane do przeglądania offline. Utwory są pobierane podczas odtwarzania i przeglądania, część z wyprzedzeniem, żeby zaczynały się od razu, i trafiają do pamięci podręcznej.
 
 Obsługiwane rodziny formatów:
 • moduły trackerowe, między innymi MOD, XM, S3M i IT

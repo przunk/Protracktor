@@ -18,6 +18,7 @@ AmpRemoteFilesTest > turning off disconnects a pending transfer and off-on canno
 AmpTest > off cancels only registered work and old epochs remain invalid after reenable
 LibraryDownloadsTest > disabling AMP during index fetch retires progress and does not publish or store late data
 ManualQueueControllerTest > AMP admission ignores the old preference and preserves the context
+NextTuneControllerTest > a pick from AMP plays at once as well (B81)
 QueueCatalogueCompatibilityTest > enabled AMP remains playable and discoverable with queue retention guards
 TrackFilesTest > AMP gzip uses its module URL and decoder receives unpacked bytes
 TrackFilesTest > an AMP path without a number in the map is not fetched at all
