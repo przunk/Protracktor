@@ -406,7 +406,7 @@ fun ProtracktorApp(
     CompositionLocalProvider(LocalMenuFocus provides menuFocus, LocalSelectionPresence provides selectionPresence,
         LocalHints provides hints, LocalWelcome provides { welcomeOpen = true },
         LocalShellView provides androidx.compose.ui.platform.LocalView.current,
-        LocalTopSelection provides topSelectionHost) {
+        LocalTopSelection provides topSelectionHost, LocalJustLearned provides state.justLearned) {
         Box(modifier = Modifier.fillMaxSize()) {
             Scaffold(
                 topBar = {

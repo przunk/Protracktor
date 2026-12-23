@@ -106,7 +106,7 @@ fun PlayerDock(
     notice: DockNotice? = null,
 ) {
     val haptics = rememberHaptics()
-    val loaded = state.current
+    val loaded = state.currentShown
     // Read once per composition of the dock rather than watched: the setting changes rarely, and a
     // change reaches the dock the next time it is built -- the activity is recreated for less.
     val context = LocalContext.current
@@ -211,18 +211,19 @@ fun PlayerDock(
                             .weight(1f)
                             .padding(start = 12.dp, top = 8.dp, bottom = 8.dp),
                     ) {
-                            Text(
-                                text = loaded?.title ?: stringResource(if (state.rolling || state.loadingTrack && state.randomMode) R.string.random_rolling else R.string.dock_idle_title),
+                            val title = loaded?.title ?: stringResource(if (state.rolling || state.loadingTrack && state.randomMode) R.string.random_rolling else R.string.dock_idle_title)
+                            val morph = rememberTitleMorph(loaded?.id, title)
+                            MorphingTitle(
+                                title, morph,
+                                modifier = Modifier.fillMaxWidth(),
                                 // A title that does not fit scrolls rather than losing its end (A54); one
                                 // that fits stands still, which the marquee decides by measuring.
-                                modifier = Modifier.fillMaxWidth()
+                                textModifier = Modifier.fillMaxWidth()
                                     .dockLine(DockMarquee.scrolls(animatorScale, isStatus = false)),
                                 // A size up from titleSmall: this is read at a glance, in a car among
                                 // other places, so the dock grows to fit rather than the text being
                                 // squeezed to keep the dock's old height.
                                 style = MaterialTheme.typography.titleMedium,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
                             )
                         FlowRow(
                             // The tune label opens Now Playing, as the card does; + is beside it,
@@ -242,7 +243,7 @@ fun PlayerDock(
                                 // At large text sizes the counter may wrap below the metadata,
                                 // rather than consuming its entire width.
                                 modifier = Modifier.weight(1f).widthIn(min = 64.dp)
-                                    .align(Alignment.CenterVertically).dockLine(
+                                    .align(Alignment.CenterVertically).comesInWith(morph).dockLine(
                                         DockMarquee.scrolls(animatorScale, isStatus = state.loadingTrack)),
                                 style = MaterialTheme.typography.bodyMedium,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,

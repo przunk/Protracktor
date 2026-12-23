@@ -114,6 +114,15 @@ and whether its map is newer than the one of 2026-11-22.
 **Closed 2026-12-05:** the phone was running an older build than APK 1709, as I found in Settings → About;
 with 1709 the folders are there, MTM among them.
 
+## B80 A file name morphs into the title — built on `feature/b80-title-morph` 2026-12-23, not checked on the phone
+
+What was agreed is in `docs/WISHLIST.md` B80, how it works in `docs/ARCHITECTURE.md`. With it, a tune heard before and
+played again from Browse, Search or Random has its title in both docks and Now Playing at once; they used to say the
+file's name until the file was opened.
+
+**Not checked:** anything on the phone: how it moves, which the agent has seen only as still pictures
+(`dist/evidence/b80/screens/`), and whether the dock and the playlist's row morphing together is too much.
+
 ## B79 Notices in the dock instead of a snackbar — built 2026-12-22, checked on the phone and merged into develop 2026-12-23
 
 It began as an experiment that could be dropped, and stays. What was agreed is in

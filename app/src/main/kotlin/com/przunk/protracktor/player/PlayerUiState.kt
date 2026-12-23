@@ -9,6 +9,8 @@ data class PlayerUiState(
     /** Read model for Browse/Random only; not part of saved Browse navigation snapshots. */
     val listenedIds: Set<String> = emptySet(),
     val learnedTitles: Map<String, String> = emptyMap(),
+    /** Whose title was read out of its file a moment ago: the one title that morphs (B80). */
+    val justLearned: JustLearned? = null,
     /** The starting tune's length History knows, for rows that know none yet (B77). */
     val learnedLengths: Map<String, Long> = emptyMap(),
     val queue: PlayQueue = PlayQueue(tracks = emptyList()),
@@ -128,6 +130,11 @@ data class PlayerUiState(
             ?: ActiveQueue(QueueSource.Playlist(activePlaylistId, activePlaylistName.orEmpty()), queue)
     val transportQueue: PlayQueue get() = activePlayback.order
     val current: TrackRef? get() = schedule.current?.track ?: activePlayback.current
+    /**
+     * [current] under the title History knows for it, as the lists show it. A tune played from a catalogue
+     * brings only its file's name, so the docks would say that, and morph it into the title at every play (B80).
+     */
+    val currentShown: TrackRef? get() = current?.let { LearnedTitles.display(it, learnedTitles) }
     val sourcePlaybackIndex: Int? get() = schedule.sourcePlaybackIndex(activePlayback)
     val manualCurrent: Boolean get() = schedule.current?.manual == true
     val transient: TrackRef? get() = current.takeIf { randomMode || externalMode }

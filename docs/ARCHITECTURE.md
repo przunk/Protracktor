@@ -1671,6 +1671,23 @@ sideways swipe is the next or previous tune; a drag up or down stays the dock's.
 
 Alarms are a separate activity without the dock and keep their snackbar.
 
+### A title morphs only when it has just been learned (B80)
+
+`TitleMorph` is the pure rule: what a file name on its way to a title looks like at a moment of one second.
+`MorphingTitle` lays out the real title at once, for the layout and for a screen reader, and draws the signs in its
+place. The signs change about 20 times a second; the colour of a letter settling follows every frame.
+
+A changed text is not enough to start it. A list opened in Browse or Random shows file names first and gets the
+titles History knows a moment later, and every row would flicker. So `adoptTitleFrom`, where a title read out of a
+file is adopted, names that tune in `PlayerUiState.justLearned`, and only it morphs, for 3 seconds from then: a
+Browse row hears of the title through History, a moment after the player, and a folder left and opened again must not
+morph it a second time. The spot on the screen must also have shown the old name, so a tune changed, scrolled in or
+come back to does not morph.
+
+A tune played from a catalogue's row brings only its file's name, whatever History knows. The docks and Now Playing
+therefore show `PlayerUiState.currentShown`, the title the lists show, from the first moment; otherwise a tune heard
+many times would morph in the dock at every play.
+
 ### Deliberately still open
 
 - **A4** — the same gesture in the *playlist*, and the bulk actions it would need there. The gesture

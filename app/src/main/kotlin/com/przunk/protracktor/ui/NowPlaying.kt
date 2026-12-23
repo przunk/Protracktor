@@ -65,7 +65,7 @@ fun NowPlaying(
     onToggleAllSubsongs: () -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
-    val track = state.current
+    val track = state.currentShown
     Column(
         modifier = modifier
             .fillMaxWidth()
@@ -74,17 +74,17 @@ fun NowPlaying(
             .padding(bottom = 32.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        Text(
-            text = track?.title ?: stringResource(R.string.dock_idle_title),
-            style = MaterialTheme.typography.headlineSmall,
-        )
+        val title = track?.title ?: stringResource(R.string.dock_idle_title)
+        val morph = rememberTitleMorph(track?.id, title)
+        MorphingTitle(title, morph, Modifier.fillMaxWidth(), Modifier.fillMaxWidth(), MaterialTheme.typography.headlineSmall,
+            maxLines = Int.MAX_VALUE)
         // Who, on what and when, before anything about the file (B76).
         NowPlayingText.about(state).takeIf { it.isNotBlank() }?.let {
             Text(
                 text = it,
                 style = MaterialTheme.typography.bodyLarge,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.testTag("now-playing-about"),
+                modifier = Modifier.comesInWith(morph).testTag("now-playing-about"),
             )
         }
 

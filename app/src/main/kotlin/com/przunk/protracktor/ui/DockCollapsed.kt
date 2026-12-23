@@ -84,7 +84,7 @@ internal fun CollapsedDock(
     onExpand: () -> Unit,
     notice: DockNotice? = null,
 ) {
-    val loaded = state.current
+    val loaded = state.currentShown
     val threshold = with(LocalDensity.current) { DockDrag.THRESHOLD.toPx() }
     val next by rememberUpdatedState(onNext)
     val previous by rememberUpdatedState(onPrevious)
@@ -141,18 +141,17 @@ internal fun CollapsedDock(
                     },
             ) {
                 // As on the full dock: a line that does not fit scrolls rather than losing its end.
-                Text(
-                    loaded?.title ?: stringResource(R.string.dock_idle_title),
-                    style = MaterialTheme.typography.titleMedium, maxLines = 1,
-                    modifier = Modifier.dockLine(DockMarquee.scrolls(animatorScale, isStatus = false)),
-                )
+                val title = loaded?.title ?: stringResource(R.string.dock_idle_title)
+                val morph = rememberTitleMorph(loaded?.id, title)
+                MorphingTitle(title, morph, Modifier.fillMaxWidth(), style = MaterialTheme.typography.titleMedium,
+                    textModifier = Modifier.dockLine(DockMarquee.scrolls(animatorScale, isStatus = false)))
                 Text(
                     NowPlayingText.subtitle(state, loading = stringResource(R.string.dock_loading),
                         idle = stringResource(R.string.dock_idle_subtitle)),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 1,
-                    modifier = Modifier.dockLine(DockMarquee.scrolls(animatorScale, isStatus = state.loadingTrack)),
+                    modifier = Modifier.comesInWith(morph).dockLine(DockMarquee.scrolls(animatorScale, isStatus = state.loadingTrack)),
                 )
             }
             DockHeart(state.canAddPlaying, loaded?.id, animatorScale, onKeep, Modifier.size(44.dp))
