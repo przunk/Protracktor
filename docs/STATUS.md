@@ -136,9 +136,11 @@ setting's text says "only the first plays", which is not true of such a file.
 last; off, at its start song, as now, with a text that says so. A HES, a KSS or an Amiga tune that opens past silent
 tunes stays as it is. Android and the page change together. A list goes on showing the length of the start song (B77).
 
-**Built 2026-12-24, on the branch.** Checked on the computer: a made-up SID of three songs that starts at the third, opened
-by the page's engine with the setting on and off; the phone's player in `scripts/check-audio-host.sh`. **Not checked:** the
-Talladega file itself, the full suite, the phone. No test covers yet that a list keeps the start song's length.
+**Built 2026-12-24, on the branch.** Checked on the computer: the Talladega file itself in the page's engine, off it opens
+at tune 8, on at tune 1 and then goes through 2 to 8, each with a sound of its own; a made-up SID of three songs that starts
+at the third in `scripts/check-engine.mjs`; the phone's player in `scripts/check-audio-host.sh`; the controller with a
+stand-in for the decoder, on and off, and that a list keeps the start song's length (`StartSongControllerTest`). **Not
+checked:** the full suite, the phone.
 
 ## C156 At Next in Random the line under the title goes out and comes back — fixed, merged into develop and checked on the phone 2026-12-23
 
