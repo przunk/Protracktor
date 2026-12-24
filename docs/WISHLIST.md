@@ -10,16 +10,38 @@ been overtaken by work already done, it says so.
 
 ---
 
-## B84. A NES or Game Boy file's own name as its title — found by the agent 2026-12-23, not decided
+## B85. The titles of tunes already on the phone, without playing them — decided 2026-12-24, on `feature/b83-no-file-names-in-lists`
+
+Raised by me on 2026-12-24: once a row in Browse or Search has the phone icon, its file is here, so its title can stand
+there instead of the file's name without playing the tune, and it may come out of the file name as elsewhere (B80).
+
+**Plan:**
+
+- Rows on the screen whose file is on the phone and whose title nobody knows are opened one at a time in the
+  background, their title and length read, and closed. Nothing is ever downloaded for this, from any archive.
+- What was read is kept (database version 26, `file_titles`), also that a file has no title, so each file is read
+  once and known titles are there at once the next time. A new set of decoders reads them again.
+- Waits while a tune is being opened. Formats only UADE plays are left out: it starts a program for each file, about
+  160 ms, and most of them hold no title.
+
+## B84. A NES or Game Boy file's own name as its title — found by the agent 2026-12-23, decided 2026-12-24, on `feature/b83-no-file-names-in-lists`
 
 A played NSF keeps its file's name as its title in every list, `wizzy does it.nsf`, when other formats show the title
 from inside the file. An NSF has a name in its header too, but the decoder reports it as the game's name, not the
 tune's (`info_->game` in `native/engine/engine.cpp`), and the app takes only the tune's. By its header a GBS should be
 the same; not tried. Modland has 5,015 NSF and 918 GBS files (index of 2026-12-23).
 
-**If done:** a file with no tune name takes the header's name as its title. Of 62 NSF files looked at, 55 have one: in
-44 it is the file's name without `.nsf`, in seven a little different, and in four worse, the competition's name or
-just "Test" (`kfine.nsf`: "Famicompo mini vol.3").
+Of 62 NSF files looked at, 55 have a name in the header: in 44 it is the file's name without `.nsf`, in seven a little
+different, and in four worse, the competition's name or just "Test" (`kfine.nsf`: "Famicompo mini vol.3").
+
+**Decided by me on 2026-12-24:** Game Boy, Nintendo and the others get their names as well. Which others was measured
+first, with the page's engine on files from Modland, up to five of each of 101 formats: a name inside that the app does
+not show was found only in GBS, NSF, HES and SPC. All 40 GBS looked at have a sensible one, 2 of 30 HES do.
+
+**Rule:** a format whose file holds the music of a whole game (NSF, NSFE, GBS, HES, KSS, AY) takes the header's name when
+the tune has none of its own. SPC, VGM and GYM hold one tune each, so there the game's name would name every tune of a
+game the same: they keep the file's name.
+
 ## B83. No file name in the lists — built 2026-12-23 on `feature/b83-no-file-names-in-lists`, raised 2026-12-23
 
 Raised by me on 2026-12-23: a row reads `ALX · MOD · AMP · MOD.more juice`, and the file's name is not important
@@ -37,6 +59,13 @@ any more when the title is learned. A tune whose title is not known still shows 
 
 Now Playing and a row's information name the file and its place, as before. The page is unchanged: there a known
 title is still followed by the file.
+
+**History, found by me on 2026-12-24:** its rows do not agree with one another. After the time each shows the place as
+its source wrote it down when the tune was played: `AMP (Amiga Music Preservation)/…`, `The Mod Archive/MOD`, a folder,
+nothing at all for a file sent from another app, an address for a row from before C143. And the time takes nearly the
+whole line, so author and format are never seen. **Plan:** a short time (the hour today, "yesterday", then the date),
+then what the playlist, the queue and Random say: author, format, archive. The full date and time go into the row's
+information. The time is no longer written into the tune's place, where it went along into a playlist.
 
 **Checked:** `TrackRowTextTest` (the rule), `PlayedBeforeUiTest` (Random, History and Search drawn),
 `BrowseFilterUiTest` (a folder's Search in the whole shell), `TitleMorphShellTest` (the line stands still in Browse).

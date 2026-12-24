@@ -116,7 +116,7 @@ and whether its map is newer than the one of 2026-11-22.
 **Closed 2026-12-05:** the phone was running an older build than APK 1709, as I found in Settings → About;
 with 1709 the folders are there, MTM among them.
 
-## C157 With "Play every tune in a file" on, a file that starts at a later tune leaves out the ones before it — open, found 2026-12-23
+## C157 With "Play every tune in a file" on, a file that starts at a later tune leaves out the ones before it — decided 2026-12-24, on `feature/b83-no-file-names-in-lists`, found 2026-12-23
 
 Reported by me on 2026-12-23: Random drew a SID with 8 tunes, `Richard_Pettys_Talladega.sid` (Modland, HVSC, Robert
 Bonifacio). It began at tune 8, played it to the end and went on to the next file, with the setting on and with it off.
@@ -132,9 +132,9 @@ song too (`ASAPInfo_GetDefaultSong`), so the same should happen there; not tried
 With the setting off, one tune is what the setting promises, and the start song is the one the file itself names. The
 setting's text says "only the first plays", which is not true of such a file.
 
-**Proposed, not decided:** on, a file opens at its first tune and plays through to the last; off, at its start song, as
-now, with a text that says so. A HES, a KSS or an Amiga tune that opens past silent tunes stays as it is. Android and the
-page change together.
+**Decided by me on 2026-12-24, as the agent proposed:** on, a file opens at its first tune and plays through to the
+last; off, at its start song, as now, with a text that says so. A HES, a KSS or an Amiga tune that opens past silent
+tunes stays as it is. Android and the page change together. A list goes on showing the length of the start song (B77).
 
 ## C156 At Next in Random the line under the title goes out and comes back — fixed, merged into develop and checked on the phone 2026-12-23
 
