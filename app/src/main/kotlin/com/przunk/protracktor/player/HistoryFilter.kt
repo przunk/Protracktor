@@ -3,7 +3,8 @@
 
 package com.przunk.protracktor.player
 
-internal data class HistoryPage<T>(val total: Int, val page: Int, val rows: List<T>)
+/** [playedAt] is when each row's tune was last played, by its id. */
+internal data class HistoryPage<T>(val total: Int, val page: Int, val rows: List<T>, val playedAt: Map<String, Long> = emptyMap())
 
 /** Literal, Unicode-aware matching; no SQLite wildcards or whole-History allocation. */
 internal object HistoryFilter {

@@ -103,6 +103,8 @@
     <string name="a11y_dismiss_notice">Zamknij komunikat</string>
     <string name="a11y_whole_notice">Pokaż cały komunikat</string>
     <string name="info_location">Lokalizacja</string>
+    <string name="info_last_played">Ostatnio grany</string>
+    <string name="history_yesterday">Wczoraj</string>
     <string name="info_size">Rozmiar</string>
     <string name="a11y_now_playing_row">Teraz odtwarzane</string>
     <string name="a11y_track_actions">Akcje dla %1$s</string>

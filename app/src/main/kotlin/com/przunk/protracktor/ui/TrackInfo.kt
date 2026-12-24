@@ -11,6 +11,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -27,7 +28,7 @@ import com.przunk.protracktor.player.TrackRef
  * it in.
  */
 @Composable
-internal fun TrackInfoDialog(track: TrackRef, onDismiss: () -> Unit, playedBefore: Boolean = false) {
+internal fun TrackInfoDialog(track: TrackRef, onDismiss: () -> Unit, playedBefore: Boolean = false, playedAt: Long? = null) {
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(track.title, maxLines = 2, overflow = TextOverflow.Ellipsis) },
@@ -36,6 +37,7 @@ internal fun TrackInfoDialog(track: TrackRef, onDismiss: () -> Unit, playedBefor
                 if (playedBefore) {
                     InfoLine(R.string.played_before, stringResource(R.string.played_before_explanation))
                 }
+                playedAt?.let { InfoLine(R.string.info_last_played, PlayedWhen.full(LocalContext.current, it)) }
                 InfoLine(R.string.field_artist, track.displayAuthor)
                 InfoLine(R.string.field_format, SupportedFormats.labelFor(track.fileNameOrTitle))
                 InfoLine(R.string.field_file, track.fileNameOrTitle)

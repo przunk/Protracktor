@@ -210,6 +210,8 @@ data class BrowseState(
 
     /** Whatever the current level lists, in the form the playlist takes. */
     val tracks: List<TrackRef> = emptyList(),
+    /** When each of History's rows was last played, by tune. Apart from the tune, which goes on to playlists. */
+    val playedAt: Map<String, Long> = emptyMap(),
 
     /**
      * The tunes below a level that matched Browse's Search there (B61), with the level and words

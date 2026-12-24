@@ -75,6 +75,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.foundation.layout.RowScope
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
@@ -1443,8 +1444,20 @@ private fun Selectable(
         BrowseDomain.HISTORY -> browse.historyQuery
         else -> filter
     }
-    val needFileName = remember(allTracks, browse.learnedTitles, phrase) {
-        TrackRowText.needFileName(allTracks.map { LearnedTitles.display(it, browse.learnedTitles) }, phrase)
+    val context = LocalContext.current
+    val lines = remember(allTracks, browse.learnedTitles, phrase, browse.domain, browse.playedAt, context) {
+        val shown = allTracks.map { LearnedTitles.display(it, browse.learnedTitles) }
+        if (browse.domain == BrowseDomain.HISTORY) {
+            // Tunes from everywhere, like the playlist and Random, and like them it says who, on what and from where.
+            shown.map { it.id }.zip(TrackRowText.history(shown, phrase,
+                tunes = { n -> context.resources.getQuantityString(R.plurals.subsongs_count, n, n) },
+                played = { track -> browse.playedAt[track.id]?.let { PlayedWhen.short(context, it) }.orEmpty() })).toMap()
+        } else {
+            // The full source rather than just the author: in a search result the question is "which one is
+            // this", and two tunes with one name are told apart by where they live.
+            val needFileName = TrackRowText.needFileName(shown, phrase)
+            shown.associate { it.id to if (it.id in needFileName) LearnedTitles.sourceLine(it) else it.subtitle }
+        }
     }
     // A tick hidden by Search is dropped rather than kept out of sight: Add and Share act on what
     // the bar counts, and the bar counts what is on screen.
@@ -1471,7 +1484,8 @@ private fun Selectable(
     BackHandler(enabled = selecting && LocalBrowseInFront.current) { selected = emptySet() }
 
     showingInfo?.let { track ->
-        TrackInfoDialog(track = track, onDismiss = { showingInfo = null }, playedBefore = track.id in browse.listenedHere)
+        TrackInfoDialog(track = track, onDismiss = { showingInfo = null }, playedBefore = track.id in browse.listenedHere,
+            playedAt = browse.playedAt[track.id]?.takeIf { browse.domain == BrowseDomain.HISTORY })
     }
 
     // One row for a tune wherever it is listed, the level's own or one below.
@@ -1481,7 +1495,7 @@ private fun Selectable(
             swipeHint = index == 0, modifier = Modifier.testTag(tag)) {
         BrowseTrackRow(
             track = track,
-            showFileName = track.id in needFileName,
+            line = lines[track.id].orEmpty(),
             index = index,
             ticked = track.id in selected,
             selecting = selecting,
@@ -1753,7 +1767,7 @@ private val ROW_HEIGHT = 72.dp
 @Composable
 private fun BrowseTrackRow(
     track: TrackRef,
-    showFileName: Boolean,
+    line: String,
     index: Int,
     ticked: Boolean,
     selecting: Boolean,
@@ -1782,14 +1796,10 @@ private fun BrowseTrackRow(
     val shares = ShareActions(file = onShareFile, audio = onShareAudio, link = onShareLink, protracktor = onSendToWeb)
 
     val morph = rememberTitleMorph(track.id, track.title)
-    // The full source rather than just the author: in a search result the question is
-    // "which one is this", and two tunes with one name are told apart by where they live. The
-    // file's name follows only where `TrackRowText.needFileName` says the row needs it.
-    val where = if (showFileName) com.przunk.protracktor.player.LearnedTitles.sourceLine(track) else track.subtitle
-    val whereChange = rememberLineChange(track.id, where, animates = morph != null)
+    val lineChange = rememberLineChange(track.id, line, animates = morph != null)
     ListItem(
         headlineContent = { MorphingTitle(track.title, morph, Modifier.fillMaxWidth(), Modifier.fillMaxWidth()) },
-        supportingContent = where.takeIf { it.isNotBlank() }?.let { { LineUnderTitle(it, whereChange) } },
+        supportingContent = line.takeIf { it.isNotBlank() }?.let { { LineUnderTitle(it, lineChange) } },
         // The slot is always here, empty or not. Letting it appear along with the checkbox made
         // every row grow the moment selection started, so the list jumped by more than a row --
         // under the very finger that had just long-pressed one.

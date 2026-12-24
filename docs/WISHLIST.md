@@ -24,6 +24,11 @@ there instead of the file's name without playing the tune, and it may come out o
 - Waits while a tune is being opened. Formats only UADE plays are left out: it starts a program for each file, about
   160 ms, and most of them hold no title.
 
+**State on 2026-12-24: not built.** Checked first: whether the other decoders can be opened while a tune plays. Three threads
+opening files at once under ThreadSanitizer (`scripts/probe-decoders-together.sh`, HivelyTracker, ZXTune, libopenmpt,
+the console, SID, SAP and Nintendo 64 decoders) gave no report, and a deliberate race gave 31. The database is still at
+version 25; 26 stays reserved for this.
+
 ## B84. A NES or Game Boy file's own name as its title — found by the agent 2026-12-23, decided 2026-12-24, on `feature/b83-no-file-names-in-lists`
 
 A played NSF keeps its file's name as its title in every list, `wizzy does it.nsf`, when other formats show the title
@@ -41,6 +46,9 @@ not show was found only in GBS, NSF, HES and SPC. All 40 GBS looked at have a se
 **Rule:** a format whose file holds the music of a whole game (NSF, NSFE, GBS, HES, KSS, AY) takes the header's name when
 the tune has none of its own. SPC, VGM and GYM hold one tune each, so there the game's name would name every tune of a
 game the same: they keep the file's name.
+
+**Built 2026-12-24, on the branch.** Checked with the page's engine: an NSF takes the header's name, an SPC does not take
+its game's. **Not checked:** the full suite, the phone.
 
 ## B83. No file name in the lists — built 2026-12-23 on `feature/b83-no-file-names-in-lists`, raised 2026-12-23
 
@@ -66,6 +74,10 @@ nothing at all for a file sent from another app, an address for a row from befor
 whole line, so author and format are never seen. **Plan:** a short time (the hour today, "yesterday", then the date),
 then what the playlist, the queue and Random say: author, format, archive. The full date and time go into the row's
 information. The time is no longer written into the tune's place, where it went along into a playlist.
+
+**Built 2026-12-24, on the branch.** Checked: ten tunes, one per kind of source, drawn through the real controller in both
+languages (`HistoryRowsScreensTest`), and the tests around History. **Not done:** tests of the new line itself, a drawing
+of the row's information, the full suite, the phone.
 
 **Checked:** `TrackRowTextTest` (the rule), `PlayedBeforeUiTest` (Random, History and Search drawn),
 `BrowseFilterUiTest` (a folder's Search in the whole shell), `TitleMorphShellTest` (the line stands still in Browse).

@@ -2001,45 +2001,20 @@ class PlaybackController private constructor(private val context: Context) {
             TrackRef(
                 id = entry.trackId,
                 title = entry.title,
-                // When, then where. "That tune two days ago" is the question history exists to
-                // answer (`docs/ARCHITECTURE.md` §15); the ordering alone only says "before that
-                // other one". Chosen over reordering the list on a replay (`docs/BACKLOG.md` A18).
-                //
-                // It borrows the source line rather than adding a third. Day headings might read
-                // better still and are the open half of `docs/WISHLIST.md` B15; this is the part
-                // that costs nothing.
-                subtitle = listOf(whenPlayed(entry.playedAt), entry.subtitle)
-                    .filter { it.isNotBlank() }
-                    .joinToString(" · "),
+                subtitle = entry.subtitle,
                 sizeBytes = entry.sizeBytes,
                 fileName = entry.fileName,
                 author = entry.author,
                 lengthMs = entry.lengthMs,
                 subsongs = entry.subsongs.coerceAtLeast(1),
-            )
-        })
+            ).canonical()
+        }, found.rows.associate { it.trackId to it.playedAt })
     }
 
     /** Shows page [page] of History, a hundred tunes, the newest first (the owner, 2026-09-26). */
     fun showHistoryPage(page: Int) = historyBrowser.showPage(page)
 
     fun setHistoryQuery(query: String) = historyBrowser.setQuery(query)
-
-    /**
-     * "yesterday, 21:14", in the user's language and clock format.
-     *
-     * `DateUtils` rather than a pattern of our own: it says "yesterday" where a date would read
-     * worse, switches to a date once that stops being useful, and is translated by the system into
-     * languages this project does not ship.
-     */
-    private fun whenPlayed(millis: Long): String =
-        DateUtils.getRelativeDateTimeString(
-            localized,
-            millis,
-            DateUtils.MINUTE_IN_MILLIS,
-            DateUtils.WEEK_IN_MILLIS,
-            0,
-        ).toString()
 
     fun clearHistory() {
         listening.forget()
