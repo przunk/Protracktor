@@ -10,6 +10,16 @@ been overtaken by work already done, it says so.
 
 ---
 
+## B84. A NES or Game Boy file's own name as its title — found by the agent 2026-12-23, not decided
+
+A played NSF keeps its file's name as its title in every list, `wizzy does it.nsf`, when other formats show the title
+from inside the file. An NSF has a name in its header too, but the decoder reports it as the game's name, not the
+tune's (`info_->game` in `native/engine/engine.cpp`), and the app takes only the tune's. By its header a GBS should be
+the same; not tried. Modland has 5,015 NSF and 918 GBS files (index of 2026-12-23).
+
+**If done:** a file with no tune name takes the header's name as its title. Of 62 NSF files looked at, 55 have one: in
+44 it is the file's name without `.nsf`, in seven a little different, and in four worse, the competition's name or
+just "Test" (`kfine.nsf`: "Famicompo mini vol.3").
 ## B83. No file name in the lists — built 2026-12-23 on `feature/b83-no-file-names-in-lists`, raised 2026-12-23
 
 Raised by me on 2026-12-23: a row reads `ALX · MOD · AMP · MOD.more juice`, and the file's name is not important
