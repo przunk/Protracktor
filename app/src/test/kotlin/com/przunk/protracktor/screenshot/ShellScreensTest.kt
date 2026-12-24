@@ -19,6 +19,7 @@ import androidx.compose.ui.test.performScrollToIndex
 import androidx.compose.ui.test.performTouchInput
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.przunk.protracktor.AppTheme
+import com.przunk.protracktor.engine.ShadowNativeEngine
 import com.przunk.protracktor.player.*
 import com.przunk.protracktor.ui.PlaybackShellTest
 import com.przunk.protracktor.ui.ProtracktorApp
@@ -61,8 +62,8 @@ class ShellScreensTest : PlaybackShellTest() {
         frame(400)
     }
 
-    private fun shot(name: String) {
-        frame(400)
+    private fun shot(name: String, after: Long = 400) {
+        frame(after)
         val view = activity.get().window.decorView
         android.graphics.Bitmap.createBitmap(view.width, view.height, android.graphics.Bitmap.Config.ARGB_8888)
             .also { view.draw(android.graphics.Canvas(it)) }.saveAs(name)
@@ -188,6 +189,57 @@ class ShellScreensTest : PlaybackShellTest() {
             compose.onNodeWithTag("queue-toggle").performClick(); frame(300)
         }
     }
+
+    /**
+     * B85 and B84: a folder and a search whose files are on the phone, but for a few, before their titles are
+     * read and as they arrive. Files of Modland as they are, with the titles they hold.
+     */
+    private fun titlesOutOfFiles(locale: String) {
+        fun modland(path: String) = CatalogueTracks.referenceOf(com.przunk.protracktor.data.CatalogueTrack("modland", path,
+            path.substringBefore('/'), com.przunk.protracktor.net.Modland.authorKeyOf(path), path.substringAfterLast('/'), 40_000))
+        val folder = mapOf("01 - title.spc" to "Title Screen", "02 - story.spc" to "The Story So Far", "08 - boss.spc" to "Boss Battle",
+            "12 - congratulations!.spc" to "Congratulations!", "13 - staff roll.spc" to "Staff Roll", "bdaman-20.spc" to "",
+            "bdaman-21.spc" to null).mapKeys { modland("Nintendo SPC/Kenyuu Nukita/Bomberman B-Daman/${it.key}") }
+        val found = mapOf("Gameboy Sound System/Jonathan Dunn/robocop.gbs" to "Robocop",
+            "Protracker/Barry Leitch/lotus3-1.mod" to "metal machine",
+            "Gameboy Sound System/_unknown/ranma 1-2 part 2.gbs" to "Ranma 1/2 Part 2",
+            "Nintendo Sound Format/Kenzo Kumei/8 eyes.nsf" to "8Eye's",
+            "Nintendo Sound Format/_unknown/pachi com.nsf" to "Pachi Com",
+            "Protracker/4-Mat/eternity.mod" to "eternity", "Protracker/Jester/elysium.mod" to "elysium",
+            "Fasttracker 2/Purple Motion/satellite one.xm" to null,
+            "HES/_unknown/startling odyssey.hes" to "Startling Odyssey").mapKeys { modland(it.key) }
+        for (theme in listOf(AppTheme.LIGHT, AppTheme.DARK)) {
+            shell(theme)
+            compose.onNodeWithTag("nav-browse").performClick(); frame(400)
+            for ((name, files) in listOf("browse" to folder, "search" to found)) {
+                val suffix = "$name-$locale-${theme.name.lowercase()}"
+                files.forEach { (row, title) ->
+                    if (title != null) controller.keepDownload(row.id, row.fileName.encodeToByteArray())
+                    if (!title.isNullOrEmpty()) ShadowNativeEngine.titles[row.fileName] = title
+                }
+                val rows = files.keys.toList()
+                compose.runOnIdle {
+                    com.przunk.protracktor.data.ProtracktorDatabase.of(application).writableDatabase.delete("file_titles", null, null)
+                    ReflectionHelpers.getField<FileTitles>(controller, "fileTitles").forget()
+                    // A tune on its way holds the reading back until the first picture is taken.
+                    player.value = player.value.copy(loadingTrack = true)
+                    browse.value = if (name == "browse") browse.value.copy(domain = BrowseDomain.ONLINE, openFormat = "Nintendo SPC",
+                        openCatalogue = com.przunk.protracktor.data.CatalogueSummary("modland", "Modland", 455_000, 1L),
+                        openAuthor = "Kenyuu Nukita", groups = emptyList(), tracks = rows, loading = false)
+                    else browse.value.copy(domain = BrowseDomain.SEARCH, query = "o", searched = true, tracks = rows, loading = false, searchMatches = rows.size)
+                }
+                compose.waitUntil(10_000) { org.robolectric.Shadows.shadowOf(android.os.Looper.getMainLooper()).idle(); browse.value.cachedHere.size == files.count { it.value != null } }
+                shot("b85-$suffix-0-names")
+                compose.runOnIdle { player.value = player.value.copy(loadingTrack = false) }
+                compose.waitUntil(10_000) { org.robolectric.Shadows.shadowOf(android.os.Looper.getMainLooper()).idle(); player.value.learnedTitles.size == files.count { !it.value.isNullOrEmpty() } }
+                for ((at, step) in listOf(250 to 250L, 550 to 300L, 850 to 300L, 1300 to 450L)) shot("b85-$suffix-$at-ms", step)
+            }
+        }
+    }
+
+    @Test @Config(shadows = [ShadowNativeEngine::class]) fun `titles out of files`() = titlesOutOfFiles("en")
+    @Test @Config(qualifiers = "pl-w360dp-h800dp-xhdpi", shadows = [ShadowNativeEngine::class])
+    fun `titles out of files in Polish`() = titlesOutOfFiles("pl")
 
     @Test fun `track lengths`() = lengths("en")
     @Test @Config(qualifiers = "pl-w360dp-h800dp-xhdpi") fun `track lengths in Polish`() = lengths("pl")

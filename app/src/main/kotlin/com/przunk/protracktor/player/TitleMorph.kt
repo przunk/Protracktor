@@ -6,14 +6,17 @@ package com.przunk.protracktor.player
 import kotlin.math.roundToInt
 
 /**
- * The tune whose real title the app has only just read out of its file (B80).
+ * The tunes whose real titles the app has only just read out of their files (B80), each with when.
  *
- * A list also changes a file name into a title when it is opened, as the titles kept in History reach its
+ * A list also changes a file name into a title when it is opened, as the titles already known reach its
  * rows a moment after them. That is nothing new being learned, and a whole screen would flicker; so a
- * title morphs only for the tune named here.
+ * title morphs only for the tunes named here. One when a tune is played, several when a list's files are
+ * read without playing them (B85).
  */
-data class JustLearned(val id: String, val atMillis: Long = System.currentTimeMillis()) {
-    fun covers(tune: String?, nowMillis: Long): Boolean = tune == id && nowMillis - atMillis in 0..FRESH_MILLIS
+data class JustLearned(val at: Map<String, Long>) {
+    constructor(id: String, atMillis: Long = System.currentTimeMillis()) : this(mapOf(id to atMillis))
+
+    fun covers(tune: String?, nowMillis: Long): Boolean = at[tune]?.let { nowMillis - it in 0..FRESH_MILLIS } == true
 
     companion object {
         /**
@@ -21,6 +24,11 @@ data class JustLearned(val id: String, val atMillis: Long = System.currentTimeMi
          * folder left and opened again shows file names for a moment too, and would morph the tune once more.
          */
         const val FRESH_MILLIS = 3_000L
+
+        /** [ids] as well as those of [before] that are still fresh, so that none stops another halfway. */
+        fun adding(before: JustLearned?, ids: Collection<String>, nowMillis: Long = System.currentTimeMillis()): JustLearned? =
+            if (ids.isEmpty()) before
+            else JustLearned(before?.at.orEmpty().filterValues { nowMillis - it in 0..FRESH_MILLIS } + ids.associateWith { nowMillis })
     }
 }
 
@@ -63,7 +71,7 @@ internal object TitleMorph {
                 unbroken(from, i, at) -> from[i]
                 // The title's words show through before its letters do.
                 at >= BROKEN_BY && to.getOrNull(i) == ' ' -> ' '
-                else -> sign(i, at)
+                else -> sign(i, at, from.hashCode())
             })
         }
         return Frame(text, settled)
@@ -74,7 +82,7 @@ internal object TitleMorph {
         if (progress >= 1f) 1f else ((progress - settles(to, index)) / .15f).coerceIn(0f, 1f)
 
     /** Whether the file name's character [index] is still itself, and so in the title's own colour. */
-    fun unbroken(from: String, index: Int, progress: Float): Boolean = index < from.length && progress < breaks(index)
+    fun unbroken(from: String, index: Int, progress: Float): Boolean = index < from.length && progress < breaks(index, from.hashCode())
 
     private fun settled(to: String, at: Float): Int {
         var count = 0
@@ -88,12 +96,16 @@ internal object TitleMorph {
         return if (last <= 0) SETTLES_BY else SETTLES_FROM + (SETTLES_BY - SETTLES_FROM) * minOf(index, last) / last
     }
 
-    private fun breaks(index: Int): Float = BROKEN_BY * (mix(index, 7) % 100) / 100f
+    /**
+     * [name] stands for the file's: each breaks its own way. Ten rows of a list morph together (B85), and with
+     * the same signs in every one of them the screen flickered in columns.
+     */
+    private fun breaks(index: Int, name: Int): Float = BROKEN_BY * (mix(index, name + 7) % 100) / 100f
 
     /** Every place changes on its own beat, or the whole line would blink at once. */
-    private fun sign(index: Int, at: Float): Char {
-        val millis = (at * DURATION_MILLIS).toInt() + mix(index, 3) % SIGN_MILLIS
-        return SIGNS[mix(index, 100 + millis / SIGN_MILLIS) % SIGNS.length]
+    private fun sign(index: Int, at: Float, name: Int): Char {
+        val millis = (at * DURATION_MILLIS).toInt() + mix(index, name + 3) % SIGN_MILLIS
+        return SIGNS[mix(index, name + 100 + millis / SIGN_MILLIS) % SIGNS.length]
     }
 
     /** Scattered, and the same each time, so that a moment can be drawn and tested. */

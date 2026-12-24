@@ -26,7 +26,7 @@ object SchemaSql {
     const val NAME = "protracktor.db"
 
     /** Reserve the next number before starting work; two branches must not both claim one. */
-    const val VERSION = 25
+    const val VERSION = 26
 
     /**
      * **Nothing, on purpose.** Version 24 belongs to B51 (a single subsong as a playlist entry), whose
@@ -439,6 +439,25 @@ object SchemaSql {
     )
 
     /**
+     * **What a file on the phone says of itself, read for a list and not by playing it** (B85): its title
+     * and author, the length of the tune it starts at and how many it holds. Blank and 0 are answers as
+     * well -- the file says nothing -- so each file is read once. `decoders` is which set of decoders
+     * answered, as a hash of their fingerprint: a new set is asked again.
+     */
+    private val FILE_TITLES_V26 = listOf(
+        """
+        CREATE TABLE file_titles (
+            track_id TEXT NOT NULL PRIMARY KEY,
+            title TEXT NOT NULL,
+            author TEXT NOT NULL,
+            duration_ms INTEGER NOT NULL,
+            subsongs INTEGER NOT NULL,
+            decoders INTEGER NOT NULL
+        )
+        """.trimIndent(),
+    )
+
+    /**
      * Titles stored damaged, handed back to be read again: version 18 (`docs/BACKLOG.md` A47).
      *
      * **Data only; the shape does not change.** Until 0.7.0 the engine let a title through in
@@ -610,7 +629,8 @@ object SchemaSql {
         MODLAND_FAVOURITES_V12 + RANDOM_SCOPE_V13 + FALLBACK_LENGTH_V14 +
         CATALOGUE_PLAYABLE_V15 + CATALOGUE_ARCHIVE_COUNT_V16 + SONGDB_LENGTHS_V17 +
         REREAD_DAMAGED_TITLES_V18 + SEARCH_FOLDED_V19 + CATALOGUE_PLATFORM_V20 +
-        CATALOGUE_PLATFORM_INDEX_V21 + LISTENED_V22 + SAVED_PLACES_V23 + RESERVED_FOR_B51_V24 + TRACK_LENGTHS_V25
+        CATALOGUE_PLATFORM_INDEX_V21 + LISTENED_V22 + SAVED_PLACES_V23 + RESERVED_FOR_B51_V24 + TRACK_LENGTHS_V25 +
+        FILE_TITLES_V26
 
 
 
@@ -646,6 +666,7 @@ object SchemaSql {
         23 to SAVED_PLACES_V23,
         24 to RESERVED_FOR_B51_V24,
         25 to TRACK_LENGTHS_V25,
+        26 to FILE_TITLES_V26,
     )
 
     /**

@@ -10,24 +10,35 @@ been overtaken by work already done, it says so.
 
 ---
 
-## B85. The titles of tunes already on the phone, without playing them — decided 2026-12-24, on `feature/b83-no-file-names-in-lists`
+## B85. The titles of tunes already on the phone, without playing them — built 2026-12-24 on `feature/b83-no-file-names-in-lists`, raised 2026-12-24
 
 Raised by me on 2026-12-24: once a row in Browse or Search has the phone icon, its file is here, so its title can stand
 there instead of the file's name without playing the tune, and it may come out of the file name as elsewhere (B80).
 
-**Plan:**
+**Built:**
 
 - Rows on the screen whose file is on the phone and whose title nobody knows are opened one at a time in the
-  background, their title and length read, and closed. Nothing is ever downloaded for this, from any archive.
+  background, their title, author and length read, and closed. Nothing is ever downloaded for this, from any archive.
+- The title comes out of the file name as when a tune is played, each row in its own way, and the length arrives with it.
 - What was read is kept (database version 26, `file_titles`), also that a file has no title, so each file is read
-  once and known titles are there at once the next time. A new set of decoders reads them again.
-- Waits while a tune is being opened. Formats only UADE plays are left out: it starts a program for each file, about
-  160 ms, and most of them hold no title.
+  once and known titles are there at once the next time. A new set of decoders reads them again. Clearing the cache
+  under Settings → Storage clears them too.
+- It waits while a tune is being opened. Formats only UADE plays are left out: it starts a program for each file, about
+  160 ms, and most of them hold no title. So are files over 32 MB.
+- A tune added to a playlist from such a row arrives there with its title.
+- A damaged file can take a decoder down, and the app with it. A list would do that each time its folder is opened, so the
+  file being opened is written down first, and one the app did not come back from is not opened for a list again.
+- The rows' second lines are worked out again as titles arrive, up to four times a second. For 3,000 rows that took 10 ms
+  on this computer, nearly all of it comparing with the phrase typed; now 2 ms, and 4 with a phrase.
 
-**State on 2026-12-24: not built.** Checked first: whether the other decoders can be opened while a tune plays. Three threads
-opening files at once under ThreadSanitizer (`scripts/probe-decoders-together.sh`, HivelyTracker, ZXTune, libopenmpt,
-the console, SID, SAP and Nintendo 64 decoders) gave no report, and a deliberate race gave 31. The database is still at
-version 25; 26 stays reserved for this.
+**With it, not asked for:** the background pass over playlists (B77) reads the same way, so tunes from AMP and UnExoticA
+that are on the phone get their lengths there as well.
+
+**Checked:** the decoders beside one another, three threads at once under ThreadSanitizer
+(`scripts/probe-decoders-together.sh`: HivelyTracker, ZXTune, libopenmpt, the console, SID, SAP and Nintendo 64 decoders,
+and an MP3 made for this): no report, and a deliberate race gave 31. The rule and the real controller with a stand-in for
+the decoders (`FileTitlesTest`, `FileTitlesControllerTest`), the migration on real SQLite, and the moments of it drawn in
+Browse and Search in both languages (`ShellScreensTest`). **Not checked:** the full suite, the phone.
 
 ## B84. A NES or Game Boy file's own name as its title — found by the agent 2026-12-23, decided 2026-12-24, on `feature/b83-no-file-names-in-lists`
 
@@ -119,8 +130,8 @@ AMP was added; AMP has been open and welcoming to the app since, and no separate
 The privacy policy and the store text are corrected with it. Both said that music is not fetched ahead, which was not
 true of the other archives either.
 
-**Stays as it was:** AMP's folders are not fetched ahead, and its files are not read in the background for titles or
-lengths.
+**Stays as it was:** AMP's folders are not fetched ahead, and nothing is fetched from it for titles or lengths. Since B85
+both are read from its files that are on the phone already.
 
 ## B80. A title that comes out of the file name like code — merged into develop 2026-12-23, checked on the phone, raised 2026-12-22
 

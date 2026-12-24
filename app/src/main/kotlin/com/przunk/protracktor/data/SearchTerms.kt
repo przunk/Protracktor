@@ -63,7 +63,12 @@ object SearchTerms {
      * holds them to it.
      */
     fun fold(text: String): String {
-        val decomposed = Normalizer.normalize(text.lowercase(), Normalizer.Form.NFKD)
+        val lower = text.lowercase()
+        // Plain ASCII, which nearly every name is, has nothing to decompose. A list asks this of every row
+        // whenever titles arrive (B85): normalizing them all the same took 10 ms for 3,000 rows on a
+        // computer, against 1 ms for the rest of the work.
+        if (lower.all { it.code < 0x80 }) return lower
+        val decomposed = Normalizer.normalize(lower, Normalizer.Form.NFKD)
         val out = StringBuilder(decomposed.length)
         for (c in decomposed) {
             if (Character.getType(c) == Character.NON_SPACING_MARK.toInt()) continue

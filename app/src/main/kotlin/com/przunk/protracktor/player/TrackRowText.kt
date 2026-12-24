@@ -33,7 +33,8 @@ internal object TrackRowText {
         val short = tracks.map(::short)
         val alike = tracks.indices.groupBy { tracks[it].title to short[it] }
             .filterValues { rows -> rows.distinctBy { tracks[it].id }.size > 1 }
-        val named = alike.values.flatten() + tracks.indices.filter { foundByFile(query, tracks[it], short[it]) }
+        val words = SearchTerms.of(query)
+        val named = (alike.values.flatten() + tracks.indices.filter { foundByFile(words, tracks[it], short[it]) }).toSet()
         val sameFile = alike.values.flatMap { rows ->
             rows.groupBy { tracks[it].fileNameOrTitle }.values
                 .filter { same -> same.distinctBy { tracks[it].id }.size > 1 }.flatten()
@@ -63,13 +64,17 @@ internal object TrackRowText {
     fun needFileName(shown: List<TrackRef>, query: String = ""): Set<String> {
         val alike = shown.groupBy { it.title to it.subtitle }.values
             .filter { rows -> rows.distinctBy { it.id }.size > 1 }.flatten()
-        return (alike + shown.filter { foundByFile(query, it, it.subtitle) }).mapTo(mutableSetOf()) { it.id }
+        val words = SearchTerms.of(query)
+        return (alike + shown.filter { foundByFile(words, it, it.subtitle) }).mapTo(mutableSetOf()) { it.id }
     }
 
-    /** Whether [query] is in the file's name of [track] and nowhere else on its row, whose second line is [line]. */
-    private fun foundByFile(query: String, track: TrackRef, line: String): Boolean =
-        track.title != track.fileNameOrTitle && !SearchTerms.matchesAny(query, track.title, line) &&
-            SearchTerms.matchesAny(query, track.title, line, track.fileNameOrTitle)
+    /** Whether [words] need the file's name of [track] to be found on its row, whose second line is [line]. */
+    private fun foundByFile(words: List<String>, track: TrackRef, line: String): Boolean {
+        if (words.isEmpty() || track.title == track.fileNameOrTitle) return false
+        val seen = SearchTerms.fold(track.title + "\n" + line)
+        val missing = words.filterNot(seen::contains)
+        return missing.isNotEmpty() && SearchTerms.fold(track.fileNameOrTitle).let { file -> missing.all(file::contains) }
+    }
 
     private fun short(track: TrackRef): String =
         join(track.displayAuthor, SupportedFormats.labelFor(track.fileNameOrTitle), place(track))

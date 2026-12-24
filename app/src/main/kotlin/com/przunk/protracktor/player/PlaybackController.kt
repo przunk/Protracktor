@@ -42,6 +42,7 @@ import com.przunk.protracktor.net.UadePlayers
 import com.przunk.protracktor.net.UnExoticA
 import java.util.concurrent.Executors
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.asCoroutineDispatcher
@@ -52,10 +53,13 @@ import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.SharedFlow
+import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.flow.updateAndGet
 import kotlinx.coroutines.flow.collectLatest
@@ -460,6 +464,22 @@ class PlaybackController private constructor(private val context: Context) {
     private val favourites = FavouriteStore(context)
 
     private val history = HistoryStore(context)
+    private val fileTitleStore = com.przunk.protracktor.data.FileTitleStore(context)
+    /** Which set of decoders answers for a file, once the engine is there to say (B85). */
+    private val decoders = kotlinx.coroutines.CompletableDeferred<Int>()
+    private val openForTitle = OpenForTitle(java.io.File(context.noBackupFilesDir, "open-for-title"))
+    private val fileTitles = FileTitles(
+        known = { ids ->
+            history.presentationAmong(ids.toSet()).filterValues { it.title.isNotBlank() }.keys +
+                fileTitleStore.readAmong(ids, decoders.await())
+        },
+        read = ::readFileTitle,
+        keep = { found -> fileTitleStore.keep(found, decoders.await()) },
+        learned = { ids -> _state.update { it.copy(justLearned = JustLearned.adding(it.justLearned, ids)) } },
+        opening = _state.map { it.loadingTrack }.stateIn(scope, SharingStarted.Eagerly, false),
+        elapsedRealtime = SystemClock::elapsedRealtime,
+        failed = { android.util.Log.w("Protracktor", "Reading titles from files failed", it) },
+    )
     private val listening = ListeningSession(SystemClock::elapsedRealtime)
     private var listeningTrack: TrackRef? = null
     private val historyWrites = HistoryWrites(
@@ -716,6 +736,7 @@ class PlaybackController private constructor(private val context: Context) {
             override suspend fun clearSongLengths() { songLengths.clear() }
             override suspend fun clearTrackMetadata() { trackMetadata.clear() }
             override suspend fun clearSongDbLengths() { songDbLengths.clear() }
+            override suspend fun clearFileTitles() { fileTitleStore.clear(); fileTitles.forget() }
         },
         files = AndroidMaintenanceFiles(context, remoteFiles),
         state = LibraryMaintenanceState(_state, _browse, maintenanceText::message),
@@ -790,7 +811,8 @@ class PlaybackController private constructor(private val context: Context) {
                 _state.map { it.randomPicks }.distinctUntilChanged().map { it.mapTo(mutableSetOf()) { row -> row.id } },
             ) { browseIds, randomIds -> browseIds + randomIds },
             revision = historyWrites.revision,
-            query = history::presentationAmong,
+            titles = fileTitles.revision,
+            query = { ids -> HistoryPresentation.merge(history.presentationAmong(ids), fileTitleStore.among(ids)) },
             show = { rows ->
                 _state.update { it.copy(
                     listenedIds = rows.filterValues { row -> row.listened }.keys,
@@ -813,6 +835,14 @@ class PlaybackController private constructor(private val context: Context) {
             _browse.map { browse -> browse.onScreenIds() }
                 .distinctUntilChanged()
                 .collectLatest { ids -> val here = browseCache.onPhoneOf(ids); _browse.update { it.copy(cachedHere = here) } }
+        }
+        // The titles of those that are, out of their files (B85).
+        scope.launch {
+            fileTitles.follow(
+                _browse.map { Triple(it.tracks, it.below?.tracks, it.cachedHere) to it }
+                    .distinctUntilChanged { before, now -> before.first == now.first }
+                    .map { (_, browse) -> browse.untitledOnPhone() }.flowOn(Dispatchers.Default),
+            )
         }
         scope.launch {
             combine(_browse.map { BrowseCache.folderOf(it) }, _state.map { it.cacheAhead }) { key, mode -> key to mode }
@@ -879,6 +909,12 @@ class PlaybackController private constructor(private val context: Context) {
                 )
                 configureUade(version)
             }.also { nativeReady.complete(Unit) }
+            // After the paths, because this is what lets files be opened for their titles. A computer has no
+            // engine, and there nothing is read.
+            runCatching { NativeEngine.backendsFingerprint().hashCode() }.onSuccess { set ->
+                openForTitle.leftBehind()?.let { file -> runCatching { fileTitleStore.keep(mapOf(file to FileTitle("")), set) } }
+                decoders.complete(set)
+            }
         }
 
         // **A scan's notification left behind by a process that died** (the owner, 2026-09-29: the
@@ -2025,6 +2061,8 @@ class PlaybackController private constructor(private val context: Context) {
         historyBrowser.clearAll(
             clearAction = {
                 cleared.await()
+                // A title only History knew may be in a file that is still here (B85).
+                fileTitles.forget()
                 _state.update { it.copy(message = Message(localized.getString(R.string.notice_history_cleared))) }
             },
             onFailure = {
@@ -4058,7 +4096,9 @@ class PlaybackController private constructor(private val context: Context) {
         }
 
         _state.update { state ->
-            state.withLearnedTrack(improved).let { if (newTitle == ref.title) it else it.copy(justLearned = JustLearned(ref.id)) }
+            state.withLearnedTrack(improved).let {
+                if (newTitle == ref.title) it else it.copy(justLearned = JustLearned.adding(it.justLearned, listOf(ref.id)))
+            }
         }
         // Written straight away rather than waiting for the user to press Save: this is not one of
         // their edits, it is the app learning something, and losing it would mean relearning it on
@@ -4101,11 +4141,11 @@ class PlaybackController private constructor(private val context: Context) {
      * These formats carry their real names inside, and until now a list of three hundred stayed a
      * list of filenames until each had been heard. This opens them in the background instead.
      *
-     * **It runs only while nothing is loaded**, and that is a hard requirement rather than
-     * politeness: sc68 keeps its 68000 emulator in global state, so opening a second instance while
-     * one is playing would clobber the one you are listening to. Waiting for idle is also the
-     * lowest priority this work should ever have. The consequence — adding a folder mid-playback
-     * resolves nothing until you stop — is real and accepted.
+     * **It runs only while nothing is loaded.** Once a requirement: sc68 kept its 68000 emulator in
+     * global state until 3.0. Now it is the lowest priority this work should ever have, since it may
+     * fetch the files. The consequence — adding a folder mid-playback resolves nothing until you stop —
+     * is real and accepted, and smaller since the lists read the titles of files that are already here
+     * ([readFileTitle]).
      */
     private fun resolveMetadataInBackground() {
         resolveLengthsInBackground()
@@ -4139,17 +4179,7 @@ class PlaybackController private constructor(private val context: Context) {
                 val companions = try { trackFiles.companions(ref, bytes) }
                 catch (_: TrackFiles.UsfLibraryTooLarge) { continue }
                 val md5 = Md5.of(bytes)
-                val lengths = knownLengths(md5)
-                val (described, length, count) = withContext(backgroundWork) {
-                    val opened = NativeEngine.open(bytes, ref.fileNameOrTitle, companions, trackFiles.vblank(ref)).track
-                        ?: return@withContext null
-                    val text = opened.describe()
-                    // What playing it would show at the start (B77).
-                    val length = LengthSource.forSubsong(opened.durationSeconds(), lengths, text["subsong"]?.toIntOrNull() ?: 0)
-                    val count = opened.subsongCount()
-                    opened.close()
-                    Triple(text, (length * 1000).toLong(), count)
-                } ?: continue
+                val (described, length, count) = describeFile(ref, bytes, companions, knownLengths(md5), backgroundWork) ?: continue
 
                 // Logged rather than guessed at: when this pass is blamed for stutter, the first
                 // explanation offered is rarely the right one, and a number settles it.
@@ -4161,6 +4191,50 @@ class PlaybackController private constructor(private val context: Context) {
                 adoptTitleFrom(described, trackMetadata.forMd5(md5), ref, length, count)
             }
         }
+    }
+
+    /**
+     * A file opened only to be asked about itself, on [thread]: its description, the length of the tune it
+     * starts at in milliseconds (B77), what playing it would show, and how many it holds.
+     */
+    private suspend fun describeFile(
+        ref: TrackRef,
+        bytes: ByteArray,
+        companions: List<Pair<String, ByteArray>>,
+        lengths: List<Double>,
+        thread: CoroutineDispatcher,
+    ): Triple<Map<String, String>, Long, Int>? = withContext(thread) {
+        val opened = NativeEngine.open(bytes, ref.fileNameOrTitle, companions, trackFiles.vblank(ref)).track ?: return@withContext null
+        try {
+            val text = opened.describe()
+            val length = LengthSource.forSubsong(opened.durationSeconds(), lengths, text["subsong"]?.toIntOrNull() ?: 0)
+            Triple(text, (length * 1000).toLong(), opened.subsongCount())
+        } finally {
+            opened.close()
+        }
+    }
+
+    /**
+     * What the file of [ref] says of itself, for a list (B85). **From the phone alone**, the library of a
+     * Nintendo 64 tune included: nothing is fetched for a title. Beside whatever plays: every decoder but
+     * UADE's was run beside another one under ThreadSanitizer (`scripts/probe-decoders-together.sh`), and
+     * the names only UADE plays do not get here ([untitledOnPhone]).
+     */
+    private suspend fun readFileTitle(ref: TrackRef): FileTitle? {
+        val bytes = trackFiles.readHeld(ref) ?: return null
+        val companions = if (!Companions.isUsf(bytes)) emptyList() else try {
+            trackFiles.usfCompanions(ref.id, bytes, cacheOnly = true).files
+        } catch (_: TrackFiles.UsfLibraryTooLarge) {
+            return null
+        }
+        val md5 = withContext(Dispatchers.Default) { Md5.of(bytes) }
+        // The names a folder scan opens one at a time (A67) stay one at a time beside it, on the same thread.
+        val thread = if (SupportedFormats.safeBesidePlayback(ref.fileNameOrTitle)) scanWork else backgroundWork
+        val lengths = knownLengths(md5)
+        val (described, length, count) =
+            openForTitle.marking(ref.id) { describeFile(ref, bytes, companions, lengths, thread) } ?: return null
+        return FileTitle(described["title"]?.trim().orEmpty(),
+            Credits.learned(ref.id, described, trackMetadata.forMd5(md5)).orEmpty(), length, count)
     }
 
     /**

@@ -237,7 +237,8 @@ class LibraryStore(context: Context) {
 
     /**
      * The earlier records of each of [ids], the best first: its shared playlist row, then History's,
-     * which every opening writes (C154). A tune nothing has seen is absent.
+     * which every opening writes (C154), then what a list read from the file (B85). A tune nothing has
+     * seen is absent.
      */
     suspend fun known(ids: Collection<String>): Map<String, List<TrackRef>> = withContext(Dispatchers.IO) {
         knownIn(helper.readableDatabase, ids)
@@ -253,6 +254,7 @@ class LibraryStore(context: Context) {
             val sources = listOf(
                 "SELECT id, title, file_name, author, duration_ms, subsongs FROM tracks WHERE id IN ($marks)",
                 "SELECT track_id, title, file_name, author, duration_ms, subsongs FROM play_history WHERE track_id IN ($marks)",
+                "SELECT track_id, title, '', author, duration_ms, subsongs FROM file_titles WHERE track_id IN ($marks)",
                 "SELECT uri, '', '', '', duration_ms, subsongs FROM library_index WHERE uri IN ($marks)",
             )
             for (sql in sources) {

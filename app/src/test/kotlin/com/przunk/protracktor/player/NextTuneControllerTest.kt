@@ -3,128 +3,40 @@
 
 package com.przunk.protracktor.player
 
-import android.app.Application
 import android.os.Looper
-import androidx.test.core.app.ApplicationProvider
-import com.przunk.protracktor.Appearance
-import com.przunk.protracktor.data.ProtracktorDatabase
 import com.przunk.protracktor.engine.ShadowNativeEngine
 import com.przunk.protracktor.net.Amp
-import java.time.Duration
 import java.util.Collections
-import java.util.concurrent.ConcurrentHashMap
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.ExecutorCoroutineDispatcher
-import kotlinx.coroutines.Job
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
-import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import org.junit.Assume.assumeTrue
-import org.junit.Before
 import org.junit.Test
-import org.junit.runner.RunWith
-import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
-import org.robolectric.annotation.Config
-import org.robolectric.annotation.SQLiteMode
-import org.robolectric.shadows.ShadowLog
 import org.robolectric.util.ReflectionHelpers
 
 /**
  * From one tune to the next through the real controller, down to the native calls (C155): what is read, and
  * what everyone who follows the state is told on the way. The dice is given its picks, since no index is here.
  */
-@RunWith(RobolectricTestRunner::class)
-@SQLiteMode(SQLiteMode.Mode.NATIVE)
-@Config(sdk = [29], application = Application::class, qualifiers = "en", shadows = [ShadowNativeEngine::class])
-class NextTuneControllerTest {
-    private val app get() = ApplicationProvider.getApplicationContext<Application>()
-    private lateinit var controller: PlaybackController
-    private val now get() = controller.state.value
-
-    /** Names of the files read, in order, whether ahead or for playing. */
-    private val reads = Collections.synchronizedList(mutableListOf<String>())
+class NextTuneControllerTest : HostPlaybackTest() {
     /** AMP is asked for a tune by its number, which here is its place in this list. */
     private val amp = listOf("MOD.a.gz", "MOD.b.gz", "MOD.c.gz", "MOD.d.gz")
-    /** A file that waits here is on its way for as long as the test says. */
-    private val gates = ConcurrentHashMap<String, CompletableDeferred<Unit>>()
-    private val missing = ConcurrentHashMap.newKeySet<String>()
+    override fun nameOf(url: String) = super.nameOf(url).let { if (url == Amp.downloadUrl(it.toLongOrNull() ?: 0)) amp[it.toInt() - 1] else it }
+    override fun files(real: TrackFiles.Access) = object : Files(real) {
+        override fun ampModuleId(path: String) = (amp.indexOf(path.substringAfterLast('/')) + 1L).takeIf { it > 0 }
+    }
     private val seen = Collections.synchronizedList(mutableListOf<PlayerUiState>())
 
-    @Before fun start() {
-        ShadowNativeEngine.reset()
-        // The app's own, given at installation; without it nothing here may listen for unplugged headphones.
-        shadowOf(app).grantPermissions("${app.packageName}.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION")
-        Appearance.selectCacheAhead(app, CacheAhead.OFF)
-        clearHistory()
-        controller = PlaybackController.get(app)
-        await { now.restored && controller.browse.value.knowsWhatIsHeld }
-        val real = ReflectionHelpers.getField<TrackFiles.Access>(controller, "trackFileAccess")
-        val files = object : TrackFiles.Access by real {
-            override suspend fun fetch(url: String): ByteArray? {
-                val name = url.substringAfterLast('/').let { if (url == Amp.downloadUrl(it.toLongOrNull() ?: 0)) amp[it.toInt() - 1] else it }
-                reads += name
-                gates[name]?.await()
-                return if (name in missing) null else contents(name)
-            }
-            override suspend fun fetchBounded(url: String, maxBytes: Int) = fetch(url)
-            override fun ampModuleId(path: String) = (amp.indexOf(path.substringAfterLast('/')) + 1L).takeIf { it > 0 }
-            override fun usfLibraryNames(bytes: ByteArray) =
-                if (bytes.contentEquals(contents("logo.miniusf"))) listOf("game.usflib") else emptyList()
-        }
-        // The read-ahead asks the field each time, so it goes through these too.
-        ReflectionHelpers.setField(controller, "trackFiles", TrackFiles(files, Dispatchers.IO) {})
-    }
-
-    @After fun stop() {
-        val scope = ReflectionHelpers.getField<CoroutineScope>(controller, "scope")
-        scope.cancel()
-        await { scope.coroutineContext[Job]!!.isCompleted }
-        controller.release()
-        ReflectionHelpers.getField<ExecutorCoroutineDispatcher>(controller, "backgroundWork").close()
-        ReflectionHelpers.getField<ExecutorCoroutineDispatcher>(controller, "scanWork").close()
-        ReflectionHelpers.setStaticField(PlaybackController::class.java, "instance", null)
-        clearHistory()
-        ProtracktorDatabase.of(app).close()
-    }
-
-    /** The database is one for the whole run, and what is played here is no other test's business. */
-    private fun clearHistory() { ProtracktorDatabase.of(app).writableDatabase.delete("play_history", null, null) }
-
-    private fun contents(name: String): ByteArray =
-        (if (name.endsWith("usf") || name.endsWith("usflib")) "PSF!" else "tune").encodeToByteArray() + name.encodeToByteArray()
-
-    private fun await(condition: () -> Boolean) {
-        val deadline = System.nanoTime() + 5_000_000_000L
-        while (System.nanoTime() < deadline) {
-            shadowOf(Looper.getMainLooper()).idle()
-            if (condition()) return
-            Thread.sleep(2)
-        }
-        throw IllegalStateException("not reached: ${now.current?.title} playing=${now.playing} loading=${now.loadingTrack} said=${now.message?.text} " +
-            "reads=$reads held=${held()} opened=${ShadowNativeEngine.opened}", failure())
-    }
-
-    /** What the player's own work ran into. It is caught and logged, so a test has to look there. */
-    private fun failure(): Throwable? = ShadowLog.getLogsForTag("Protracktor").mapNotNull { it.throwable }.lastOrNull()
-
-    /** Lets [ms] pass on the main thread's clock, which otherwise stands still. */
-    private fun pass(ms: Long) = shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(ms))
-
-    private fun track(name: String) = TrackRef("https://files.test/$name", name, fileName = name, author = "Someone")
     private val tunes = listOf("a.mod", "b.mod", "c.mod", "d.mod").map(::track)
     private fun roll(picks: List<TrackRef> = tunes) = ReflectionHelpers.callInstanceMethod<Unit>(controller, "startRandomSession",
         ReflectionHelpers.ClassParameter.from(List::class.java, picks))
-
-    private fun held(): Set<String> = ReflectionHelpers.getField<Map<String, ByteArray>>(
-        ReflectionHelpers.getField<PlaybackReadAhead>(controller, "readAhead"), "prefetched").keys.map { it.substringAfterLast('/') }.toSet()
-    private fun playing(name: String) = now.playing && now.current?.title == name
 
     /** Everything the state says while [step] runs, to a follower as quick as the notification's. */
     private fun watching(step: () -> Unit): List<PlayerUiState> {
@@ -150,35 +62,38 @@ class NextTuneControllerTest {
     @Test fun `Next in Random plays the pick read ahead at once, and nothing blinks (C155)`() {
         roll()
         await { playing("a.mod") && held() == setOf("b.mod", "c.mod", "d.mod") }
+        reads.clear()
         assertSteady(watching { controller.nextFile(); await { playing("b.mod") } })
-        assertEquals("what was read ahead was read again", listOf("a.mod", "b.mod", "c.mod", "d.mod"), reads.sorted())
         // And so on, for as many as were ready.
         await { held() == setOf("c.mod", "d.mod") }
         assertSteady(watching { controller.nextFile(); await { playing("c.mod") } })
-        assertEquals(4, reads.size)
+        assertEquals("what was read ahead was read again", emptyList<String>(), reads.toList())
     }
 
     @Test fun `a pick from AMP plays at once as well (B81)`() {
         assumeTrue("an AMP-enabled build; listed in app/src/test/amp-enabled-only.txt", Amp.ENABLED)
         roll(amp.map { TrackRef("amp://S/Someone/$it", it, fileName = it, author = "Someone") })
         await { playing("MOD.a.gz") && held() == amp.drop(1).toSet() }
+        reads.clear()
         assertSteady(watching { controller.nextFile(); await { playing("MOD.b.gz") } })
-        assertEquals("what was read ahead was read again", amp, reads.toList())
+        assertEquals("what was read ahead was read again", emptyList<String>(), reads.toList())
     }
 
     @Test fun `under Not heard yet Next looks first, and does not blink either`() {
         controller.setRandomUnheard(true)
         roll()
         await { playing("a.mod") && held() == setOf("b.mod", "c.mod", "d.mod") }
+        reads.clear()
         assertSteady(watching { controller.nextFile(); await { playing("b.mod") } })
-        assertEquals(4, reads.size)
+        assertEquals(emptyList<String>(), reads.toList())
     }
 
     @Test fun `Next through a list does not blink either`() {
         controller.playFromResults(tunes, 0)
         await { playing("a.mod") && held() == setOf("b.mod") }
+        reads.clear()
         assertSteady(watching { controller.nextFile(); await { playing("b.mod") } })
-        assertEquals(1, reads.count { it == "b.mod" })
+        assertEquals(0, reads.count { it == "b.mod" })
     }
 
     @Test fun `a pick that is not here yet is said to be loading once the wait has lasted`() {

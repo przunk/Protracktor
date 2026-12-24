@@ -136,11 +136,34 @@ class TrackFilesTest {
         assertNull(files.readHeld(track(url)))
         access.cachedFiles[url] = payload
         assertSame(payload, files.readHeld(track(url)))
-        assertNull(files.readHeld(track("amp://S/Superbee/MOD.komeplipop.gz", "MOD.komeplipop")))
         assertSame(payload, files.readHeld(track("asma://Composers/Song.sap")))
         assertSame(payload, files.readHeld(track("content://folder/a.mod")))
         assertEquals(listOf("archive:asma:Composers/Song.sap", "document:content://folder/a.mod"), access.calls)
         assertEquals(listOf(url, url), access.cacheReads)
+        // Larger than a folder's scan opens: left alone, as nobody is waiting for it.
+        assertNull(files.readHeld(track("content://folder/a.mod").copy(sizeBytes = MediaScanner.MAX_PROBE_BYTES + 1)))
+        assertEquals(2, access.calls.size)
+    }
+
+    /** B85: a tune of a packed archive is read out of what is here, and nothing is asked of the archive. */
+    @Test
+    fun `a held read opens what AMP and UnExoticA sent before`() = runBlocking {
+        val access = Access(payload).apply { ampIds = mapOf("A/Artist/MOD.song.gz" to 49993L) }
+        val files = files(access)
+        val amp = track("amp://A/Artist/MOD.song.gz", "MOD.song")
+        val game = track("unexotica://Game/Title.lha/Music/mod.song")
+        assertNull(files.readHeld(amp))
+        assertNull(files.readHeld(game))
+        val packed = java.io.ByteArrayOutputStream().also { output ->
+            java.util.zip.GZIPOutputStream(output).use { it.write(byteArrayOf(4, 5)) }
+        }.toByteArray()
+        access.cachedFiles["https://amp.dascene.net/module/49993"] = packed
+        access.cachedFiles[UnExoticA.archiveUrlFor("Game/Title.lha/Music/mod.song")!!] = payload
+        if (Amp.ENABLED) org.junit.Assert.assertArrayEquals(byteArrayOf(4, 5), files.readHeld(amp))
+        assertSame(payload, files.readHeld(game))
+        assertEquals("nothing fetched, nor the marks asked again", listOf("extract:Music/mod.song"), access.calls)
+        Amp.access.setEnabled(false)
+        try { assertNull(files.readHeld(amp)) } finally { Amp.access.setEnabled(true) }
     }
 
     @Test
