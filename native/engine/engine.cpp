@@ -891,6 +891,7 @@ public:
         // The fade is applied by `openAtSomethingAudible`, at the end, after the last
         // `gme_start_track` — because that call throws it away. See `applyFade`.
         openAtSomethingAudible();
+        first_ = track_;
 #ifdef __EMSCRIPTEN__
         // No threads in the browser's engine: measured here, before the page asks for the length.
         measureNow(track_);
@@ -1043,6 +1044,8 @@ public:
 
     /** Which track is playing. Not always zero: see `openAtSomethingAudible`. */
     int currentSubsong() const override { return track_; }
+    /** The first track with sound in it: the search begins at track 0. */
+    int firstSubsong() const override { return first_; }
 
     bool selectSubsong(int index) override {
         if (!emu_ || index < 0 || index >= subsongCount()) return false;
@@ -1115,8 +1118,13 @@ public:
 
     std::string describe() const override {
         const auto field = [](const char *value) { return value && *value ? value : ""; };
+        // **A whole game's music in one file is called by the game** (B84): an NSF, a GBS or a HES has
+        // nowhere to name a tune, only the header's one name. An SPC or a VGM is one tune of many, and
+        // the game's name would name them all the same, so there an unnamed tune stays unnamed.
+        const char *title = info_ ? field(info_->song) : "";
+        if (!*title && info_ && emu_ && gme_type_multitrack(gme_type(emu_))) title = field(info_->game);
         std::ostringstream o;
-        o << "title\t" << (info_ ? field(info_->song) : "") << '\n'
+        o << "title\t" << title << '\n'
           << "format\t" << (info_ ? field(info_->system) : "") << '\n'
           << "artist\t" << (info_ ? field(info_->author) : "") << '\n'
           << "game\t" << (info_ ? field(info_->game) : "") << '\n'
@@ -1216,6 +1224,7 @@ private:
     static constexpr std::chrono::milliseconds kSearchBudget{300};
     // Subsong selection is a UI feature that does not exist yet; some of these files hold hundreds.
     int track_ = 0;
+    int first_ = 0;
 
     Music_Emu *emu_ = nullptr;
     gme_info_t *info_ = nullptr;
@@ -2299,6 +2308,8 @@ public:
         return (info ? info->subsongs.cur : subsongs_.cur) - subsongs_.min;
     }
 
+    int firstSubsong() const override { return first_; }
+
     bool selectSubsong(int index) override {
         if (!state_ || index < 0 || index >= subsongCount()) return false;
         const int wanted = subsongs_.min + index;
@@ -2402,6 +2413,8 @@ private:
         uade_stop(state_);
         uade_play(modulePath_.c_str(), chosen, state_);
         if (const struct uade_song_info *info = uade_get_song_info(state_)) subsongs_ = info->subsongs;
+        // Only what the look began at the lowest one is known to be silent at the front.
+        first_ = start == subsongs_.min ? chosen - start : 0;
     }
 
     static std::mutex &openMutex() { static std::mutex m; return m; }
@@ -2674,6 +2687,7 @@ private:
 
     struct uade_state *state_ = nullptr;
     struct uade_subsong_info subsongs_ = {0, 0, 0, 0};
+    int first_ = 0;
     std::thread measurer_;
     /** What the host knew, zero-based from the first subsong; zero where it knew nothing. */
     std::vector<double> known_;

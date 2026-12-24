@@ -30,7 +30,7 @@ data class PlayerUiState(
     /** How many tunes the file holds. One for a format that holds one. */
     val subsongCount: Int = 1,
     /**
-     * Whether to play every tune inside a file rather than only the first.
+     * Whether to play every tune inside a file, from its first, rather than only the one it starts at (C157).
      *
      * A playback mode like shuffle and repeat: global, remembered, and about what happens next
      * rather than about any one row. Off by default -- a file reporting 256 subsongs would

@@ -299,6 +299,17 @@ int pt_select_subsong(Handle *h, int index) {
     }, 0);
 }
 
+/** Moves a file just opened to its first tune, to play it from first to last (C157). */
+EMSCRIPTEN_KEEPALIVE
+int pt_start_at_first(Handle *h) {
+    if (!h) return 0;
+    return guarded<int>([&] {
+        if (protracktor::startAtFirst(*h->backend) < 0) return 0;
+        h->describe = protracktor::describeOf(*h->backend);
+        return 1;
+    }, 0);
+}
+
 /** Which decoders this build carries. The same string the Android build reports. */
 EMSCRIPTEN_KEEPALIVE
 const char *pt_backends() {

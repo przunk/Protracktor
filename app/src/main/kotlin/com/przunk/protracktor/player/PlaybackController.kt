@@ -3853,7 +3853,9 @@ class PlaybackController private constructor(private val context: Context) {
             var openingTrack: NativeEngine.Track? = null
             val result = AutoCloseable { openingTrack?.close() }.prepareOrClose {
                 withContext(Dispatchers.IO) {
-                    NativeEngine.open(bytes, ref.fileNameOrTitle, companions, vblank).also { openingTrack = it.track }
+                    // Every tune of the file is wanted: from the first, wherever the file itself starts (C157).
+                    NativeEngine.open(bytes, ref.fileNameOrTitle, companions, vblank, fromFirst = _state.value.playAllSubsongs)
+                        .also { openingTrack = it.track }
                 }
             }
             val opened = result.track
@@ -3981,7 +3983,10 @@ class PlaybackController private constructor(private val context: Context) {
             // subsong of silence (`LengthSource`).
             val openedAt = described["subsong"]?.toIntOrNull() ?: 0
             val duration = LengthSource.forSubsong(opened.durationSeconds(), openSongLengths, openedAt)
-            openStartSubsong = openedAt
+            // The file's own start, whose length its row shows (B77), even when it was opened at its first (C157).
+            openStartSubsong = described["start_subsong"]?.toIntOrNull() ?: openedAt
+            val startLength = if (openStartSubsong == openedAt) duration
+                else LengthSource.forSubsong(0.0, openSongLengths, openStartSubsong)
             _state.update {
                 it.copy(
                     playing = started,
@@ -4001,7 +4006,7 @@ class PlaybackController private constructor(private val context: Context) {
             // Recorded with the name the tune calls itself rather than the filename it arrived
             // under, which is why this waits until after the metadata has been read.
             val describedRef = adoptTitleFrom(described, fromDatabase, ref,
-                (duration * 1000).toLong(), opened.subsongCount().coerceAtLeast(1))
+                (startLength * 1000).toLong(), opened.subsongCount().coerceAtLeast(1))
             recordPlayed(describedRef, historyGeneration)
             if (historyGeneration == historyWrites.generation) {
                 listeningTrack = describedRef

@@ -1601,7 +1601,7 @@ async function openActualTrack(entry, { autoPlay = true } = {}) {
   openMetadata = metadata;
 
   playbackNormalization.register(asked, bytes, decoderName, { signal: abort.signal, companions });
-  node.port.postMessage({ type: 'open', requestId: asked, bytes, name: decoderName, companions },
+  node.port.postMessage({ type: 'open', requestId: asked, bytes, name: decoderName, companions, fromFirst: playAllSubsongs },
     [bytes, ...companions.map(([, data]) => data)]);
   setPlaying(false);
   announceGesture();

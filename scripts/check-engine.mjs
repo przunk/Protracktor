@@ -178,8 +178,32 @@ const malformedSap = (() => {
       M._pt_duration(handle) !== 150 && M._pt_duration(handle) < 150,
       `${M._pt_duration(handle)} s`,
     );
+    // B84: an NSF names no tune, only what the whole file is, and that is its title.
+    const said = M.UTF8ToString(M._pt_describe(handle));
+    check('an NSF is called by the name in its header', /^title\tcheck tune$/m.test(said), said.split('\n')[0]);
     M._pt_close(handle);
   }
+}
+
+// B84, the other half: an SPC is one tune of its game. The game's name would call all of them the same.
+{
+  const spc = Buffer.alloc(0x10200);
+  spc.write('SNES-SPC700 Sound File Data v0.30', 0, 'latin1');
+  spc[0x21] = 0x1a; spc[0x22] = 0x1a; spc[0x23] = 0x1a; // the last: tags follow
+  spc[0x24] = 30;
+  spc.write('Some Game', 0x4e, 'latin1');
+  const said = (name) => {
+    const { handle, error } = open(spc, name);
+    if (!handle) return error;
+    const text = M.UTF8ToString(M._pt_describe(handle));
+    M._pt_close(handle);
+    return text;
+  };
+  const untitled = said('untitled.spc');
+  check('an SPC without a title is not called by its game', /^title\t$/m.test(untitled) && /^game\tSome Game$/m.test(untitled),
+    untitled.split('\n').slice(0, 4).join(' | '));
+  spc.write('Own Title', 0x2e, 'latin1');
+  check('an SPC with a title keeps it', /^title\tOwn Title$/m.test(said('titled.spc')));
 }
 
 // --- surviving a decoder that refuses ----------------------------------------------------------
@@ -298,6 +322,7 @@ const describeOf = (bytes, name) => {
   check('a MOD title in ISO-8859-1 still reads as ISO-8859-1', titleOf(latin1) === 'Jörg Åke', `said: ${titleOf(latin1)}`);
 }
 
+let lateSid;
 {
   // Through the engine's own rule, for a decoder that hands out raw bytes: a PSID file, built
   // here -- a header, then two RTS instructions for init and play at $1000 and $1003.
@@ -321,6 +346,17 @@ const describeOf = (bytes, name) => {
   check('a SID author in ISO-8859-1 reads as ISO-8859-1', lineOf(sid, 'artist') === 'Jörg', `said: ${sid.split('\n').slice(0, 4).join(' | ')}`);
   const utf8 = describeOf(sidWith(Buffer.from('Łódź', 'utf8'), Buffer.from('x', 'latin1')), 'utf8.sid');
   check('a SID title already in UTF-8 is left as it is', titleOf(utf8) === 'Łódź', `said: ${titleOf(utf8)}`);
+
+  // C157: a header that starts the file at its last song, as `Richard_Pettys_Talladega.sid` does.
+  lateSid = sidWith(Buffer.from('three songs'), Buffer.from('x'));
+  lateSid.writeUInt16BE(3, 0x0e);
+  lateSid.writeUInt16BE(3, 0x10);
+  const { handle: h, error } = open(lateSid, 'late.sid');
+  check('a SID opens at the song its header starts at', h !== 0 && M._pt_current_subsong(h) === 2, `${error} ${h && M._pt_current_subsong(h)}`);
+  check('played from first to last, it is moved to its first song', h !== 0 && M._pt_start_at_first(h) === 1
+    && M._pt_current_subsong(h) === 0 && M._pt_subsong_count(h) === 3);
+  check('and a file already there is left alone', h !== 0 && M._pt_start_at_first(h) === 0 && M._pt_current_subsong(h) === 0);
+  if (h) M._pt_close(h);
 }
 
 // --- a SID that is a BASIC program ---------------------------------------------------------------
@@ -638,6 +674,16 @@ const describeOf = (bytes, name) => {
   check('a selected actual subsong restarts the decoder and returns the matching selection facts',
     selected.type === 'subsong' && selected.selectionId === 13 && selected.requestedIndex === 0
       && selected.index === 0 && selected.selected === true && selected.playing === true && processor.playing);
+  // C157: the page says whether every tune is to play, and the decoder is there before its loudness is asked for.
+  for (const [requestId, fromFirst, current] of [[50, false, 2], [51, true, 0]]) {
+    send({ type: 'open', requestId, name: 'late.sid', bytes: new Uint8Array(lateSid), fromFirst });
+    const until = Date.now() + 10000;
+    while (processor.pending && Date.now() < until) await new Promise((resolve) => setTimeout(resolve, 10));
+    send({ type: 'prepared', requestId, current, width: 100, profile: null });
+    const [decoded, opened] = ['decoded', 'opened'].map((type) => replies.find((message) => message.type === type && message.requestId === requestId));
+    check(`with every tune ${fromFirst ? 'on, a file opens at its first' : 'off, a file opens at its own start'}`,
+      decoded?.current === current && opened?.current === current && opened?.subsongs === 3, JSON.stringify([decoded?.current, opened?.current]));
+  }
   send({ type: 'open', requestId: 42, name: 'invalid.mod', bytes: new Uint8Array([1, 2, 3]) });
   check('a decoder refusal identifies the request that actually failed',
     replies.at(-1)?.type === 'failed' && replies.at(-1)?.requestId === 42);

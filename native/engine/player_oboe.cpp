@@ -97,7 +97,9 @@ public:
      * Nothing is rendering yet, so this is the one place the control thread may ask the backend
      * anything at all. Afterwards the audio thread publishes and everybody else reads.
      */
-    explicit Player(std::unique_ptr<Backend> backend) : backend_(std::move(backend)) {
+    /** [ownStart] is the tune the file itself starts at, when it was moved from there to its first (C157). */
+    explicit Player(std::unique_ptr<Backend> backend, int ownStart = -1)
+        : backend_(std::move(backend)), ownStart_(ownStart) {
         publishPosition();
         publishDuration();
         publishSubsongs();
@@ -317,6 +319,7 @@ public:
         // Publish the decoder's typed value so both the UI and loudness identity use that tune.
         const int subsong=guarded<int>("currentSubsong",[&]{ return backend_->currentSubsong(); },0);
         // The multiline message consumes the rest of the block, so metadata must precede it.
+        if (ownStart_ >= 0) text = "start_subsong\t" + std::to_string(ownStart_) + "\n" + text;
         text = "subsong\t" + std::to_string(std::max(0,subsong)) + "\n" + text;
         const std::lock_guard<std::mutex> held(describeGuard_);
         describe_ = std::move(text);
@@ -569,6 +572,7 @@ public:
 
 private:
     std::unique_ptr<Backend> backend_;
+    const int ownStart_;
     std::string rateNote_;
     /** Fixed for the life of a file, so published once and read by anybody. */
     std::atomic<int> subsongs_{1};
@@ -717,12 +721,18 @@ Java_com_przunk_protracktor_engine_NativeEngine_nativeOpen(JNIEnv *env, jclass, 
                                                           jobjectArray companionNames,
                                                           jobjectArray companionData,
                                                           jboolean vblank,
+                                                          jboolean fromFirst,
                                                           jobjectArray errorOut) {
     std::unique_ptr<Backend> backend =
         openFromJava(env, data, fileName, companionNames, companionData, vblank, errorOut);
     if (!backend) return 0;
     return guarded<jlong>(
-        "starting the player", [&] { return reinterpret_cast<jlong>(new Player(std::move(backend))); },
+        "starting the player",
+        [&] {
+            // Before there is a player: its own way to a subsong starts the sound.
+            const int ownStart = fromFirst ? protracktor::startAtFirst(*backend) : -1;
+            return reinterpret_cast<jlong>(new Player(std::move(backend), ownStart));
+        },
         0);
 }
 

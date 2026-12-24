@@ -35,7 +35,7 @@ class ShadowNativeEngine {
 
         @JvmStatic @Implementation
         fun nativeOpen(data: ByteArray, fileName: String, companionNames: Array<String>, companionData: Array<ByteArray>,
-            vblank: Boolean, errorOut: Array<String?>): Long {
+            vblank: Boolean, fromFirst: Boolean, errorOut: Array<String?>): Long {
             opened += fileName
             return opened.size.toLong()
         }

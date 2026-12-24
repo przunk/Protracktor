@@ -354,7 +354,7 @@
     <string name="settings_stereo_mix_narrow">Zwężone</string>
     <string name="settings_stereo_mix_mono">Mono</string>
     <string name="settings_play_all_subsongs">Graj wszystkie utwory w pliku</string>
-    <string name="settings_play_all_subsongs_detail">Niektóre pliki mieszczą kilkadziesiąt utworów. Wyłączone — gra tylko pierwszy, a playlista idzie dalej.</string>
+    <string name="settings_play_all_subsongs_detail">Niektóre pliki mieszczą kilkadziesiąt utworów. Włączone — grają od pierwszego do ostatniego. Wyłączone — tylko ten, od którego plik zaczyna.</string>
     <string name="settings_language">Język</string>
     <string name="settings_language_system">Systemowy</string>
     <string name="settings_language_polish">Polski</string>
@@ -383,7 +383,7 @@
     </plurals>
     <string name="subsongs_position">Utwór %1$,d z %2$,d</string>
     <string name="subsongs_all">Wszystkie</string>
-    <string name="subsongs_first_only">Tylko pierwszy</string>
+    <string name="subsongs_first_only">Tylko jeden</string>
     <string name="a11y_expand_player">Otwórz odtwarzacz</string>
     <string name="action_import_playlist">Importuj</string>
     <string name="action_export_playlist">Eksportuj</string>
