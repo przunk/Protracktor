@@ -24,6 +24,7 @@ internal object TrackRowText {
     /**
      * One line per track. Rows that would look the same say which file they are, and rows whose files
      * have one name too say the whole place. The same file listed twice is left alone: it is the same.
+     * The file's name comes first, or it is the part a phone's width cuts off.
      *
      * A row that [query] found by its file's name alone names the file too, as in Browse ([needFileName]).
      * [tunes] words the count of a file holding several.
@@ -41,7 +42,7 @@ internal object TrackRowText {
             val count = if (track.subsongs > 1) tunes(track.subsongs) else ""
             when (i) {
                 in sameFile -> join(track.displayAuthor, track.subtitle.trimEnd('/') + "/" + track.fileNameOrTitle, count)
-                in named -> join(short[i], count, track.fileNameOrTitle)
+                in named -> join(track.fileNameOrTitle, short[i], count)
                 else -> join(short[i], count)
             }
         }
@@ -52,7 +53,7 @@ internal object TrackRowText {
         lines(tracks, query, tunes).mapIndexed { i, line -> join(played(tracks[i]), line) }
 
     /**
-     * The rows of Browse and Search, as [shown], that have to name their file after the
+     * The rows of Browse and Search, as [shown], that have to name their file before the
      * place: those that would look the same as another tune's, and those [query] found by the file's
      * name alone. A result with nothing of what was typed in it reads as a mistake.
      *

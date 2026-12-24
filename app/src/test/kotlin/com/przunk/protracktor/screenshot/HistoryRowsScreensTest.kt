@@ -42,7 +42,7 @@ import org.robolectric.annotation.GraphicsMode
 import org.robolectric.annotation.SQLiteMode
 import org.robolectric.util.ReflectionHelpers
 
-/** History with a tune of every source, recorded as that source records it, and read by the real controller. */
+/** History with a tune of every source, recorded as that source records it, and read by the real controller (B83). */
 @RunWith(AndroidJUnit4::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @SQLiteMode(SQLiteMode.Mode.NATIVE)
@@ -54,7 +54,8 @@ class HistoryRowsScreensTest {
     private fun await(condition: () -> Boolean) {
         val deadline = System.nanoTime() + 10_000_000_000L
         while (System.nanoTime() < deadline) {
-            shadowOf(Looper.getMainLooper()).idle()
+            // A search waits a moment for the next letter, on the clock that only moves when told.
+            shadowOf(Looper.getMainLooper()).idleFor(java.time.Duration.ofMillis(20))
             if (condition()) return
             Thread.sleep(5)
         }
@@ -71,6 +72,7 @@ class HistoryRowsScreensTest {
         50 to catalogue("modland", "Protracker/4-Mat/elysium.mod", "4-Mat", "elysium", lengthMs = 213_000),
         200 to catalogue("modland", "HVSC/MUSICIANS/L/LMan/Pixelated_Neon_Nights.sid", "MUSICIANS/L/LMan", "Pixelated Neon Nights", lengthMs = 241_000),
         1_300 to TrackRef("https://api.modarchive.org/downloads.php?moduleid=42#lotus.mod", "Lotus III", "The Mod Archive/MOD", fileName = "lotus.mod"),
+        1_500 to catalogue("modland", "Protracker/Barry Leitch/lotus3-1.mod", "Barry Leitch", "metal machine", lengthMs = 251_000),
         1_600 to catalogue("asma", "Composers/Miker/Misty_Day.sap", "Miker", "The Misty Day", lengthMs = 181_000),
         // From a playlist it had been added to out of History.
         2_900 to TrackRef(Modland.urlFor("Protracker/Jester/stardust memories.mod"), "stardust memories",
@@ -140,6 +142,8 @@ class HistoryRowsScreensTest {
     }
 
     @Test fun english() = picture("en")
+    /** Found by its file's name alone, by its title and by its author: only the first has to say its file (B83). */
+    @Test fun `a search in it`() = picture("search-en", "lotus")
     @Test @Config(qualifiers = "pl-w360dp-h800dp-xhdpi")
     fun polish() = picture("pl")
 }

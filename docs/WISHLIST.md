@@ -65,19 +65,22 @@ any more when the title is learned. A tune whose title is not known still shows 
   B76);
 - a result of Search, of Browse's Search or of History's that was found by the file's name and nothing else on the row.
 
+Such a row says the file's name first (2026-12-24): after the place a phone's width cut it off, as the drawings showed.
+
 Now Playing and a row's information name the file and its place, as before. The page is unchanged: there a known
 title is still followed by the file.
 
 **History, found by me on 2026-12-24:** its rows do not agree with one another. After the time each shows the place as
 its source wrote it down when the tune was played: `AMP (Amiga Music Preservation)/…`, `The Mod Archive/MOD`, a folder,
 nothing at all for a file sent from another app, an address for a row from before C143. And the time takes nearly the
-whole line, so author and format are never seen. **Plan:** a short time (the hour today, "yesterday", then the date),
-then what the playlist, the queue and Random say: author, format, archive. The full date and time go into the row's
-information. The time is no longer written into the tune's place, where it went along into a playlist.
+whole line, so author and format are never seen. **Built 2026-12-24:** a short time (the hour today, "yesterday", then
+the date), then what the playlist, the queue and Random say: author, format, archive. The full date and time are in the
+row's information. The time is no longer written into the tune's place, where it went along into a playlist. Where a
+length stands on the right, the archive's name is often cut off at the end of the line.
 
-**Built 2026-12-24, on the branch.** Checked: ten tunes, one per kind of source, drawn through the real controller in both
-languages (`HistoryRowsScreensTest`), and the tests around History. **Not done:** tests of the new line itself, a drawing
-of the row's information, the full suite, the phone.
+Checked: eleven tunes, every kind of source among them, drawn through the real controller in both languages, with a search
+(`HistoryRowsScreensTest`), the row's information, and the rule (`TrackRowTextTest`, `PlayedWhenTest`). **Not checked:** the
+full suite, the phone.
 
 **Checked:** `TrackRowTextTest` (the rule), `PlayedBeforeUiTest` (Random, History and Search drawn),
 `BrowseFilterUiTest` (a folder's Search in the whole shell), `TitleMorphShellTest` (the line stands still in Browse).

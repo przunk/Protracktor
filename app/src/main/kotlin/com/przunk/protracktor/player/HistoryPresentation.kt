@@ -18,14 +18,15 @@ internal object LearnedTitles {
         return track.copy(title = title ?: track.title, fileName = track.fileNameOrTitle, lengthMs = length ?: track.lengthMs)
     }
 
+    /**
+     * [track]'s place with its file's name, for a row that has to say it ([TrackRowText.needFileName]).
+     * **The name in front**: it is what tells the row apart or why it was found, and after a place such as
+     * "Modland/Protracker/Barry Leitch" a phone's width cut it off.
+     */
     fun sourceLine(track: TrackRef): String {
         val file = track.fileNameOrTitle
         if (track.title == file) return track.subtitle
-        val path = track.subtitle.trimEnd('/')
-        return when {
-            path.isBlank() -> file
-            path == file || path.endsWith("/$file") -> path
-            else -> "$path/$file"
-        }
+        val place = track.subtitle.trimEnd('/').let { if (it == file) "" else it.removeSuffix("/$file") }
+        return if (place.isBlank()) file else "$file \u00b7 $place"
     }
 }

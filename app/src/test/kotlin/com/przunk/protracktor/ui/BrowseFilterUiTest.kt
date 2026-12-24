@@ -283,7 +283,7 @@ class BrowseFilterUiTest : PlaybackShellTest() {
                 folderAll = listOf("Music" to known), folderRoot = "Music", folderAt = "Music", tracks = listOf(known), loading = false)
         }
         waitFor(hasText("Decoded"))
-        fun named() = compose.onAllNodes(hasText("Music/known.mod"), useUnmergedTree = true).fetchSemanticsNodes().size
+        fun named() = compose.onAllNodes(hasText("known.mod \u00b7 Music"), useUnmergedTree = true).fetchSemanticsNodes().size
         assertEquals(0, named())
         compose.onNodeWithTag("browse-search-action").performClick()
         frame(300)

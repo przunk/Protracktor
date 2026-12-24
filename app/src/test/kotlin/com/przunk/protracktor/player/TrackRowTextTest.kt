@@ -71,9 +71,28 @@ class TrackRowTextTest {
             TrackRowText.needFileName(listOf(modland("Protracker/4-Mat/one.mod")), "one"))
     }
 
+    /** Reported from the phone with APK 1807: rows of History wrote their places in different ways (B83). */
+    @Test fun `History's rows say when, and then what every mixed list says`() {
+        fun history(vararg rows: TrackRef, query: String = "") =
+            TrackRowText.history(rows.toList(), query, { "$it tunes" }) { if (it.id == known.id) "" else "21:14" }
+        assertEquals(listOf("21:14 \u00b7 ALX \u00b7 MOD \u00b7 AMP", "21:14 \u00b7 LMan \u00b7 SID \u00b7 Modland \u00b7 3 tunes", "21:14 \u00b7 Me \u00b7 MOD \u00b7 Suno"),
+            history(TrackRef("amp://A/ALX/MOD.x.gz", "X", subtitle = "AMP (Amiga Music Preservation)/A/ALX", author = "ALX", fileName = "MOD.x"),
+                modland("HVSC/MUSICIANS/L/LMan/a.sid", "A", author = "LMan").copy(subsongs = 3),
+                TrackRef("content://x/1", "Song", subtitle = "Music/Suno", fileName = "song.mod", author = "Me")))
+        assertEquals("nothing is said of a time nobody kept", listOf("4-Mat \u00b7 MOD \u00b7 Modland"), history(known))
+        assertEquals("found by its file's name alone", listOf("one.mod \u00b7 4-Mat \u00b7 MOD \u00b7 Modland"), history(known, query = "one"))
+        assertEquals("found by its title", listOf("4-Mat \u00b7 MOD \u00b7 Modland"), history(known, query = "known"))
+    }
+
+    @Test fun `a time that History once wrote into a tune's place is not shown as its folder`() {
+        val own = TrackRef("content://x/1", "Song", subtitle = "19 Dec 2026, 21:14 \u00b7 Suno", fileName = "song.mod")
+        assertEquals("Suno \u00b7 MOD", line(own))
+        assertEquals("MOD", line(own.copy(subtitle = "")))
+    }
+
     @Test fun `rows that would look the same name their files`() {
         val a = modland("Protracker/4-Mat/one.mod", "Same"); val b = modland("Protracker/4-Mat/two.mod", "Same")
-        assertEquals(listOf("4-Mat \u00b7 MOD \u00b7 Modland \u00b7 one.mod", "4-Mat \u00b7 MOD \u00b7 Modland \u00b7 two.mod",
+        assertEquals(listOf("one.mod \u00b7 4-Mat \u00b7 MOD \u00b7 Modland", "two.mod \u00b7 4-Mat \u00b7 MOD \u00b7 Modland",
             "4-Mat \u00b7 MOD \u00b7 Modland"), TrackRowText.lines(listOf(a, b, a.copy(id = a.id + "x", title = "Other"))))
     }
 

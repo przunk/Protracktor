@@ -802,7 +802,8 @@ file's folder. `TrackRef.author` stays storage: Browse's folder until a tune is 
 `Credits.adopted` keeps. Modland's credit is read from the address, so rows saved earlier need no rewrite.
 `TrackRowText` words the line of the queue, the playlist and Random alike; Browse keeps its path. No list names the
 file of a tune whose title is known (B83), except where two rows would look the same or a search found the tune by its
-file's name alone (`TrackRowText.needFileName`).
+file's name alone (`TrackRowText.needFileName`); then the name comes first, because the end of the line is what a phone
+cuts off. History's rows say the same line after a short time (`TrackRowText.history`, `PlayedWhen`).
 
 `tracks` is one row per tune, shared by every playlist, and it keeps what opening the file taught (C154):
 `LibraryStore.learn` writes the title and author there at each opening, whatever list played it, and

@@ -15,7 +15,7 @@ class LearnedTitlesTest {
         assertEquals(listOf("a", "z", "a"), shown.map { it.id })
         assertEquals(listOf("Zulu", "Alpha", "Zulu"), shown.map { it.title })
         assertEquals(listOf("a.mod", "z.mod", "a.mod"), shown.map { it.fileName })
-        assertEquals("Modland / Author/a.mod", LearnedTitles.sourceLine(shown.first()))
+        assertEquals("a.mod \u00b7 Modland / Author", LearnedTitles.sourceLine(shown.first()))
         assertEquals(rows.map { it.displayAuthor }, shown.map { it.displayAuthor })
         assertEquals(rows.map { it.subtitle }, shown.map { it.subtitle })
         assertEquals(42L, shown.first().sizeBytes)
@@ -51,6 +51,6 @@ class LearnedTitlesTest {
         }
         val titled = track.copy(title = "Title", fileName = "a.mod")
         assertEquals("a.mod", LearnedTitles.sourceLine(titled.copy(subtitle = "\u001c\u001f")))
-        assertEquals("\ufeff/a.mod", LearnedTitles.sourceLine(titled.copy(subtitle = "\ufeff")))
+        assertEquals("a.mod \u00b7 \ufeff", LearnedTitles.sourceLine(titled.copy(subtitle = "\ufeff")))
     }
 }

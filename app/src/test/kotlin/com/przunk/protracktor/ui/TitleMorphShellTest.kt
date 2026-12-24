@@ -88,7 +88,10 @@ class TitleMorphShellTest : PlaybackShellTest() {
         compose.onNodeWithTag("nav-browse").performClick()
         frame(500)
         compose.runOnIdle {
-            browse.value = browse.value.copy(domain = BrowseDomain.HISTORY, tracks = rows.toList() + asked, historyTotal = rows.size + 1)
+            // A folder of a catalogue: History words its rows in its own way (B83).
+            browse.value = browse.value.copy(domain = BrowseDomain.ONLINE, openFormat = "Protracker", openAuthor = "Jester",
+                openCatalogue = com.przunk.protracktor.data.CatalogueSummary("modland", "Modland", 455_000, 1L),
+                groups = emptyList(), tracks = rows.toList() + asked, loading = false)
         }
         compose.waitUntil(10_000) { shadowOf(Looper.getMainLooper()).idle(); player.value.learnedTitles[asked.id] == "Asked" }
         frame(400)
@@ -219,10 +222,10 @@ class TitleMorphShellTest : PlaybackShellTest() {
         compose.onAllNodesWithText("elysium.mod", substring = true, useUnmergedTree = true).assertCountEquals(0)
     }
 
-    @Test fun `two tunes of one name in one place say their files, and only the new row's comes in`() {
+    @Test fun `two tunes of one name in one place say their files first, and only the new row's comes in`() {
         browsing(file, other)
         hears(JustLearned(file.id), file.id to "Elysium", other.id to "Elysium")
-        assertEquals("the other row is not new", listOf("", "/elysium.mod"), faint("Modland/Protracker/Jester/"))
+        assertEquals("the other row is not new", listOf("", "elysium.mod \u00b7 Modland/Protracker/Jester"), faint(".mod \u00b7 Modland/Protracker/Jester"))
     }
 
     @Test fun `a folder left and opened again does not morph the tune a second time`() {
