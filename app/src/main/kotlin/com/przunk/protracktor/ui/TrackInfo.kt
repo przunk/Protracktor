@@ -31,7 +31,7 @@ import com.przunk.protracktor.player.TrackRef
 internal fun TrackInfoDialog(track: TrackRef, onDismiss: () -> Unit, playedBefore: Boolean = false, playedAt: Long? = null) {
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text(track.title, maxLines = 2, overflow = TextOverflow.Ellipsis) },
+        title = { Text(track.displayTitle, maxLines = 2, overflow = TextOverflow.Ellipsis) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 if (playedBefore) {

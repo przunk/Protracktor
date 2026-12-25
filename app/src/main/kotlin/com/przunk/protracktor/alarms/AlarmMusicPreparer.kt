@@ -44,7 +44,7 @@ internal object AlarmMusicPreparer {
         synchronized(lock) {
             if (active != null) { owned.cancel(); error("Alarm music is already being prepared") }
             active = id to owned
-            progress.value = AlarmPreparation(id, ref.title)
+            progress.value = AlarmPreparation(id, ref.displayTitle)
         }
         try { owned.start(); owned.await() }
         finally { synchronized(lock) { if (active?.first == id) { active = null; progress.value = null } } }

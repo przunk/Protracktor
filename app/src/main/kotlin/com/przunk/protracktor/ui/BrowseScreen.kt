@@ -1795,10 +1795,10 @@ private fun BrowseTrackRow(
     var sharing by remember { mutableStateOf(false) }
     val shares = ShareActions(file = onShareFile, audio = onShareAudio, link = onShareLink, protracktor = onSendToWeb)
 
-    val morph = rememberTitleMorph(track.id, track.title)
+    val morph = rememberTitleMorph(track.id, track.displayTitle)
     val lineChange = rememberLineChange(track.id, line, animates = morph != null)
     ListItem(
-        headlineContent = { MorphingTitle(track.title, morph, Modifier.fillMaxWidth(), Modifier.fillMaxWidth()) },
+        headlineContent = { MorphingTitle(track.displayTitle, morph, Modifier.fillMaxWidth(), Modifier.fillMaxWidth()) },
         supportingContent = line.takeIf { it.isNotBlank() }?.let { { LineUnderTitle(it, lineChange) } },
         // The slot is always here, empty or not. Letting it appear along with the checkbox made
         // every row grow the moment selection started, so the list jumped by more than a row --
@@ -1839,7 +1839,7 @@ private fun BrowseTrackRow(
                 TrackLength(track.lengthMs)
                 Box {
                     IconButton(onClick = { menuOpen = true }) {
-                        Icon(PlayerIcons.More, stringResource(R.string.a11y_track_menu, track.title))
+                        Icon(PlayerIcons.More, stringResource(R.string.a11y_track_menu, track.displayTitle))
                     }
                     DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false; sharing = false }) {
                         if (sharing) {

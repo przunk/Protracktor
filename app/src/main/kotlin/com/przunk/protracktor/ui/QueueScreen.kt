@@ -109,7 +109,7 @@ fun QueueScreen(
                 val fromHistory = manual?.request?.fromHistory ?: active.fromHistory
                 val pendingIndex = manual?.request?.id?.let(pendingIds::indexOf) ?: -1
                 val dragging = manual != null && reorder.draggedId == manual.request.id
-                val infoLabel = stringResource(R.string.queue_info_request, track.title)
+                val infoLabel = stringResource(R.string.queue_info_request, track.displayTitle)
                 val rowColor = if (row.playing) MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.surface
                 QueueSwipeRow(onAdd = { onEnqueue(track, fromHistory) },
                     canSwipe = { reorder.draggedId == null },
@@ -124,10 +124,10 @@ fun QueueScreen(
                         fadeOutSpec = tween(160),
                     ).testTag("playback-row-${row.key}").then(
                         if (dragging) Modifier.zIndex(1f).graphicsLayer { translationY = reorder.offset } else Modifier)) {
-                    val morph = rememberTitleMorph(track.id, track.title)
+                    val morph = rememberTitleMorph(track.id, track.displayTitle)
                     val lineChange = rememberLineChange(track.id, lines[index], animates = morph != null)
                     ListItem(
-                        headlineContent = { MorphingTitle(track.title, morph, Modifier.fillMaxWidth(), Modifier.fillMaxWidth(),
+                        headlineContent = { MorphingTitle(track.displayTitle, morph, Modifier.fillMaxWidth(), Modifier.fillMaxWidth(),
                             fontWeight = if (row.playing) FontWeight.Bold else FontWeight.Normal) },
                         supportingContent = lines[index].takeIf { it.isNotBlank() }?.let { { LineUnderTitle(it, lineChange) } },
                         leadingContent = { Column {
@@ -139,7 +139,7 @@ fun QueueScreen(
                         trailingContent = if (pendingIndex >= 0 && pendingIds.size > 1) ({
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 TrackLength(track.lengthMs)
-                                ManualQueueGrip(pendingIds[pendingIndex], track.title, reorder,
+                                ManualQueueGrip(pendingIds[pendingIndex], track.displayTitle, reorder,
                                     onEarlier = pendingIds.getOrNull(pendingIndex - 1)?.let { target ->
                                         { onMovePending(pendingIds[pendingIndex], target) } },
                                     onLater = pendingIds.getOrNull(pendingIndex + 1)?.let { target ->

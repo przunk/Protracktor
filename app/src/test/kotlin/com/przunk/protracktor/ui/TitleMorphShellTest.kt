@@ -63,6 +63,18 @@ class TitleMorphShellTest : PlaybackShellTest() {
         compose.onAllNodesWithText("Elysium", useUnmergedTree = true).assertCountEquals(2)
     }
 
+    @Test fun `until its title is known a tune is called by its file without the format, everywhere it is (B86)`() {
+        fun called(times: Int) {
+            compose.onAllNodesWithText("elysium", useUnmergedTree = true).assertCountEquals(times)
+            compose.onAllNodesWithText("elysium.mod", useUnmergedTree = true).assertCountEquals(0)
+        }
+        playing()
+        called(2)
+        compose.onNodeWithTag("queue-toggle").performClick()
+        frame(600)
+        called(3)
+    }
+
     @Test fun `a title that was only looked up changes without it`() {
         playing()
         learn(known = true)
@@ -106,8 +118,8 @@ class TitleMorphShellTest : PlaybackShellTest() {
 
     @Test fun `Browse's row morphs when it hears of the title, and only that row`() {
         browsing(file, other)
-        compose.onNodeWithText("elysium.mod").assertExists()
-        compose.onNodeWithText("other.mod").assertExists()
+        compose.onNodeWithText("elysium").assertExists()
+        compose.onNodeWithText("other").assertExists()
         hears(JustLearned(file.id), file.id to "Elysium", other.id to "Known before")
         compose.onNodeWithText("Known before").assertExists()
         morphs.assertCountEquals(1)
@@ -122,7 +134,7 @@ class TitleMorphShellTest : PlaybackShellTest() {
             player.value = player.value.withPlayback(ActiveQueue(
                 QueueSource.Collection(SessionSource.Search("elysium")), PlayQueue(listOf(file)).startAt(0)))
         }
-        fun nowhereByItsFile() = compose.onAllNodesWithText("elysium.mod", useUnmergedTree = true).assertCountEquals(0)
+        fun nowhereByItsFile() = compose.onAllNodesWithText("elysium", useUnmergedTree = true).assertCountEquals(0)
         frame(400)
         nowhereByItsFile()
         try {
@@ -230,7 +242,7 @@ class TitleMorphShellTest : PlaybackShellTest() {
 
     @Test fun `a folder left and opened again does not morph the tune a second time`() {
         browsing(file)
-        compose.onNodeWithText("elysium.mod").assertExists()
+        compose.onNodeWithText("elysium").assertExists()
         hears(JustLearned(file.id, System.currentTimeMillis() - 4_000), file.id to "Elysium")
         compose.onNodeWithText("Elysium").assertExists()
         morphs.assertCountEquals(0)

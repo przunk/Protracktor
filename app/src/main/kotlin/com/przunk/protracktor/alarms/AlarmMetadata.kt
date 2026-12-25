@@ -31,7 +31,7 @@ internal object AlarmMetadata {
             .distinctBy(AlarmQuizFactory::fold).take(16)
         val years = credits.map { ReleaseYear.of(it.year) }.filter { ReleaseYear.isSingle(it) && it != year }
             .distinct().take(16)
-        return Description(metadata["title"].orEmpty().ifBlank { ref.title.ifBlank { ref.fileNameOrTitle } }.take(1024),
+        return Description(metadata["title"].orEmpty().ifBlank { ref.displayTitle }.take(1024),
             actualAuthor, year, authors, years)
     }
 }

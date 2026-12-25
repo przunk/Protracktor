@@ -74,7 +74,7 @@ fun NowPlaying(
             .padding(bottom = 32.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        val title = track?.title ?: stringResource(R.string.dock_idle_title)
+        val title = track?.displayTitle ?: stringResource(R.string.dock_idle_title)
         val morph = rememberTitleMorph(track?.id, title)
         MorphingTitle(title, morph, Modifier.fillMaxWidth(), Modifier.fillMaxWidth(), MaterialTheme.typography.headlineSmall,
             maxLines = Int.MAX_VALUE)

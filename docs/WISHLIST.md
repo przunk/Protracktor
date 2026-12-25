@@ -10,6 +10,26 @@ been overtaken by work already done, it says so.
 
 ---
 
+## B86. A tune whose file has no title is called by its file's name without the format — built 2026-12-25 on `feature/b83-no-file-names-in-lists`, raised 2026-12-25
+
+Raised by me on 2026-12-25 at `time.xm` (Modland, Fasttracker 2, Abe): some files have no title. This one's field for it is
+empty; the author wrote the title into the instruments' names, where others wrote greetings, addresses or the samples' own
+names, so no title is taken from there. **Decided by me the same day:** the file's name counts as the title and its format is
+taken off, and I noted that the format is sometimes in front.
+
+**Rule** (`SupportedFormats.titleFrom`), with Modland's index of 2026-12-25 looked through:
+
+- at the end in 351,740 names, `time.xm`: taken off, once, because in `forget.it.it` the first "it" is a word;
+- in front in 461, `mdat.turrican 3 intro`: taken off;
+- on both sides in 12: a `mod.` or `med.` in front goes too, any other word stays (`ice.98k.mod`);
+- on AMP always in front, `MOD.more juice`, and there nothing is taken from the end (`IT.forget.it`).
+
+Only what is shown changes: lists, both docks, Now Playing, the floating controls, the notification, notices, alarms and what
+is shared. What is stored stays the file's name, which is how the app knows that no title was found, so a title found later
+still replaces it and still comes out of it (B80). The whole file name stays in Now Playing, in a row's information and in
+messages about a failure. A row says it as well where two would look the same (`time.xm` and `time.mod` in one folder of
+Browse) or where a search was for the format (B83). The page is unchanged.
+
 ## B85. The titles of tunes already on the phone, without playing them — built 2026-12-24 on `feature/b83-no-file-names-in-lists`, raised 2026-12-24
 
 Raised by me on 2026-12-24: once a row in Browse or Search has the phone icon, its file is here, so its title can stand

@@ -210,7 +210,7 @@ fun PlayerDock(
                             .weight(1f)
                             .padding(start = 12.dp, top = 8.dp, bottom = 8.dp),
                     ) {
-                            val title = loaded?.title ?: stringResource(if (state.rolling || state.loadingTrack && state.randomMode) R.string.random_rolling else R.string.dock_idle_title)
+                            val title = loaded?.displayTitle ?: stringResource(if (state.rolling || state.loadingTrack && state.randomMode) R.string.random_rolling else R.string.dock_idle_title)
                             val morph = rememberTitleMorph(loaded?.id, title)
                             MorphingTitle(
                                 title, morph,

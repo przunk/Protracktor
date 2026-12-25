@@ -96,6 +96,18 @@ class TrackRowTextTest {
             "4-Mat \u00b7 MOD \u00b7 Modland"), TrackRowText.lines(listOf(a, b, a.copy(id = a.id + "x", title = "Other"))))
     }
 
+    /** B86: without the format two files can be called the same, and the letters typed can be the format's. */
+    @Test fun `tunes called by their files say the whole name where the format mattered`() {
+        val own = { name: String -> TrackRef("content://x/$name", name, subtitle = "Music", fileName = name) }
+        val rows = listOf(own("time.xm"), own("time.mod"), own("other.mod"))
+        assertEquals(setOf(rows[0].id, rows[1].id), TrackRowText.needFileName(rows))
+        assertEquals("time.xm \u00b7 Music", LearnedTitles.sourceLine(rows[0]))
+        assertEquals(setOf(rows[2].id), TrackRowText.needFileName(rows.drop(2), "her.mod"))
+        assertEquals(emptySet<String>(), TrackRowText.needFileName(rows.drop(2), "other"))
+        // The mixed lists say the format anyway.
+        assertEquals(listOf("Music \u00b7 XM", "Music \u00b7 MOD", "Music \u00b7 MOD"), TrackRowText.lines(rows))
+    }
+
     @Test fun `files of one name say the whole place, and one file listed twice does not`() {
         val a = modland("Protracker/4-Mat/one.mod"); val b = modland("Soundtracker/4-Mat/one.mod")
         assertEquals(listOf("4-Mat \u00b7 Modland/Protracker/4-Mat/one.mod", "4-Mat \u00b7 Modland/Soundtracker/4-Mat/one.mod"),

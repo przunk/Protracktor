@@ -84,6 +84,6 @@ internal data class FloatingControlsState(
         }
 
         private fun tuneOf(track: TrackRef?): String =
-            listOfNotNull(track?.title, track?.displayAuthor).filter { it.isNotBlank() }.joinToString(" \u00b7 ")
+            listOfNotNull(track?.displayTitle, track?.displayAuthor).filter { it.isNotBlank() }.joinToString(" \u00b7 ")
     }
 }

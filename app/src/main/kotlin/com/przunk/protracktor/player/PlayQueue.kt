@@ -76,6 +76,15 @@ data class TrackRef(
     val fileNameOrTitle: String get() = fileName.ifBlank { title }
 
     /**
+     * What to show as the title. **Not [title] itself**, which holds the file's name for as long as
+     * nobody knows a better one, and is compared with it to tell whether that is so: such a tune is
+     * called by its file without the format (B86). What fails still names the file, `time.xm`.
+     */
+    val displayTitle: String
+        get() = if (title.isNotBlank() && title != fileNameOrTitle) title
+            else SupportedFormats.titleFrom(fileNameOrTitle, formatFirst = id.startsWith("amp://"))
+
+    /**
      * What to show as the author, by the one rule every place that names one goes through:
      * [Credits.author] (B76). Not [author] itself, which holds Browse's folder for a catalogue tune
      * until it is opened, and what opening it taught afterwards.

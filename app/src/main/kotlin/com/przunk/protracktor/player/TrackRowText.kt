@@ -31,7 +31,7 @@ internal object TrackRowText {
      */
     fun lines(tracks: List<TrackRef>, query: String = "", tunes: (Int) -> String = { "" }): List<String> {
         val short = tracks.map(::short)
-        val alike = tracks.indices.groupBy { tracks[it].title to short[it] }
+        val alike = tracks.indices.groupBy { tracks[it].displayTitle to short[it] }
             .filterValues { rows -> rows.distinctBy { tracks[it].id }.size > 1 }
         val words = SearchTerms.of(query)
         val named = (alike.values.flatten() + tracks.indices.filter { foundByFile(words, tracks[it], short[it]) }).toSet()
@@ -57,12 +57,9 @@ internal object TrackRowText {
      * The rows of Browse and Search, as [shown], that have to name their file before the
      * place: those that would look the same as another tune's, and those [query] found by the file's
      * name alone. A result with nothing of what was typed in it reads as a mistake.
-     *
-     * The title is compared with the file's name first: for most rows they are one, and this is asked
-     * again at every letter typed.
      */
     fun needFileName(shown: List<TrackRef>, query: String = ""): Set<String> {
-        val alike = shown.groupBy { it.title to it.subtitle }.values
+        val alike = shown.groupBy { it.displayTitle to it.subtitle }.values
             .filter { rows -> rows.distinctBy { it.id }.size > 1 }.flatten()
         val words = SearchTerms.of(query)
         return (alike + shown.filter { foundByFile(words, it, it.subtitle) }).mapTo(mutableSetOf()) { it.id }
@@ -70,8 +67,8 @@ internal object TrackRowText {
 
     /** Whether [words] need the file's name of [track] to be found on its row, whose second line is [line]. */
     private fun foundByFile(words: List<String>, track: TrackRef, line: String): Boolean {
-        if (words.isEmpty() || track.title == track.fileNameOrTitle) return false
-        val seen = SearchTerms.fold(track.title + "\n" + line)
+        if (words.isEmpty()) return false
+        val seen = SearchTerms.fold(track.displayTitle + "\n" + line)
         val missing = words.filterNot(seen::contains)
         return missing.isNotEmpty() && SearchTerms.fold(track.fileNameOrTitle).let { file -> missing.all(file::contains) }
     }

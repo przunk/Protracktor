@@ -29,6 +29,7 @@ class FloatingControlsStateTest {
         assertEquals("Space Debris \u00b7 Captain", line(TrackRef("a", "Space Debris", author = "Captain")))
         assertEquals("Space Debris", line(TrackRef("a", "Space Debris")))
         assertEquals("Captain", line(TrackRef("a", "", author = "Captain")))
+        assertEquals("called by its file (B86)", "space_debris \u00b7 Captain", line(TrackRef("a", "space_debris.mod", author = "Captain")))
         assertEquals("", line(null))
         assertEquals("Space Debris", line(TrackRef("a", "Space Debris")) { it.copy(loadingTrack = true) })
     }

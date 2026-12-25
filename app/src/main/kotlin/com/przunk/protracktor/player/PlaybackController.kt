@@ -1384,7 +1384,7 @@ class PlaybackController private constructor(private val context: Context) {
                     // a file with no registered type is.
                     type = "application/octet-stream"
                     putExtra(Intent.EXTRA_STREAM, uri)
-                    putExtra(Intent.EXTRA_SUBJECT, ref.title)
+                    putExtra(Intent.EXTRA_SUBJECT, ref.displayTitle)
                     addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
                 }
             )
@@ -1457,7 +1457,7 @@ class PlaybackController private constructor(private val context: Context) {
         }
         val selected = alarmSelection(ref)
         scope.launch {
-            say(Message(localized.getString(R.string.alarm_preparing, ref.title)))
+            say(Message(localized.getString(R.string.alarm_preparing, ref.displayTitle)))
             try {
                 com.przunk.protracktor.alarms.api.MusicAlarms.prepare(context, selected) { alarmMusicInput(ref) }
                 say(Message(localized.getString(R.string.alarm_music_ready)))
@@ -1505,7 +1505,7 @@ class PlaybackController private constructor(private val context: Context) {
             return
         }
         sharingAudio = scope.launch {
-            say(Message(localized.getString(R.string.notice_share_audio_preparing, ref.title)))
+            say(Message(localized.getString(R.string.notice_share_audio_preparing, ref.displayTitle)))
             val bytes = trackFiles.read(ref)
             if (bytes == null) {
                 say(Message(localized.getString(R.string.notice_track_unreadable, ref.title), failure = true))
@@ -1528,12 +1528,12 @@ class PlaybackController private constructor(private val context: Context) {
                 say(Message(localized.getString(R.string.notice_share_audio_failed, ref.title), failure = true))
                 return@launch
             }
-            say(Message(localized.getString(R.string.notice_share_audio_ready, ref.title)))
+            say(Message(localized.getString(R.string.notice_share_audio_ready, ref.displayTitle)))
             _share.tryEmit(
                 Intent(Intent.ACTION_SEND).apply {
                     type = "audio/mp4"
                     putExtra(Intent.EXTRA_STREAM, uri)
-                    putExtra(Intent.EXTRA_SUBJECT, ref.title)
+                    putExtra(Intent.EXTRA_SUBJECT, ref.displayTitle)
                     addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
                 }
             )
@@ -1567,7 +1567,7 @@ class PlaybackController private constructor(private val context: Context) {
             val rate = r.preferredSampleRate().takeIf { it in 8_000..96_000 } ?: AudioExport.SAMPLE_RATE
             val total = (plan.seconds * rate).toLong()
             val fadeFrames = if (plan.fade) (AudioExport.FADE_SECONDS * rate).toLong() else 0L
-            val file = remoteFiles.shareFile(AudioExport.fileName(ref.title, ref.displayAuthor))
+            val file = remoteFiles.shareFile(AudioExport.fileName(ref.displayTitle, ref.displayAuthor))
             PcmExport.write(file, rate, total, fadeFrames) { r.render(rate, it) }
             return remoteFiles.shareUri(file)
         }
@@ -1595,7 +1595,7 @@ class PlaybackController private constructor(private val context: Context) {
             Intent(Intent.ACTION_SEND).apply {
                 type = "text/plain"
                 putExtra(Intent.EXTRA_TEXT, text)
-                putExtra(Intent.EXTRA_SUBJECT, ref.title)
+                putExtra(Intent.EXTRA_SUBJECT, ref.displayTitle)
             }
         )
     }
@@ -2666,7 +2666,7 @@ class PlaybackController private constructor(private val context: Context) {
             if (added > 0) {
                 null
             } else {
-                Message(localized.getString(R.string.notice_track_already_here, ref.title))
+                Message(localized.getString(R.string.notice_track_already_here, ref.displayTitle))
             }
         }
     }
@@ -2788,9 +2788,9 @@ class PlaybackController private constructor(private val context: Context) {
             }
             val message = when {
                 tracks.size == 1 && added == 1 ->
-                    Message(localized.getString(R.string.notice_added_to_named_playlist, tracks.first().title, targetName))
+                    Message(localized.getString(R.string.notice_added_to_named_playlist, tracks.first().displayTitle, targetName))
                 tracks.size == 1 && added == 0 ->
-                    Message(localized.getString(R.string.notice_already_in_playlist, tracks.first().title, targetName))
+                    Message(localized.getString(R.string.notice_already_in_playlist, tracks.first().displayTitle, targetName))
                 added > 0 ->
                     Message(localized.resources.getQuantityString(R.plurals.notice_added_count_to_playlist, added, added, targetName))
                 else ->
@@ -2829,7 +2829,7 @@ class PlaybackController private constructor(private val context: Context) {
             val updated = store.playlists()
             _state.update { it.copy(playlists = updated) }
             val message = if (tracks.size == 1) {
-                Message(localized.getString(R.string.notice_added_to_named_playlist, tracks.first().title, finalName))
+                Message(localized.getString(R.string.notice_added_to_named_playlist, tracks.first().displayTitle, finalName))
             } else {
                 Message(localized.resources.getQuantityString(R.plurals.notice_added_count_to_playlist, tracks.size, tracks.size, finalName))
             }
@@ -3035,7 +3035,7 @@ class PlaybackController private constructor(private val context: Context) {
                 dirty = true,
                 message = Message(
                     text = if (removed.size == 1) {
-                        localized.getString(R.string.notice_removed_one, removed.first().track.title)
+                        localized.getString(R.string.notice_removed_one, removed.first().track.displayTitle)
                     } else {
                         localized.resources.getQuantityString(
                             R.plurals.notice_removed_count, removed.size, removed.size,
@@ -3726,7 +3726,7 @@ class PlaybackController private constructor(private val context: Context) {
             return
         }
         _state.update { it.copy(schedule = it.schedule.enqueue(ref, fromHistory),
-            message = Message(localized.getString(R.string.notice_queued_track, ref.title))) }
+            message = Message(localized.getString(R.string.notice_queued_track, ref.displayTitle))) }
         prefetchUpcoming()
     }
 
@@ -3755,7 +3755,7 @@ class PlaybackController private constructor(private val context: Context) {
         val next = _state.updateAndGet { it.copy(schedule = it.schedule.remove(id)) }.schedule
         val token = requireNotNull(next.removal)
         if (current != null) advanceAfterRemoval()
-        val notice = Message(localized.getString(R.string.notice_removed_one, token.request.track.title), actionLabel = UNDO)
+        val notice = Message(localized.getString(R.string.notice_removed_one, token.request.track.displayTitle), actionLabel = UNDO)
         _state.update { it.copy(message = notice.copy(action = {
             if (_state.value.message?.id == notice.id) {
                 _state.update { state -> state.copy(schedule = state.schedule.undo(token.id), message = null) }
@@ -3789,7 +3789,7 @@ class PlaybackController private constructor(private val context: Context) {
         _state.update { it.withPlayback(it.activePlayback.omit(id)) }
         // A tune a heart took off the list plays on beside the cursor's row; that row is not it (B78).
         if (!now.manualCurrent && id == active.currentEntryId && !now.schedule.detachedFrom(active)) advanceAfterRemoval()
-        val notice = Message(localized.getString(R.string.notice_removed_one, active.order.tracks[index].title), actionLabel = UNDO)
+        val notice = Message(localized.getString(R.string.notice_removed_one, active.order.tracks[index].displayTitle), actionLabel = UNDO)
         _state.update { it.copy(message = notice.copy(action = {
             _state.update { state ->
                 if (state.message?.id == notice.id && state.schedule.generation == generation)

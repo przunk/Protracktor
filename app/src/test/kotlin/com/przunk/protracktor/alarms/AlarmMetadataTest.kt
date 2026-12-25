@@ -35,6 +35,10 @@ class AlarmMetadataTest {
         assertTrue(years.isNotEmpty())
         years.forEach { assertEquals(setOf("1990", "1991", "1992"), it.choices.map { c -> c.value }.toSet()) }
     }
+    @Test fun `a tune without a title is asked about by its file's name without the format (B86)`() {
+        assertEquals("lotus", AlarmMetadata.describe(ref.copy(title = "lotus.mod"), "Protracker", emptyMap(), null, emptyList()).title)
+        assertEquals("lotus", AlarmMetadata.describe(ref.copy(title = ""), "Protracker", emptyMap(), null, emptyList()).title)
+    }
     @Test fun `year ranges and format-only credits never create misleading questions`() {
         val song = AlarmSong("song", "a".repeat(64), "Lotus", "MOD", durationMillis = 3000,
             year = "1990–1992", authorAlternatives = listOf("Jakim", "Jester"), yearAlternatives = listOf("1991", "1993"))

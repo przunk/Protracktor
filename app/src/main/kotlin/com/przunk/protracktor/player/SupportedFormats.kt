@@ -228,6 +228,31 @@ object SupportedFormats {
     }
 
     /**
+     * What a tune is called when its file gives no title: the file's name without its format (B86).
+     *
+     * The format stands at the end, `time.xm`, or in front, `mdat.turrican`. **On AMP it is always in
+     * front** ([formatFirst]) and nothing is taken from the end: there `IT.forget.it` ends in a word.
+     * Elsewhere the end is asked first, as in [labelFor], and a `mod.` or `med.` left in front goes too:
+     * `mod.boss final.mod`, `MED.negative ions.mmd2`. Only those, because in `ice.98k.mod` the ice is the
+     * tune's, and the end only once, because in `forget.it.it` so is the first "it".
+     */
+    fun titleFrom(fileName: String, formatFirst: Boolean = false): String {
+        val prefix = prefixOf(fileName)
+        val inFront = prefix.isNotEmpty() && (prefix in prefixes || formatFirst && prefix in cataloguePrefixes)
+        val extension = extensionOf(fileName)
+        val atEnd = extension.isNotEmpty() && (extension in extensions || extension in localOnlyExtensions)
+        val title = when {
+            formatFirst && inFront -> fileName.substringAfter('.')
+            atEnd -> fileName.substringBeforeLast('.').let {
+                if (prefixOf(it) in setOf("mod", "med")) it.substringAfter('.').ifBlank { it } else it
+            }
+            inFront -> fileName.substringAfter('.')
+            else -> fileName
+        }
+        return title.trim().ifEmpty { fileName }
+    }
+
+    /**
      * A short, stable digest of this list, for telling a stale index from a current one.
      *
      * An index — of a folder or of an online catalogue — is filtered at build time to names this

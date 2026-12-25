@@ -38,7 +38,7 @@ internal object LearnedTitles {
      */
     fun sourceLine(track: TrackRef): String {
         val file = track.fileNameOrTitle
-        if (track.title == file) return track.subtitle
+        if (track.displayTitle == file) return track.subtitle
         val place = track.subtitle.trimEnd('/').let { if (it == file) "" else it.removeSuffix("/$file") }
         return if (place.isBlank()) file else "$file \u00b7 $place"
     }
