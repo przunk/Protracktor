@@ -10,7 +10,7 @@ been overtaken by work already done, it says so.
 
 ---
 
-## B86. A tune whose file has no title is called by its file's name without the format — built 2026-12-25 on `feature/b83-no-file-names-in-lists`, raised 2026-12-25
+## B86. A tune whose file has no title is called by its file's name without the format — merged into develop 2026-12-25, checked on the phone, raised 2026-12-25
 
 Raised by me on 2026-12-25 at `time.xm` (Modland, Fasttracker 2, Abe): some files have no title. This one's field for it is
 empty; the author wrote the title into the instruments' names, where others wrote greetings, addresses or the samples' own
@@ -34,9 +34,9 @@ Browse) or where a search was for the format (B83). The page is unchanged.
 playlist, the queue and Browse drawn (`TitleMorphShellTest`), the notification, the floating controls and alarms; 11
 breakages, every one noticed; the full suite and lint on `a507a675` (2019 unit tests). APK:
 `protracktor-release-1.15.0-1818-a507a675-20261225-173224.apk`, which has B83, B84, B85 and C157 in it too.
-**Not checked:** the phone.
+**On the phone** (that APK, 2026-12-25) I found all of it in order.
 
-## B85. The titles of tunes already on the phone, without playing them — built 2026-12-24 on `feature/b83-no-file-names-in-lists`, raised 2026-12-24
+## B85. The titles of tunes already on the phone, without playing them — merged into develop 2026-12-25, checked on the phone, raised 2026-12-24
 
 Raised by me on 2026-12-24: once a row in Browse or Search has the phone icon, its file is here, so its title can stand
 there instead of the file's name without playing the tune, and it may come out of the file name as elsewhere (B80).
@@ -65,7 +65,7 @@ that are on the phone get their lengths there as well.
 (`scripts/probe-decoders-together.sh`: HivelyTracker, ZXTune, libopenmpt, the console, SID, SAP and Nintendo 64 decoders,
 and an MP3 made for this): no report, and a deliberate race gave 31. The rule and the real controller with a stand-in for
 the decoders (`FileTitlesTest`, `FileTitlesControllerTest`), the migration on real SQLite, and the moments of it drawn in
-Browse and Search in both languages (`ShellScreensTest`); the full run is under B83. **Not checked:** the phone.
+Browse and Search in both languages (`ShellScreensTest`); the full run is under B83. On the phone it was found in order on 2026-12-25 (build 1818).
 
 **The full suite found a defect in it, fixed 2026-12-25 before any APK:** with History cleared just while the list was
 asking which titles are known, the late answer counted the tune as known, and its file stayed unread until the app was
@@ -75,7 +75,7 @@ started again.
 (`resolveMetadataInBackground`) has no such record of the file being opened. A file that takes its decoder down there would
 end the app at each start for as long as it is on the open playlist. No such file is known.
 
-## B84. A NES or Game Boy file's own name as its title — found by the agent 2026-12-23, decided 2026-12-24, on `feature/b83-no-file-names-in-lists`
+## B84. A NES or Game Boy file's own name as its title — found by the agent 2026-12-23, decided 2026-12-24, merged into develop 2026-12-25, checked on the phone
 
 A played NSF keeps its file's name as its title in every list, `wizzy does it.nsf`, when other formats show the title
 from inside the file. An NSF has a name in its header too, but the decoder reports it as the game's name, not the
@@ -93,10 +93,10 @@ not show was found only in GBS, NSF, HES and SPC. All 40 GBS looked at have a se
 the tune has none of its own. SPC, VGM and GYM hold one tune each, so there the game's name would name every tune of a
 game the same: they keep the file's name.
 
-**Built 2026-12-24, on the branch.** Checked with the page's engine: an NSF takes the header's name, an SPC does not take
-its game's; the full run is under B83. **Not checked:** the phone.
+**Built 2026-12-24.** Checked with the page's engine: an NSF takes the header's name, an SPC does not take
+its game's; the full run is under B83. On the phone it was found in order on 2026-12-25 (build 1818).
 
-## B83. No file name in the lists — built 2026-12-23 on `feature/b83-no-file-names-in-lists`, raised 2026-12-23
+## B83. No file name in the lists — merged into develop 2026-12-25, checked on the phone, raised 2026-12-23
 
 Raised by me on 2026-12-23: a row reads `ALX · MOD · AMP · MOD.more juice`, and the file's name is not important
 there. Whoever wants it opens Now Playing.
@@ -128,7 +128,8 @@ Checked: eleven tunes, every kind of source among them, drawn through the real c
 (`HistoryRowsScreensTest`), the row's information, and the rule (`TrackRowTextTest`, `PlayedWhenTest`);
 the full suite and lint on `d2163569` (2012 unit tests), with B84, B85 and C157 in it; 41 rules of the four broken
 once each in the app and six more in the engine, the phone's player and the page, every one noticed. APK:
-`protracktor-release-1.15.0-1816-d2163569-20261225-163052.apk`. **Not checked:** the phone.
+`protracktor-release-1.15.0-1816-d2163569-20261225-163052.apk`. On the phone History was found in order on 2026-12-25
+(build 1818).
 
 **Checked:** `TrackRowTextTest` (the rule), `PlayedBeforeUiTest` (Random, History and Search drawn),
 `BrowseFilterUiTest` (a folder's Search in the whole shell), `TitleMorphShellTest` (the line stands still in Browse).
