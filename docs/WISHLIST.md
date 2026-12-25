@@ -30,6 +30,12 @@ still replaces it and still comes out of it (B80). The whole file name stays in 
 messages about a failure. A row says it as well where two would look the same (`time.xm` and `time.mod` in one folder of
 Browse) or where a search was for the format (B83). The page is unchanged.
 
+**Checked:** the rule on names from the index and AMP (`SupportedFormatsTest`), the rows (`TrackRowTextTest`), the dock, the
+playlist, the queue and Browse drawn (`TitleMorphShellTest`), the notification, the floating controls and alarms; 11
+breakages, every one noticed; the full suite and lint on `a507a675` (2019 unit tests). APK:
+`protracktor-release-1.15.0-1818-a507a675-20261225-173224.apk`, which has B83, B84, B85 and C157 in it too.
+**Not checked:** the phone.
+
 ## B85. The titles of tunes already on the phone, without playing them — built 2026-12-24 on `feature/b83-no-file-names-in-lists`, raised 2026-12-24
 
 Raised by me on 2026-12-24: once a row in Browse or Search has the phone icon, its file is here, so its title can stand
