@@ -20,6 +20,7 @@ internal object AlarmFeatureLifecycle {
         attempt { context.stopService(AlarmPlatform.serviceIntent(context)) }
         attempt { context.getSystemService(NotificationManager::class.java).cancel(AlarmPlatform.STARTUP_NOTIFICATION) }
         attempt { context.getSystemService(NotificationManager::class.java).cancel(AlarmPlatform.NOTIFICATION) }
+        attempt { context.getSystemService(NotificationManager::class.java).cancel(AlarmPlatform.ACCESS_NOTIFICATION) }
         attempt {
             val directory = AlarmFileStore.directory(context)
             if (File(directory, "alarms-v1.json").exists() || File(directory, "alarms-v1.json.bak").exists()) {

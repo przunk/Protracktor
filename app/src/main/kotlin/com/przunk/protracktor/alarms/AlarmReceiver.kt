@@ -39,8 +39,12 @@ class AlarmReceiver : BroadcastReceiver() {
                         }
                     }
                 }
-                else coordinator.reconcile(resetTime = intent.action in setOf(Intent.ACTION_BOOT_COMPLETED,
-                    Intent.ACTION_LOCKED_BOOT_COMPLETED, Intent.ACTION_TIME_CHANGED, Intent.ACTION_TIMEZONE_CHANGED))
+                else {
+                    coordinator.reconcile(resetTime = intent.action in setOf(Intent.ACTION_BOOT_COMPLETED,
+                        Intent.ACTION_LOCKED_BOOT_COMPLETED, Intent.ACTION_TIME_CHANGED, Intent.ACTION_TIMEZONE_CHANGED))
+                    if (intent.action == Intent.ACTION_MY_PACKAGE_REPLACED)
+                        AlarmNotifications.remindOfFullScreen(context, coordinator.scheduling.value)
+                }
             } catch (failure: Exception) { android.util.Log.w("Protracktor", "Alarm reconciliation failed", failure) }
             finally { pending?.finish() }
         }

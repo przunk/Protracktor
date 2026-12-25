@@ -743,7 +743,9 @@
     <string name="alarm_exact_action">Exact alarms</string>
     <string name="alarm_notifications_needed">Allow alarm notifications and pop-up alerts so Android can display the ringing alarm.</string>
     <string name="alarm_notifications_action">Notifications</string>
-    <string name="alarm_fullscreen_needed">Allow full-screen alarms so the challenge can wake the screen and appear over the lock screen.</string>
+    <string name="alarm_fullscreen_needed">Allow full-screen alerts so a ringing alarm wakes the screen and opens over the lock screen. Without them it still rings, and you open it from its notification.</string>
+    <string name="alarm_fullscreen_lost_title">Your alarm cannot open by itself</string>
+    <string name="alarm_fullscreen_lost">Android turned off full-screen alerts when the app was updated. The alarm will still ring, but you will have to open it from its notification. Tap to turn them on again.</string>
     <string name="alarm_fullscreen_action">Full-screen alerts</string>
     <string name="alarm_volume_muted">Alarm volume is muted. Raise it in system sound settings.</string>
     <string name="alarm_volume_action">Alarm volume</string>

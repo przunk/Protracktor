@@ -68,4 +68,15 @@ class AlarmScreensTest {
     @Test fun upcomingEnglish() = upcomingPictures("en", AppTheme.DARK)
     @Test @Config(qualifiers = "pl-w360dp-h800dp-xhdpi") fun upcomingPolish() = upcomingPictures("pl", AppTheme.LIGHT)
 
+    /** The access card, and that the alarm is still said to ring (C158). */
+    private fun withoutFullScreen(locale: String) {
+        val at = java.time.LocalDate.now().plusDays(1).atTime(7, 30).atZone(java.time.ZoneId.systemDefault()).toInstant().toEpochMilli()
+        val book = AlarmBook(songs = listOf(song), alarms = listOf(MusicAlarm("alarm", 7, 30, songIds = listOf(song.id), enabled = true, nextAtMillis = at)))
+        render(720, 1600, atMillis = 128) { ProtracktorTheme(AppTheme.DARK, false) {
+            AlarmManagement(book, at, false, exact = true, notificationAccess = true, fullscreen = false, muted = false, usable = { true }, onBack = {},
+                onSave = { AlarmSaveResult.Saved(AlarmScheduleResult.Idle) }, onDelete = { true }, onRemoveMusic = {}, onTest = {}, onAccess = {})
+        } }.saveAs("c158-no-full-screen-$locale")
+    }
+    @Test fun withoutFullScreenEnglish() = withoutFullScreen("en")
+    @Test @Config(qualifiers = "pl-w360dp-h800dp-xhdpi") fun withoutFullScreenPolish() = withoutFullScreen("pl")
 }

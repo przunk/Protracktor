@@ -80,7 +80,7 @@ internal class AlarmCoordinator private constructor(private val context: Context
         val now = AlarmPlatform.clock(context)
         repository.change { book ->
             val next = rules.delivery(book, revision, at, now, ZoneId.systemDefault(), UUID.randomUUID().toString()).book
-            if (AlarmReadiness.notifications(context) && com.przunk.protracktor.permissions.SystemAccess.allowed(context, com.przunk.protracktor.permissions.AppAccess.FULL_SCREEN_ALARMS)) next else next.copy(ringing = null,
+            if (AlarmReadiness.notifications(context)) next else next.copy(ringing = null,
                 lastOutcome = next.ringing?.let { AlarmOutcome(it.alarmIds, now.wallMillis, AlarmOutcomeKind.MISSED) } ?: next.lastOutcome)
         }
         schedule()

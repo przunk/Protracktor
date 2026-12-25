@@ -15,6 +15,8 @@ internal object AlarmPlatform {
     const val NOTIFICATION = 7401
     const val STARTUP_NOTIFICATION = 7400
     const val STARTUP_CHANNEL = "music_alarm_preparation"
+    const val ACCESS_NOTIFICATION = 7402
+    const val ACCESS_CHANNEL = "music_alarm_access"
     private const val SERVICE_COMPONENT = "com.przunk.protracktor.alarms.AlarmService"
     // OFF removes the manifest entry, so R8 may rename/remove the implementation class.
     fun serviceIntent(context: Context) = Intent().setClassName(context.packageName, SERVICE_COMPONENT)

@@ -114,13 +114,24 @@ class AlarmManagementUiTest {
         compose.onNodeWithText(text(R.string.alarm_save)).performClick()
         assertEquals(setOf(1), saved.single().weekdays)
     }
-    @Test fun `revoked full screen access hides stale armed summaries immediately`() {
+    @Test fun `revoked exact access hides stale armed summaries immediately`() {
+        val alarm = MusicAlarm("morning", 7, 30, songIds = listOf(song.id), enabled = true, nextAtMillis = 1793773800000)
+        show { AlarmManagement(AlarmBook(songs = listOf(song), alarms = listOf(alarm)), alarm.nextAtMillis,
+            false, false, true, true, false, usable = { true }, onBack = {}, onSave = { AlarmSaveResult.Saved(AlarmScheduleResult.Idle) },
+            onDelete = { true }, onRemoveMusic = {}, onTest = {}, onAccess = {}) }
+        compose.onNodeWithText(text(R.string.alarm_not_armed), substring = true).performScrollTo().assertExists()
+        compose.onAllNodesWithText("Next alarm ·", substring = true).assertCountEquals(0)
+    }
+
+    @Test fun `without full screen access the alarm is still said to ring, beside the card about it`() {
         val alarm = MusicAlarm("morning", 7, 30, songIds = listOf(song.id), enabled = true, nextAtMillis = 1793773800000)
         show { AlarmManagement(AlarmBook(songs = listOf(song), alarms = listOf(alarm)), alarm.nextAtMillis,
             false, true, true, false, false, usable = { true }, onBack = {}, onSave = { AlarmSaveResult.Saved(AlarmScheduleResult.Idle) },
             onDelete = { true }, onRemoveMusic = {}, onTest = {}, onAccess = {}) }
-        compose.onNodeWithText(text(R.string.alarm_not_armed), substring = true).performScrollTo().assertExists()
-        compose.onAllNodesWithText("Next alarm ·", substring = true).assertCountEquals(0)
+        compose.onNodeWithText(text(R.string.alarm_fullscreen_needed)).assertExists()
+        compose.onNodeWithTag("alarm-card").performScrollTo()
+        compose.onAllNodesWithText(text(R.string.alarm_not_armed), substring = true).assertCountEquals(0)
+        compose.onAllNodesWithText("Rings", substring = true).assertCountEquals(1)
     }
 
     @Test fun `editing a disabled alarm enables it when Save is pressed`() {

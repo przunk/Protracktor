@@ -42,6 +42,13 @@ class AlarmManagementActivityTest {
     private val host = Host()
     @get:Rule val compose: androidx.compose.ui.test.junit4.ComposeContentTestRule =
         androidx.compose.ui.test.junit4.AndroidComposeTestRule(host) { host.activity.get() }
+    @Test fun `opening Alarms takes away the notice about full screen access`() {
+        val manager = host.activity.get().getSystemService(android.app.NotificationManager::class.java)
+        manager.notify(AlarmPlatform.ACCESS_NOTIFICATION, android.app.Notification.Builder(host.activity.get(), AlarmPlatform.CHANNEL)
+            .setSmallIcon(android.R.drawable.ic_lock_idle_alarm).build())
+        host.activity.pause().resume()
+        assertNull(shadowOf(manager).getNotification(AlarmPlatform.ACCESS_NOTIFICATION))
+    }
     @Test fun `failed durable Save keeps the actual editor draft and preserves newer data`() {
         val context = host.activity.get()
         compose.waitUntil(5000) { shadowOf(Looper.getMainLooper()).idle()
