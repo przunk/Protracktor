@@ -116,6 +116,28 @@ and whether its map is newer than the one of 2026-11-22.
 **Closed 2026-12-05:** the phone was running an older build than APK 1709, as I found in Settings → About;
 with 1709 the folders are there, MTM among them.
 
+## C158 After every installation from an APK file the alarms are off until full-screen access is granted again, and nothing says so — open, found 2026-12-25
+
+**Seen:** with every new build I have to give **Full-screen alerts** again for the alarms.
+
+**Why the access goes:** Android's own installer of APK files refuses it at each installation. Its source has it in
+Android 14, 15 and 16 (`InstallStaging.java`, `InstallRepository.kt`: "Disable full screen intent usage by for sideloads",
+`PERMISSION_STATE_DENIED`), and the system applies that on an update as on a first installation. An app cannot prevent it.
+Read in the public source; the installer on the phone itself was not looked into.
+
+**What it does here is worse than a missing screen.** `AndroidAlarmScheduler.schedule` cancels the alarm when any access
+is missing, and `MY_PACKAGE_REPLACED` runs it right after the update; `AlarmCoordinator.deliver` marks an alarm as missed
+for the same reason. So the alarm does not ring at all, and only the card on the Alarms screen tells why. Read in the
+code; not tried on a phone.
+
+**From Play:** Google leaves the access on only for apps it accepts as alarm or calling apps, after a declaration in Play
+Console ([Google's page](https://support.google.com/googleplay/android-developer/answer/13392821?hl=en), read on
+2026-12-25). `store/play-console/app-content.md` does not mention that declaration; its state is not known.
+
+**Options, not decided:** (1) ring without the access, with the sound and a heads-up notification in place of the full
+screen; (2) a notification after an update when an alarm is set and the access is gone, leading to the setting; both can
+go together. Installing with `adb install` does not go through that installer.
+
 ## C157 With "Play every tune in a file" on, a file that starts at a later tune leaves out the ones before it — fixed, merged into develop and checked on the phone 2026-12-25, found 2026-12-23
 
 Reported by me on 2026-12-23: Random drew a SID with 8 tunes, `Richard_Pettys_Talladega.sid` (Modland, HVSC, Robert
