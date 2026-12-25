@@ -15,7 +15,7 @@ internal object SelectionShare {
         val catalogue = Catalogue.owning(ref.id) ?: return null
         val path = catalogue.pathFrom(ref.id) ?: return null
         return catalogue.webUrlFor(path)
-            ?: "${ref.title} — ${catalogue.displayName}, at $path — ${catalogue.homeUrl}"
+            ?: "${ref.displayTitle} — ${catalogue.displayName}, at $path — ${catalogue.homeUrl}"
     }
 
     data class Links(val text: String, val shared: Int, val without: Int)

@@ -43,9 +43,12 @@ class PlayedBeforeUiTest {
     @get:Rule val compose = createEmptyComposeRule()
     private lateinit var activity: ActivityController<ComponentActivity>
     private val track = TrackRef("song", "A long title that must remain readable", "Modland / Artist", fileName = "song.mod")
+    /** What History says of it under the title, after when it was played (B83). */
+    private val historyLine = "Artist \u00b7 MOD"
     private val heard = mutableStateOf(setOf("song"))
     private val cached = mutableStateOf(setOf("song"))
     private val titles = mutableStateOf(emptyMap<String, String>())
+    private val browse = mutableStateOf(BrowseState(domain = BrowseDomain.HISTORY, tracks = listOf(track), historyTotal = 1))
 
     @Before fun start() { activity = Robolectric.buildActivity(ComponentActivity::class.java).setup().visible() }
     @After fun stop() {
@@ -76,8 +79,7 @@ class PlayedBeforeUiTest {
                         onAddToOtherPlaylist = {}, onAddSelectedToPlaylist = {}, contentPadding = PaddingValues(),
                     )
                     else -> BrowseScreen(
-                        browse = BrowseState(domain = BrowseDomain.HISTORY, tracks = listOf(track),
-                            historyTotal = 1, listenedHere = heard.value, cachedHere = cached.value,
+                        browse = browse.value.copy(listenedHere = heard.value, cachedHere = cached.value,
                             learnedTitles = titles.value),
                         playlistName = "Saved playlist", contentPadding = PaddingValues(),
                         onOpenDomain = {}, onPickFolder = {}, onPickFiles = {}, onOpenFolder = {},
@@ -101,24 +103,56 @@ class PlayedBeforeUiTest {
         compose.onNodeWithContentDescription("Played before", useUnmergedTree = true).assertDoesNotExist()
     }
 
-    @Test fun `random learns a title without moving the row and keeps the filename visible`() {
+    @Test fun `random learns a title without moving the row and without its file's name (B83)`() {
         show("random")
         val before = compose.onNodeWithText(track.title).fetchSemanticsNode().boundsInRoot
         compose.runOnIdle { titles.value = mapOf("song" to "Decoded title") }
         assertEquals(before.top, compose.onNodeWithText("Decoded title").fetchSemanticsNode().boundsInRoot.top, 0.5f)
-        compose.onNodeWithText("song.mod", substring = true).assertExists()
+        compose.onNodeWithText("song.mod", substring = true, useUnmergedTree = true).assertDoesNotExist()
         compose.runOnIdle { titles.value = emptyMap() }
         compose.onNodeWithText(track.title).assertExists()
     }
 
-    @Test fun `browse learns a title and shows its original filename in the source path`() {
+    @Test fun `browse learns a title and its place stays as it was (B83)`() {
+        browse.value = BrowseState(domain = BrowseDomain.SEARCH, query = "a", tracks = listOf(track))
         show("browse")
         compose.runOnIdle { titles.value = mapOf("song" to "Decoded title") }
         compose.onNodeWithText("Decoded title").assertExists()
-        compose.onNodeWithText("Modland / Artist/song.mod").assertExists()
+        compose.onNodeWithText(track.subtitle).assertExists()
+        compose.onNodeWithText("song.mod", substring = true, useUnmergedTree = true).assertDoesNotExist()
         compose.runOnIdle { titles.value = emptyMap() }
         compose.onNodeWithText(track.title).assertExists()
         compose.onNodeWithText(track.subtitle).assertExists()
+    }
+
+    @Test fun `history and search name the file a tune was found by, and only then`() {
+        titles.value = mapOf("song" to "Decoded title")
+        show("browse")
+        fun asks(state: BrowseState, named: Boolean) {
+            compose.runOnIdle { browse.value = state.copy(tracks = listOf(track), historyTotal = 1) }
+            compose.onNodeWithText("Decoded title").assertExists()
+            val line = if (state.domain == BrowseDomain.HISTORY) historyLine else "Modland / Artist"
+            // In front, where a phone does not cut it off.
+            compose.onNodeWithText(if (named) "song.mod \u00b7 $line" else line).assertExists()
+        }
+        asks(BrowseState(domain = BrowseDomain.HISTORY, historyQuery = "song.mod"), named = true)
+        asks(BrowseState(domain = BrowseDomain.HISTORY, historyQuery = "decoded"), named = false)
+        asks(BrowseState(domain = BrowseDomain.SEARCH, query = "song.mod"), named = true)
+        asks(BrowseState(domain = BrowseDomain.SEARCH, query = "artist"), named = false)
+        // A phrase left over from Search says nothing about History's rows.
+        asks(BrowseState(domain = BrowseDomain.HISTORY, query = "song.mod"), named = false)
+    }
+
+    /** Reported from the phone: the time took nearly the whole line, and what followed was written differently in every row. */
+    @Test fun `a row of History says when in a word, and its information in full (B83)`() {
+        val yesterday = java.time.LocalDate.now().minusDays(1).atTime(21, 14).atZone(java.time.ZoneId.systemDefault()).toInstant()
+        browse.value = browse.value.copy(playedAt = mapOf("song" to yesterday.toEpochMilli()))
+        show("browse")
+        compose.onNodeWithText("Yesterday \u00b7 $historyLine").assertExists()
+        compose.onNodeWithContentDescription(activity.get().getString(R.string.a11y_track_menu, track.title)).performClick()
+        compose.onNodeWithText(activity.get().getString(R.string.action_info)).performClick()
+        compose.onNodeWithText("Last played").assertExists()
+        compose.onNodeWithText("9:14", substring = true).assertExists()
     }
 
     @Test fun `random shows the mark even for a track that is also in the playlist`() {
@@ -158,7 +192,7 @@ class PlayedBeforeUiTest {
         val bounds = mark.fetchSemanticsNode().boundsInRoot
         val phone = compose.onNodeWithContentDescription(activity.get().getString(R.string.a11y_cached_here),
             useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
-        val subtitle = compose.onNodeWithText(track.subtitle, useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
+        val subtitle = compose.onNodeWithText(historyLine, useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
         val row = compose.onNodeWithText(track.title).fetchSemanticsNode().boundsInRoot
         assertTrue(bounds.top >= phone.bottom)
         assertEquals(phone.center.x, bounds.center.x, 0.5f)

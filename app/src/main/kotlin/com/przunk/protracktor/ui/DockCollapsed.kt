@@ -141,7 +141,7 @@ internal fun CollapsedDock(
                     },
             ) {
                 // As on the full dock: a line that does not fit scrolls rather than losing its end.
-                val title = loaded?.title ?: stringResource(R.string.dock_idle_title)
+                val title = loaded?.displayTitle ?: stringResource(R.string.dock_idle_title)
                 val morph = rememberTitleMorph(loaded?.id, title)
                 MorphingTitle(title, morph, Modifier.fillMaxWidth(), style = MaterialTheme.typography.titleMedium,
                     textModifier = Modifier.dockLine(DockMarquee.scrolls(animatorScale, isStatus = false)))

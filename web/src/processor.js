@@ -128,6 +128,8 @@ class ProtracktorProcessor extends AudioWorkletProcessor {
           this.reply({ type: 'failed', reason: e.UTF8ToString(e._pt_last_error()) });
           return;
         }
+        // To be played from its first tune to its last, wherever the file itself starts (C157).
+        if (message.fromFirst) e._pt_start_at_first(this.handle);
         e._pt_set_stereo_width(this.handle, this.stereoWidth);
         this.ended = false;
         this.playing = false;

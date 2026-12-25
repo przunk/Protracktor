@@ -47,18 +47,25 @@ internal class TrackFiles(
         Amp.pathFrom(ref.id)?.let { access.ampVblank(it) } ?: false
 
     /**
-     * [ref]'s bytes **only if they are already on the phone**, or null: a download's cached copy, an
-     * archive catalogue's entry, a local document. Never the network, so a background pass can use it
-     * without asking (B77). AMP and UnExoticA come packed and gated, and are left to [read].
+     * [ref]'s bytes **only if they are already on the phone**, or null: a download's cached copy, a tune
+     * out of a cached archive, an archive catalogue's entry, a local document. Never the network, so a
+     * background pass can use it without asking (B77), of any archive: AMP's own files too, whose folders
+     * and titles are never fetched for a list (B85), because here nothing is asked of AMP. Nor a file larger
+     * than a folder's scan opens: nobody is waiting for it.
      */
     suspend fun readHeld(ref: TrackRef): ByteArray? = when {
-        ref.id.startsWith("amp://") || UnExoticA.pathFrom(ref.id) != null -> null
+        ref.sizeBytes > MediaScanner.MAX_PROBE_BYTES -> null
+        ref.id.startsWith("amp://") -> loadFromAmp(ref.id, ::cached)
+        UnExoticA.pathFrom(ref.id) != null ->
+            if (UnExoticA.ENABLED) loadFromUnExoticA(UnExoticA.pathFrom(ref.id).orEmpty(), ::cached) else null
         archiveCatalogueOf(ref.id) != null ->
             access.readArchive(ref.id.substringBefore("://"), ref.id.substringAfter("://"))
-        ref.id.startsWith("http") -> withContext(Dispatchers.IO) {
-            runCatching { access.cachedBytes(ref.id, MediaScanner.MAX_PROBE_BYTES.toInt()) }.getOrNull()
-        }
+        ref.id.startsWith("http") -> cached(ref.id)
         else -> withContext(Dispatchers.IO) { access.readDocument(ref.id) }
+    }
+
+    private suspend fun cached(url: String): ByteArray? = withContext(Dispatchers.IO) {
+        runCatching { access.cachedBytes(url, MediaScanner.MAX_PROBE_BYTES.toInt()) }.getOrNull()
     }
 
     /** Reads a track's bytes, from wherever it lives. */
@@ -260,11 +267,11 @@ internal class TrackFiles(
             UsfLibraries(companions, complete && available(roots))
         }
 
-    private suspend fun loadFromAmp(id: String): ByteArray? {
+    private suspend fun loadFromAmp(id: String, fetch: suspend (String) -> ByteArray? = access::fetch): ByteArray? {
         val ticket = Amp.access.capture() ?: return null
         val path = Amp.pathFrom(id) ?: return null
         val url = access.ampModuleId(path)?.let(Amp::downloadUrl) ?: return null
-        val packed = access.fetch(url) ?: return null
+        val packed = fetch(url) ?: return null
         if (!Amp.access.allows(ticket)) return null
         return withContext(archiveWork) { Amp.moduleBytes(packed) }
             .takeIf { Amp.access.allows(ticket) }
@@ -278,10 +285,10 @@ internal class TrackFiles(
      * index and the archive have drifted -- songdb's snapshot is not ExoticA's live tree -- and it
      * is the failure worth watching for once real listening starts.
      */
-    private suspend fun loadFromUnExoticA(path: String): ByteArray? {
+    private suspend fun loadFromUnExoticA(path: String, fetch: suspend (String) -> ByteArray? = access::fetch): ByteArray? {
         val archiveUrl = UnExoticA.archiveUrlFor(path) ?: return null
         val member = UnExoticA.split(path)?.second ?: return null
-        val archive = access.fetch(archiveUrl) ?: return null
+        val archive = fetch(archiveUrl) ?: return null
         return withContext(archiveWork) {
             access.extractLha(archive, member) ?: run {
                 access.reportMissingMember(archiveUrl, member)

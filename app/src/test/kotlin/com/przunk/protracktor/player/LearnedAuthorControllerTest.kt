@@ -197,7 +197,7 @@ class LearnedAuthorControllerTest {
         open(exp, mapOf("title" to exp.title), "Someone", lengthMs = 5_000)
         assertEquals(null, state.value.justLearned)
         open(elysium, mapOf("title" to "elysium (remix)"), null)
-        assertEquals(elysium.id, state.value.justLearned?.id)
+        assertEquals(setOf(elysium.id), state.value.justLearned?.at?.keys)
         assertEquals("elysium (remix)", state.value.queue.tracks[1].title)
     }
 

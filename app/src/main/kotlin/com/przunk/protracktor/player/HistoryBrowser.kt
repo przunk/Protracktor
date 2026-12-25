@@ -27,7 +27,7 @@ internal class HistoryBrowser(
         isCurrent = { it.matches(browse.value) },
         show = { shown -> browse.update {
             if (shown.request.matches(it)) it.copy(historyTotal = shown.total, historyPage = shown.page,
-                tracks = shown.rows, loading = false, historyReadFailed = false) else it
+                tracks = shown.rows, playedAt = shown.playedAt, loading = false, historyReadFailed = false) else it
         } },
         failed = { request, error ->
             browse.update { if (request.matches(it)) it.copy(loading = false, historyReadFailed = true) else it }

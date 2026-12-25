@@ -107,12 +107,16 @@ object NativeEngine {
      *
      * [vblank] plays a ProTracker module with VBlank timing instead of CIA, where the file's source
      * knows it was written for that and the file cannot say (B70); ignored by other formats' decoders.
+     *
+     * [fromFirst] opens a file of several tunes at its first one, even where it names a later one as its
+     * start (C157). That one is then in the description as `start_subsong`.
      */
     fun open(
         bytes: ByteArray,
         fileName: String,
         companions: List<Pair<String, ByteArray>> = emptyList(),
         vblank: Boolean = false,
+        fromFirst: Boolean = false,
     ): Opened {
         // The reason comes back with the call. It used to sit in a process-wide string that the
         // caller collected afterwards, which was fine while one thread opened files at a time and
@@ -125,6 +129,7 @@ object NativeEngine {
             companions.map { it.first }.toTypedArray(),
             companions.map { it.second }.toTypedArray(),
             vblank,
+            fromFirst,
             reason,
         )
         return Opened(
@@ -278,6 +283,7 @@ object NativeEngine {
         companionNames: Array<String>,
         companionData: Array<ByteArray>,
         vblank: Boolean,
+        fromFirst: Boolean,
         errorOut: Array<String?>,
     ): Long
     @JvmStatic private external fun nativeClose(handle: Long)

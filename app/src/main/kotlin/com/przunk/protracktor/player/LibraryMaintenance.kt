@@ -28,6 +28,7 @@ internal class LibraryMaintenance(
         suspend fun clearSongLengths()
         suspend fun clearTrackMetadata()
         suspend fun clearSongDbLengths()
+        suspend fun clearFileTitles()
     }
 
     interface Files {
@@ -84,6 +85,9 @@ internal class LibraryMaintenance(
                 files.clearCache()
                 before - files.cacheBytes()
             }
+            // What was read out of those files for the lists goes with them (B85): a trace of what was
+            // looked at, and read again from any file that is still here.
+            store.clearFileTitles()
             // ASMA's tunes are still here; what went was the cache.
             ui.refreshOnPhone()
             state.cacheCleared(freed)

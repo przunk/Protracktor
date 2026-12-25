@@ -116,7 +116,7 @@ and whether its map is newer than the one of 2026-11-22.
 **Closed 2026-12-05:** the phone was running an older build than APK 1709, as I found in Settings → About;
 with 1709 the folders are there, MTM among them.
 
-## C157 With "Play every tune in a file" on, a file that starts at a later tune leaves out the ones before it — open, found 2026-12-23
+## C157 With "Play every tune in a file" on, a file that starts at a later tune leaves out the ones before it — decided 2026-12-24, on `feature/b83-no-file-names-in-lists`, found 2026-12-23
 
 Reported by me on 2026-12-23: Random drew a SID with 8 tunes, `Richard_Pettys_Talladega.sid` (Modland, HVSC, Robert
 Bonifacio). It began at tune 8, played it to the end and went on to the next file, with the setting on and with it off.
@@ -132,9 +132,15 @@ song too (`ASAPInfo_GetDefaultSong`), so the same should happen there; not tried
 With the setting off, one tune is what the setting promises, and the start song is the one the file itself names. The
 setting's text says "only the first plays", which is not true of such a file.
 
-**Proposed, not decided:** on, a file opens at its first tune and plays through to the last; off, at its start song, as
-now, with a text that says so. A HES, a KSS or an Amiga tune that opens past silent tunes stays as it is. Android and the
-page change together.
+**Decided by me on 2026-12-24, as the agent proposed:** on, a file opens at its first tune and plays through to the
+last; off, at its start song, as now, with a text that says so. A HES, a KSS or an Amiga tune that opens past silent
+tunes stays as it is. Android and the page change together. A list goes on showing the length of the start song (B77).
+
+**Built 2026-12-24, on the branch.** Checked on the computer: the Talladega file itself in the page's engine, off it opens
+at tune 8, on at tune 1 and then goes through 2 to 8, each with a sound of its own; a made-up SID of three songs that starts
+at the third in `scripts/check-engine.mjs`; the phone's player in `scripts/check-audio-host.sh`; the controller with a
+stand-in for the decoder, on and off, and that a list keeps the start song's length (`StartSongControllerTest`); the
+full run is under B83 in `docs/WISHLIST.md`. **Not checked:** the phone.
 
 ## C156 At Next in Random the line under the title goes out and comes back — fixed, merged into develop and checked on the phone 2026-12-23
 
@@ -824,6 +830,11 @@ on real timers and settle loops; the cause has not been investigated.
 
 It matters because the full gate, and therefore `release.sh --check`, can fail on a commit that is
 fine; a rerun then passes. Not fixed; no check was weakened or skipped.
+
+**More often on 2026-12-25** (`d2163569`): run by the full gate, the page check failed four times out of five, once in the
+subsong strip and three times in played-before (the History row not there), each time at another line. Started by hand,
+three or eight side by side, it passed all seven times on this code and all four on develop's. So nothing points at the
+change, and why it fails under the gate is not known. The gate was finished with the page check's fifth run, which passed.
 
 ## Feedback in Settings — merged, 2026-11-07
 

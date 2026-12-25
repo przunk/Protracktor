@@ -35,7 +35,8 @@ internal class HistoryReads<T>(
     private val show: (Shown<T>) -> Unit,
     private val failed: (HistoryRequest, Throwable) -> Unit,
 ) {
-    data class Shown<T>(val total: Int, val page: Int, val rows: List<T>, val request: HistoryRequest = HistoryRequest())
+    data class Shown<T>(val total: Int, val page: Int, val rows: List<T>, val request: HistoryRequest = HistoryRequest(),
+        val playedAt: Map<String, Long> = emptyMap())
 
     private val newest = AtomicLong(0)
     private var running: Job? = null
@@ -53,7 +54,7 @@ internal class HistoryReads<T>(
         if (debounce) delay(200)
         if (!owns(ticket, request)) return@launchRequest
         val result = read(request.query, page)
-        if (owns(ticket, request)) show(Shown(result.total, result.page, result.rows, request))
+        if (owns(ticket, request)) show(Shown(result.total, result.page, result.rows, request, result.playedAt))
     }
 
     fun clearAll(

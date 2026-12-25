@@ -4,6 +4,7 @@ package com.przunk.protracktor.data
 
 import android.content.Context
 import androidx.test.core.app.ApplicationProvider
+import com.przunk.protracktor.player.FileTitle
 import com.przunk.protracktor.player.TrackRef
 import kotlinx.coroutines.runBlocking
 import org.junit.After
@@ -29,7 +30,7 @@ class LearnedRowsStoreTest {
         // One database for the whole test process (`ProtracktorDatabase.of`).
         ProtracktorDatabase.of(context).writableDatabase.apply {
             delete("playlist_tracks", null, null); delete("tracks", null, null); delete("play_history", null, null)
-            delete("library_index", null, null)
+            delete("library_index", null, null); delete("file_titles", null, null)
         }
     }
 
@@ -101,6 +102,20 @@ class LearnedRowsStoreTest {
         val timed = TrackRef("content://folder/c.mod", "c.mod", fileName = "c.mod", lengthMs = 5_000, subsongs = 2)
         store.replaceTracks(two, listOf(timed))
         assertEquals(listOf(5_000L to 2), store.tracksIn(two).map { it.lengthMs to it.subsongs })
+    }
+
+    /** B85: what a list read out of the file counts as learned too, but playing knows better. */
+    @Test fun `a tune whose file a list has read arrives in a playlist with its title`() = runBlocking {
+        val store = LibraryStore(context)
+        val heard = partial.copy(id = partial.id + "2")
+        FileTitleStore(context).keep(mapOf(partial.id to FileTitle("elysium", "Jester", 222_000, 2),
+            heard.id to FileTitle("from the file", "Nobody", 1_000, 1)), 7)
+        HistoryStore(context).record(heard.id, "from playing", "", heard.fileName, "Somebody", 0, 95_000, 1)
+        val one = store.createPlaylist("One")
+        store.replaceTracks(one, listOf(partial, heard))
+        assertEquals(listOf("elysium by Jester, 222000, elysium.mod", "from playing by Somebody, 95000, elysium.mod"),
+            store.tracksIn(one).map { "${it.title} by ${it.author}, ${it.lengthMs}, ${it.fileName}" })
+        assertEquals(2, store.tracksIn(one).first().subsongs)
     }
 
     @Test fun `a tune heard before it was in any playlist arrives with what History learned`() = runBlocking {

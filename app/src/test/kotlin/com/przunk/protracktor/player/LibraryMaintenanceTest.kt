@@ -71,6 +71,7 @@ class LibraryMaintenanceTest {
         override suspend fun clearSongLengths() = read("lengths")
         override suspend fun clearTrackMetadata() = read("metadata")
         override suspend fun clearSongDbLengths() = read("songdb")
+        override suspend fun clearFileTitles() = read("titles")
         override fun cacheBytes(): Long { file("cache-size"); return cacheSize }
         override fun clearCache() { file("clear-cache"); cacheSize = 7L }
         override fun deleteArchive(catalogueId: String): Boolean { file("archive:$catalogueId"); return false }
@@ -121,7 +122,7 @@ class LibraryMaintenanceTest {
             f.maintenance.clearFetchedCache()
             assertTrue(f.events.isEmpty())
             drain()
-            assertEquals(listOf("cache-size", "clear-cache", "cache-size", "on-phone", "notice", "refresh"), f.events)
+            assertEquals(listOf("cache-size", "clear-cache", "cache-size", "titles", "on-phone", "notice", "refresh"), f.events)
             assertEquals(listOf(Notice.Freed(34L)), f.notices)
             assertEquals(browse, f.browse.value)
             assertEquals(before.copy(message = f.player.value.message), f.player.value)

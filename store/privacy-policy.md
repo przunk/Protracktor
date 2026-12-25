@@ -1,7 +1,7 @@
 # Protracktor privacy policy
 
-Effective date: 2026-12-23
-Updated: 2026-12-23
+Effective date: 2026-12-24
+Updated: 2026-12-24
 
 This is the publication source for Protracktor's privacy policy. Before release it must be hosted as
 an active, publicly accessible, non-geofenced HTML page. The public page and an in-app legal link
@@ -33,7 +33,8 @@ The application stores the following in its private application storage:
 - folder access grants selected through Android's system document picker;
 - file identifiers, paths and music metadata needed to build the local library;
 - playlists, playback settings, last playback state and play history;
-- downloaded catalogue indexes, the ASMA archive, the HVSC song-length database and cached tracks;
+- downloaded catalogue indexes, the ASMA archive, the HVSC song-length database, cached tracks and the
+  titles, authors and lengths read from them;
 - temporary copies of files that the user explicitly chooses to share.
 
 This information is used only to provide playback, browsing, history, sharing and session restore.
@@ -212,7 +213,8 @@ Aplikacja zapisuje w swojej prywatnej pamięci:
 - uprawnienia do folderów wybranych przez systemowy selektor dokumentów Androida;
 - identyfikatory i ścieżki plików oraz metadane muzyczne potrzebne do biblioteki;
 - playlisty, ustawienia odtwarzania, ostatni stan odtwarzacza i historię;
-- indeksy katalogów, archiwum ASMA, bazę długości HVSC i pobrane utwory;
+- indeksy katalogów, archiwum ASMA, bazę długości HVSC, pobrane utwory oraz odczytane z nich tytuły,
+  autorów i długości;
 - tymczasowe kopie plików, które użytkownik wyraźnie wybrał do udostępnienia.
 
 Dane te służą wyłącznie do odtwarzania, przeglądania, historii, udostępniania i przywracania sesji.

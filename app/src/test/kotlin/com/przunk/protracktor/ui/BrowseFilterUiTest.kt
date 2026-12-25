@@ -270,6 +270,34 @@ class BrowseFilterUiTest : PlaybackShellTest() {
         assertEquals(all[3].second, player.value.current)
     }
 
+    @Test fun `a folder's tune found by its file alone names it (B83)`() {
+        val known = TrackRef("content://navigation.test/known.mod", "known.mod", subtitle = "Music", fileName = "known.mod")
+        kotlinx.coroutines.runBlocking {
+            com.przunk.protracktor.data.HistoryStore(application).record(known.id, "Decoded", "Music", known.fileName, "", 42)
+        }
+        compose.onNodeWithText(application.getString(R.string.action_browse)).performClick()
+        frame()
+        compose.runOnIdle {
+            browse.value = browse.value.copy(domain = BrowseDomain.LOCAL,
+                openFolder = GrantedFolder(uri = "content://navigation.test/tree", displayName = "Music"),
+                folderAll = listOf("Music" to known), folderRoot = "Music", folderAt = "Music", tracks = listOf(known), loading = false)
+        }
+        waitFor(hasText("Decoded"))
+        fun named() = compose.onAllNodes(hasText("known.mod \u00b7 Music"), useUnmergedTree = true).fetchSemanticsNodes().size
+        assertEquals(0, named())
+        compose.onNodeWithTag("browse-search-action").performClick()
+        frame(300)
+        compose.onNodeWithTag("browse-filter-field").performTextInput("known")
+        frame(300)
+        compose.onNodeWithText("Decoded").assertExists()
+        assertEquals(1, named())
+        compose.onNodeWithTag("browse-filter-field").performTextClearance()
+        compose.onNodeWithTag("browse-filter-field").performTextInput("decod")
+        frame(300)
+        compose.onNodeWithText("Decoded").assertExists()
+        assertEquals(0, named())
+    }
+
     @Test fun `tunes found below are read from History like the level's own rows`() {
         val heard = TrackRef("https://modland.com/pub/modules/Protracker/Lotus/heard.mod", "heard.mod", fileName = "heard.mod")
         kotlinx.coroutines.runBlocking {

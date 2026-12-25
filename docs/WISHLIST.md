@@ -10,16 +10,130 @@ been overtaken by work already done, it says so.
 
 ---
 
-## B84. A NES or Game Boy file's own name as its title — found by the agent 2026-12-23, not decided
+## B86. A tune whose file has no title is called by its file's name without the format — built 2026-12-25 on `feature/b83-no-file-names-in-lists`, raised 2026-12-25
+
+Raised by me on 2026-12-25 at `time.xm` (Modland, Fasttracker 2, Abe): some files have no title. This one's field for it is
+empty; the author wrote the title into the instruments' names, where others wrote greetings, addresses or the samples' own
+names, so no title is taken from there. **Decided by me the same day:** the file's name counts as the title and its format is
+taken off, and I noted that the format is sometimes in front.
+
+**Rule** (`SupportedFormats.titleFrom`), with Modland's index of 2026-12-25 looked through:
+
+- at the end in 351,740 names, `time.xm`: taken off, once, because in `forget.it.it` the first "it" is a word;
+- in front in 461, `mdat.turrican 3 intro`: taken off;
+- on both sides in 12: a `mod.` or `med.` in front goes too, any other word stays (`ice.98k.mod`);
+- on AMP always in front, `MOD.more juice`, and there nothing is taken from the end (`IT.forget.it`).
+
+Only what is shown changes: lists, both docks, Now Playing, the floating controls, the notification, notices, alarms and what
+is shared. What is stored stays the file's name, which is how the app knows that no title was found, so a title found later
+still replaces it and still comes out of it (B80). The whole file name stays in Now Playing, in a row's information and in
+messages about a failure. A row says it as well where two would look the same (`time.xm` and `time.mod` in one folder of
+Browse) or where a search was for the format (B83). The page is unchanged.
+
+**Checked:** the rule on names from the index and AMP (`SupportedFormatsTest`), the rows (`TrackRowTextTest`), the dock, the
+playlist, the queue and Browse drawn (`TitleMorphShellTest`), the notification, the floating controls and alarms; 11
+breakages, every one noticed; the full suite and lint on `a507a675` (2019 unit tests). APK:
+`protracktor-release-1.15.0-1818-a507a675-20261225-173224.apk`, which has B83, B84, B85 and C157 in it too.
+**Not checked:** the phone.
+
+## B85. The titles of tunes already on the phone, without playing them — built 2026-12-24 on `feature/b83-no-file-names-in-lists`, raised 2026-12-24
+
+Raised by me on 2026-12-24: once a row in Browse or Search has the phone icon, its file is here, so its title can stand
+there instead of the file's name without playing the tune, and it may come out of the file name as elsewhere (B80).
+
+**Built:**
+
+- Rows on the screen whose file is on the phone and whose title nobody knows are opened one at a time in the
+  background, their title, author and length read, and closed. Nothing is ever downloaded for this, from any archive.
+- The title comes out of the file name as when a tune is played, each row in its own way, and the length arrives with it.
+- What was read is kept (database version 26, `file_titles`), also that a file has no title, so each file is read
+  once and known titles are there at once the next time. A new set of decoders reads them again. Clearing the cache
+  under Settings → Storage clears them too.
+- It waits while a tune is being opened. Formats only UADE plays are left out: it starts a program for each file, about
+  160 ms, and most of them hold no title. So are files over 32 MB.
+- A tune added to a playlist from such a row arrives there with its title.
+- A damaged file can take a decoder down, and the app with it. A list would do that each time its folder is opened, so the
+  file being opened is written down first, and one the app did not come back from is not opened for a list again. An app
+  that the system ends at that very moment counts the same: such a file keeps its name in the lists until it is played.
+- The rows' second lines are worked out again as titles arrive, up to four times a second. For 3,000 rows that took 10 ms
+  on this computer, nearly all of it comparing with the phrase typed; now 2 ms, and 4 with a phrase.
+
+**With it, not asked for:** the background pass over playlists (B77) reads the same way, so tunes from AMP and UnExoticA
+that are on the phone get their lengths there as well.
+
+**Checked:** the decoders beside one another, three threads at once under ThreadSanitizer
+(`scripts/probe-decoders-together.sh`: HivelyTracker, ZXTune, libopenmpt, the console, SID, SAP and Nintendo 64 decoders,
+and an MP3 made for this): no report, and a deliberate race gave 31. The rule and the real controller with a stand-in for
+the decoders (`FileTitlesTest`, `FileTitlesControllerTest`), the migration on real SQLite, and the moments of it drawn in
+Browse and Search in both languages (`ShellScreensTest`); the full run is under B83. **Not checked:** the phone.
+
+**The full suite found a defect in it, fixed 2026-12-25 before any APK:** with History cleared just while the list was
+asking which titles are known, the late answer counted the tune as known, and its file stayed unread until the app was
+started again.
+
+**Found beside it by the agent, not changed:** the older pass that opens a playlist's untitled files while nothing plays
+(`resolveMetadataInBackground`) has no such record of the file being opened. A file that takes its decoder down there would
+end the app at each start for as long as it is on the open playlist. No such file is known.
+
+## B84. A NES or Game Boy file's own name as its title — found by the agent 2026-12-23, decided 2026-12-24, on `feature/b83-no-file-names-in-lists`
 
 A played NSF keeps its file's name as its title in every list, `wizzy does it.nsf`, when other formats show the title
 from inside the file. An NSF has a name in its header too, but the decoder reports it as the game's name, not the
 tune's (`info_->game` in `native/engine/engine.cpp`), and the app takes only the tune's. By its header a GBS should be
 the same; not tried. Modland has 5,015 NSF and 918 GBS files (index of 2026-12-23).
 
-**If done:** a file with no tune name takes the header's name as its title. Of 62 NSF files looked at, 55 have one: in
-44 it is the file's name without `.nsf`, in seven a little different, and in four worse, the competition's name or
-just "Test" (`kfine.nsf`: "Famicompo mini vol.3").
+Of 62 NSF files looked at, 55 have a name in the header: in 44 it is the file's name without `.nsf`, in seven a little
+different, and in four worse, the competition's name or just "Test" (`kfine.nsf`: "Famicompo mini vol.3").
+
+**Decided by me on 2026-12-24:** Game Boy, Nintendo and the others get their names as well. Which others was measured
+first, with the page's engine on files from Modland, up to five of each of 101 formats: a name inside that the app does
+not show was found only in GBS, NSF, HES and SPC. All 40 GBS looked at have a sensible one, 2 of 30 HES do.
+
+**Rule:** a format whose file holds the music of a whole game (NSF, NSFE, GBS, HES, KSS, AY) takes the header's name when
+the tune has none of its own. SPC, VGM and GYM hold one tune each, so there the game's name would name every tune of a
+game the same: they keep the file's name.
+
+**Built 2026-12-24, on the branch.** Checked with the page's engine: an NSF takes the header's name, an SPC does not take
+its game's; the full run is under B83. **Not checked:** the phone.
+
+## B83. No file name in the lists — built 2026-12-23 on `feature/b83-no-file-names-in-lists`, raised 2026-12-23
+
+Raised by me on 2026-12-23: a row reads `ALX · MOD · AMP · MOD.more juice`, and the file's name is not important
+there. Whoever wants it opens Now Playing.
+
+**Built:** no list names the file of a tune whose title is known. Random no longer adds it to the line, and Browse,
+Search and History show the place alone, as they do for a tune not played yet. So in Browse nothing under a title moves
+any more when the title is learned. A tune whose title is not known still shows its file's name as the title.
+
+**Two exceptions, proposed by the agent**, because the row would say too little:
+
+- tunes that would look the same, with one title in one place (the playlist, the queue and Random have had this since
+  B76);
+- a result of Search, of Browse's Search or of History's that was found by the file's name and nothing else on the row.
+
+Such a row says the file's name first (2026-12-24): after the place a phone's width cut it off, as the drawings showed.
+
+Now Playing and a row's information name the file and its place, as before. The page is unchanged: there a known
+title is still followed by the file.
+
+**History, found by me on 2026-12-24:** its rows do not agree with one another. After the time each shows the place as
+its source wrote it down when the tune was played: `AMP (Amiga Music Preservation)/…`, `The Mod Archive/MOD`, a folder,
+nothing at all for a file sent from another app, an address for a row from before C143. And the time takes nearly the
+whole line, so author and format are never seen. **Built 2026-12-24:** a short time (the hour today, "yesterday", then
+the date), then what the playlist, the queue and Random say: author, format, archive. The full date and time are in the
+row's information. The time is no longer written into the tune's place, where it went along into a playlist. Where a
+length stands on the right, the archive's name is often cut off at the end of the line.
+
+Checked: eleven tunes, every kind of source among them, drawn through the real controller in both languages, with a search
+(`HistoryRowsScreensTest`), the row's information, and the rule (`TrackRowTextTest`, `PlayedWhenTest`);
+the full suite and lint on `d2163569` (2012 unit tests), with B84, B85 and C157 in it; 41 rules of the four broken
+once each in the app and six more in the engine, the phone's player and the page, every one noticed. APK:
+`protracktor-release-1.15.0-1816-d2163569-20261225-163052.apk`. **Not checked:** the phone.
+
+**Checked:** `TrackRowTextTest` (the rule), `PlayedBeforeUiTest` (Random, History and Search drawn),
+`BrowseFilterUiTest` (a folder's Search in the whole shell), `TitleMorphShellTest` (the line stands still in Browse).
+**On the phone** (1.15.0 build 1807, `3e3185dc`, 2026-12-24) I found Random and Browse right. I did not know how to try
+Search and took it as done.
 
 ## B82. A queued tune marked in the list it came from — raised 2026-12-23, not decided
 
@@ -54,8 +168,8 @@ AMP was added; AMP has been open and welcoming to the app since, and no separate
 The privacy policy and the store text are corrected with it. Both said that music is not fetched ahead, which was not
 true of the other archives either.
 
-**Stays as it was:** AMP's folders are not fetched ahead, and its files are not read in the background for titles or
-lengths.
+**Stays as it was:** AMP's folders are not fetched ahead, and nothing is fetched from it for titles or lengths. Since B85
+both are read from its files that are on the phone already.
 
 ## B80. A title that comes out of the file name like code — merged into develop 2026-12-23, checked on the phone, raised 2026-12-22
 

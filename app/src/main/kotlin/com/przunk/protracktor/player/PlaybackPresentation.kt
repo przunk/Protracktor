@@ -33,7 +33,7 @@ internal object PlaybackPresentation {
 
     fun contentOf(context: Context, state: PlayerUiState): Content {
         val local = AppLocale.wrap(context)
-        return Content(state.current?.title,
+        return Content(state.current?.displayTitle,
             NowPlayingText.subtitle(state, local.getString(R.string.dock_loading),
                 local.getString(R.string.dock_idle_subtitle)),
             state.current?.fileName.orEmpty(), state.current?.id.orEmpty(),

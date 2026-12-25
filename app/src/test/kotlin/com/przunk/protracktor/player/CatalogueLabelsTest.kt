@@ -36,7 +36,7 @@ class CatalogueLabelsTest {
         assertEquals("", fixed.author)
         assertEquals("", fixed.displayAuthor)
         // Where the source line and Now Playing's File take the location from: no address.
-        assertEquals("The Mod Archive/lotus3_4.mod", LearnedTitles.sourceLine(fixed))
+        assertEquals("lotus3_4.mod \u00b7 The Mod Archive", LearnedTitles.sourceLine(fixed))
         // Even read raw, the format is not its author.
         assertEquals("", imported.displayAuthor)
     }
@@ -62,7 +62,7 @@ class CatalogueLabelsTest {
         assertEquals("Modland/Pro Tracker 2/- unknown", fixed.subtitle)
         assertEquals("intro sux.mod", fixed.fileName)
         assertEquals("Lav", fixed.author)
-        assertEquals("Modland/Pro Tracker 2/- unknown/intro sux.mod", LearnedTitles.sourceLine(fixed))
+        assertEquals("intro sux.mod \u00b7 Modland/Pro Tracker 2/- unknown", LearnedTitles.sourceLine(fixed))
     }
 
     @Test fun `a tune of no catalogue is untouched`() {

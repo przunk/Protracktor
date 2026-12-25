@@ -194,4 +194,33 @@ class SupportedFormatsTest {
         for (name in listOf("BP.Fanfare", "mdat.turrican", "tune.bp", "tune.hvl"))
             assertFalse(name, SupportedFormats.safeBesidePlayback(name))
     }
+
+    /** B86. The names are real ones, from Modland's index and AMP. */
+    @Test
+    fun `a file without a title is called by its name without the format`() {
+        for ((file, title) in listOf(
+            "time.xm" to "time", "01 - title.SPC" to "01 - title", "song.mp3" to "song",
+            // The format in front.
+            "mdat.turrican 3 intro" to "turrican 3 intro", "cust.bamiga obarski" to "bamiga obarski",
+            "MED.TELL ME BY ROBERT MOSELEY" to "TELL ME BY ROBERT MOSELEY", "mod.crockets" to "crockets",
+            // On both sides.
+            "mod.boss final.mod" to "boss final", "MED.negative ions.mmd2" to "negative ions",
+            // Words of the title that look like a format.
+            "forget.it.it" to "forget.it", "ice.98k.mod" to "ice.98k", "it.mod" to "it", "locke.sfx.mod" to "locke.sfx",
+            // Nothing to take, or nothing would be left.
+            "7. Sunset" to "7. Sunset", "photo.jpg" to "photo.jpg", "plain" to "plain", ".mod" to ".mod", "mod." to "mod.",
+        )) assertEquals(file, title, SupportedFormats.titleFrom(file))
+    }
+
+    @Test
+    fun `AMP names the format first and only first`() {
+        for ((file, title) in listOf("MOD.more juice" to "more juice", "XM.Strap-on" to "Strap-on", "IT.forget.it" to "forget.it",
+            "S3M.v2.0" to "v2.0")) assertEquals(file, title, SupportedFormats.titleFrom(file, formatFirst = true))
+        // Elsewhere a first word that only AMP uses as a format is a word.
+        assertEquals("far.away", SupportedFormats.titleFrom("far.away"))
+        val amp = TrackRef("amp://A/ALX/IT.forget.it.gz", "IT.forget.it", fileName = "IT.forget.it")
+        assertEquals("forget.it", amp.displayTitle)
+        assertEquals("a title is left as it is", "Mod.X.mod", amp.copy(title = "Mod.X.mod").displayTitle)
+        assertEquals("forget.it", amp.copy(title = "").displayTitle)
+    }
 }

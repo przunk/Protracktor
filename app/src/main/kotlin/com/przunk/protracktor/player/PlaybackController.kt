@@ -42,6 +42,7 @@ import com.przunk.protracktor.net.UadePlayers
 import com.przunk.protracktor.net.UnExoticA
 import java.util.concurrent.Executors
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.asCoroutineDispatcher
@@ -52,10 +53,13 @@ import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.SharedFlow
+import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.flow.updateAndGet
 import kotlinx.coroutines.flow.collectLatest
@@ -460,6 +464,22 @@ class PlaybackController private constructor(private val context: Context) {
     private val favourites = FavouriteStore(context)
 
     private val history = HistoryStore(context)
+    private val fileTitleStore = com.przunk.protracktor.data.FileTitleStore(context)
+    /** Which set of decoders answers for a file, once the engine is there to say (B85). */
+    private val decoders = kotlinx.coroutines.CompletableDeferred<Int>()
+    private val openForTitle = OpenForTitle(java.io.File(context.noBackupFilesDir, "open-for-title"))
+    private val fileTitles = FileTitles(
+        known = { ids ->
+            history.presentationAmong(ids.toSet()).filterValues { it.title.isNotBlank() }.keys +
+                fileTitleStore.readAmong(ids, decoders.await())
+        },
+        read = ::readFileTitle,
+        keep = { found -> fileTitleStore.keep(found, decoders.await()) },
+        learned = { ids -> _state.update { it.copy(justLearned = JustLearned.adding(it.justLearned, ids)) } },
+        opening = _state.map { it.loadingTrack }.stateIn(scope, SharingStarted.Eagerly, false),
+        elapsedRealtime = SystemClock::elapsedRealtime,
+        failed = { android.util.Log.w("Protracktor", "Reading titles from files failed", it) },
+    )
     private val listening = ListeningSession(SystemClock::elapsedRealtime)
     private var listeningTrack: TrackRef? = null
     private val historyWrites = HistoryWrites(
@@ -716,6 +736,7 @@ class PlaybackController private constructor(private val context: Context) {
             override suspend fun clearSongLengths() { songLengths.clear() }
             override suspend fun clearTrackMetadata() { trackMetadata.clear() }
             override suspend fun clearSongDbLengths() { songDbLengths.clear() }
+            override suspend fun clearFileTitles() { fileTitleStore.clear(); fileTitles.forget() }
         },
         files = AndroidMaintenanceFiles(context, remoteFiles),
         state = LibraryMaintenanceState(_state, _browse, maintenanceText::message),
@@ -790,7 +811,8 @@ class PlaybackController private constructor(private val context: Context) {
                 _state.map { it.randomPicks }.distinctUntilChanged().map { it.mapTo(mutableSetOf()) { row -> row.id } },
             ) { browseIds, randomIds -> browseIds + randomIds },
             revision = historyWrites.revision,
-            query = history::presentationAmong,
+            titles = fileTitles.revision,
+            query = { ids -> HistoryPresentation.merge(history.presentationAmong(ids), fileTitleStore.among(ids)) },
             show = { rows ->
                 _state.update { it.copy(
                     listenedIds = rows.filterValues { row -> row.listened }.keys,
@@ -813,6 +835,14 @@ class PlaybackController private constructor(private val context: Context) {
             _browse.map { browse -> browse.onScreenIds() }
                 .distinctUntilChanged()
                 .collectLatest { ids -> val here = browseCache.onPhoneOf(ids); _browse.update { it.copy(cachedHere = here) } }
+        }
+        // The titles of those that are, out of their files (B85).
+        scope.launch {
+            fileTitles.follow(
+                _browse.map { Triple(it.tracks, it.below?.tracks, it.cachedHere) to it }
+                    .distinctUntilChanged { before, now -> before.first == now.first }
+                    .map { (_, browse) -> browse.untitledOnPhone() }.flowOn(Dispatchers.Default),
+            )
         }
         scope.launch {
             combine(_browse.map { BrowseCache.folderOf(it) }, _state.map { it.cacheAhead }) { key, mode -> key to mode }
@@ -879,6 +909,12 @@ class PlaybackController private constructor(private val context: Context) {
                 )
                 configureUade(version)
             }.also { nativeReady.complete(Unit) }
+            // After the paths, because this is what lets files be opened for their titles. A computer has no
+            // engine, and there nothing is read.
+            runCatching { NativeEngine.backendsFingerprint().hashCode() }.onSuccess { set ->
+                openForTitle.leftBehind()?.let { file -> runCatching { fileTitleStore.keep(mapOf(file to FileTitle("")), set) } }
+                decoders.complete(set)
+            }
         }
 
         // **A scan's notification left behind by a process that died** (the owner, 2026-09-29: the
@@ -1348,7 +1384,7 @@ class PlaybackController private constructor(private val context: Context) {
                     // a file with no registered type is.
                     type = "application/octet-stream"
                     putExtra(Intent.EXTRA_STREAM, uri)
-                    putExtra(Intent.EXTRA_SUBJECT, ref.title)
+                    putExtra(Intent.EXTRA_SUBJECT, ref.displayTitle)
                     addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
                 }
             )
@@ -1421,7 +1457,7 @@ class PlaybackController private constructor(private val context: Context) {
         }
         val selected = alarmSelection(ref)
         scope.launch {
-            say(Message(localized.getString(R.string.alarm_preparing, ref.title)))
+            say(Message(localized.getString(R.string.alarm_preparing, ref.displayTitle)))
             try {
                 com.przunk.protracktor.alarms.api.MusicAlarms.prepare(context, selected) { alarmMusicInput(ref) }
                 say(Message(localized.getString(R.string.alarm_music_ready)))
@@ -1469,7 +1505,7 @@ class PlaybackController private constructor(private val context: Context) {
             return
         }
         sharingAudio = scope.launch {
-            say(Message(localized.getString(R.string.notice_share_audio_preparing, ref.title)))
+            say(Message(localized.getString(R.string.notice_share_audio_preparing, ref.displayTitle)))
             val bytes = trackFiles.read(ref)
             if (bytes == null) {
                 say(Message(localized.getString(R.string.notice_track_unreadable, ref.title), failure = true))
@@ -1492,12 +1528,12 @@ class PlaybackController private constructor(private val context: Context) {
                 say(Message(localized.getString(R.string.notice_share_audio_failed, ref.title), failure = true))
                 return@launch
             }
-            say(Message(localized.getString(R.string.notice_share_audio_ready, ref.title)))
+            say(Message(localized.getString(R.string.notice_share_audio_ready, ref.displayTitle)))
             _share.tryEmit(
                 Intent(Intent.ACTION_SEND).apply {
                     type = "audio/mp4"
                     putExtra(Intent.EXTRA_STREAM, uri)
-                    putExtra(Intent.EXTRA_SUBJECT, ref.title)
+                    putExtra(Intent.EXTRA_SUBJECT, ref.displayTitle)
                     addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
                 }
             )
@@ -1531,7 +1567,7 @@ class PlaybackController private constructor(private val context: Context) {
             val rate = r.preferredSampleRate().takeIf { it in 8_000..96_000 } ?: AudioExport.SAMPLE_RATE
             val total = (plan.seconds * rate).toLong()
             val fadeFrames = if (plan.fade) (AudioExport.FADE_SECONDS * rate).toLong() else 0L
-            val file = remoteFiles.shareFile(AudioExport.fileName(ref.title, ref.displayAuthor))
+            val file = remoteFiles.shareFile(AudioExport.fileName(ref.displayTitle, ref.displayAuthor))
             PcmExport.write(file, rate, total, fadeFrames) { r.render(rate, it) }
             return remoteFiles.shareUri(file)
         }
@@ -1559,7 +1595,7 @@ class PlaybackController private constructor(private val context: Context) {
             Intent(Intent.ACTION_SEND).apply {
                 type = "text/plain"
                 putExtra(Intent.EXTRA_TEXT, text)
-                putExtra(Intent.EXTRA_SUBJECT, ref.title)
+                putExtra(Intent.EXTRA_SUBJECT, ref.displayTitle)
             }
         )
     }
@@ -2001,45 +2037,20 @@ class PlaybackController private constructor(private val context: Context) {
             TrackRef(
                 id = entry.trackId,
                 title = entry.title,
-                // When, then where. "That tune two days ago" is the question history exists to
-                // answer (`docs/ARCHITECTURE.md` §15); the ordering alone only says "before that
-                // other one". Chosen over reordering the list on a replay (`docs/BACKLOG.md` A18).
-                //
-                // It borrows the source line rather than adding a third. Day headings might read
-                // better still and are the open half of `docs/WISHLIST.md` B15; this is the part
-                // that costs nothing.
-                subtitle = listOf(whenPlayed(entry.playedAt), entry.subtitle)
-                    .filter { it.isNotBlank() }
-                    .joinToString(" · "),
+                subtitle = entry.subtitle,
                 sizeBytes = entry.sizeBytes,
                 fileName = entry.fileName,
                 author = entry.author,
                 lengthMs = entry.lengthMs,
                 subsongs = entry.subsongs.coerceAtLeast(1),
-            )
-        })
+            ).canonical()
+        }, found.rows.associate { it.trackId to it.playedAt })
     }
 
     /** Shows page [page] of History, a hundred tunes, the newest first (the owner, 2026-09-26). */
     fun showHistoryPage(page: Int) = historyBrowser.showPage(page)
 
     fun setHistoryQuery(query: String) = historyBrowser.setQuery(query)
-
-    /**
-     * "yesterday, 21:14", in the user's language and clock format.
-     *
-     * `DateUtils` rather than a pattern of our own: it says "yesterday" where a date would read
-     * worse, switches to a date once that stops being useful, and is translated by the system into
-     * languages this project does not ship.
-     */
-    private fun whenPlayed(millis: Long): String =
-        DateUtils.getRelativeDateTimeString(
-            localized,
-            millis,
-            DateUtils.MINUTE_IN_MILLIS,
-            DateUtils.WEEK_IN_MILLIS,
-            0,
-        ).toString()
 
     fun clearHistory() {
         listening.forget()
@@ -2050,6 +2061,8 @@ class PlaybackController private constructor(private val context: Context) {
         historyBrowser.clearAll(
             clearAction = {
                 cleared.await()
+                // A title only History knew may be in a file that is still here (B85).
+                fileTitles.forget()
                 _state.update { it.copy(message = Message(localized.getString(R.string.notice_history_cleared))) }
             },
             onFailure = {
@@ -2653,7 +2666,7 @@ class PlaybackController private constructor(private val context: Context) {
             if (added > 0) {
                 null
             } else {
-                Message(localized.getString(R.string.notice_track_already_here, ref.title))
+                Message(localized.getString(R.string.notice_track_already_here, ref.displayTitle))
             }
         }
     }
@@ -2775,9 +2788,9 @@ class PlaybackController private constructor(private val context: Context) {
             }
             val message = when {
                 tracks.size == 1 && added == 1 ->
-                    Message(localized.getString(R.string.notice_added_to_named_playlist, tracks.first().title, targetName))
+                    Message(localized.getString(R.string.notice_added_to_named_playlist, tracks.first().displayTitle, targetName))
                 tracks.size == 1 && added == 0 ->
-                    Message(localized.getString(R.string.notice_already_in_playlist, tracks.first().title, targetName))
+                    Message(localized.getString(R.string.notice_already_in_playlist, tracks.first().displayTitle, targetName))
                 added > 0 ->
                     Message(localized.resources.getQuantityString(R.plurals.notice_added_count_to_playlist, added, added, targetName))
                 else ->
@@ -2816,7 +2829,7 @@ class PlaybackController private constructor(private val context: Context) {
             val updated = store.playlists()
             _state.update { it.copy(playlists = updated) }
             val message = if (tracks.size == 1) {
-                Message(localized.getString(R.string.notice_added_to_named_playlist, tracks.first().title, finalName))
+                Message(localized.getString(R.string.notice_added_to_named_playlist, tracks.first().displayTitle, finalName))
             } else {
                 Message(localized.resources.getQuantityString(R.plurals.notice_added_count_to_playlist, tracks.size, tracks.size, finalName))
             }
@@ -3022,7 +3035,7 @@ class PlaybackController private constructor(private val context: Context) {
                 dirty = true,
                 message = Message(
                     text = if (removed.size == 1) {
-                        localized.getString(R.string.notice_removed_one, removed.first().track.title)
+                        localized.getString(R.string.notice_removed_one, removed.first().track.displayTitle)
                     } else {
                         localized.resources.getQuantityString(
                             R.plurals.notice_removed_count, removed.size, removed.size,
@@ -3713,7 +3726,7 @@ class PlaybackController private constructor(private val context: Context) {
             return
         }
         _state.update { it.copy(schedule = it.schedule.enqueue(ref, fromHistory),
-            message = Message(localized.getString(R.string.notice_queued_track, ref.title))) }
+            message = Message(localized.getString(R.string.notice_queued_track, ref.displayTitle))) }
         prefetchUpcoming()
     }
 
@@ -3742,7 +3755,7 @@ class PlaybackController private constructor(private val context: Context) {
         val next = _state.updateAndGet { it.copy(schedule = it.schedule.remove(id)) }.schedule
         val token = requireNotNull(next.removal)
         if (current != null) advanceAfterRemoval()
-        val notice = Message(localized.getString(R.string.notice_removed_one, token.request.track.title), actionLabel = UNDO)
+        val notice = Message(localized.getString(R.string.notice_removed_one, token.request.track.displayTitle), actionLabel = UNDO)
         _state.update { it.copy(message = notice.copy(action = {
             if (_state.value.message?.id == notice.id) {
                 _state.update { state -> state.copy(schedule = state.schedule.undo(token.id), message = null) }
@@ -3776,7 +3789,7 @@ class PlaybackController private constructor(private val context: Context) {
         _state.update { it.withPlayback(it.activePlayback.omit(id)) }
         // A tune a heart took off the list plays on beside the cursor's row; that row is not it (B78).
         if (!now.manualCurrent && id == active.currentEntryId && !now.schedule.detachedFrom(active)) advanceAfterRemoval()
-        val notice = Message(localized.getString(R.string.notice_removed_one, active.order.tracks[index].title), actionLabel = UNDO)
+        val notice = Message(localized.getString(R.string.notice_removed_one, active.order.tracks[index].displayTitle), actionLabel = UNDO)
         _state.update { it.copy(message = notice.copy(action = {
             _state.update { state ->
                 if (state.message?.id == notice.id && state.schedule.generation == generation)
@@ -3853,7 +3866,9 @@ class PlaybackController private constructor(private val context: Context) {
             var openingTrack: NativeEngine.Track? = null
             val result = AutoCloseable { openingTrack?.close() }.prepareOrClose {
                 withContext(Dispatchers.IO) {
-                    NativeEngine.open(bytes, ref.fileNameOrTitle, companions, vblank).also { openingTrack = it.track }
+                    // Every tune of the file is wanted: from the first, wherever the file itself starts (C157).
+                    NativeEngine.open(bytes, ref.fileNameOrTitle, companions, vblank, fromFirst = _state.value.playAllSubsongs)
+                        .also { openingTrack = it.track }
                 }
             }
             val opened = result.track
@@ -3981,7 +3996,10 @@ class PlaybackController private constructor(private val context: Context) {
             // subsong of silence (`LengthSource`).
             val openedAt = described["subsong"]?.toIntOrNull() ?: 0
             val duration = LengthSource.forSubsong(opened.durationSeconds(), openSongLengths, openedAt)
-            openStartSubsong = openedAt
+            // The file's own start, whose length its row shows (B77), even when it was opened at its first (C157).
+            openStartSubsong = described["start_subsong"]?.toIntOrNull() ?: openedAt
+            val startLength = if (openStartSubsong == openedAt) duration
+                else LengthSource.forSubsong(0.0, openSongLengths, openStartSubsong)
             _state.update {
                 it.copy(
                     playing = started,
@@ -4001,7 +4019,7 @@ class PlaybackController private constructor(private val context: Context) {
             // Recorded with the name the tune calls itself rather than the filename it arrived
             // under, which is why this waits until after the metadata has been read.
             val describedRef = adoptTitleFrom(described, fromDatabase, ref,
-                (duration * 1000).toLong(), opened.subsongCount().coerceAtLeast(1))
+                (startLength * 1000).toLong(), opened.subsongCount().coerceAtLeast(1))
             recordPlayed(describedRef, historyGeneration)
             if (historyGeneration == historyWrites.generation) {
                 listeningTrack = describedRef
@@ -4078,7 +4096,9 @@ class PlaybackController private constructor(private val context: Context) {
         }
 
         _state.update { state ->
-            state.withLearnedTrack(improved).let { if (newTitle == ref.title) it else it.copy(justLearned = JustLearned(ref.id)) }
+            state.withLearnedTrack(improved).let {
+                if (newTitle == ref.title) it else it.copy(justLearned = JustLearned.adding(it.justLearned, listOf(ref.id)))
+            }
         }
         // Written straight away rather than waiting for the user to press Save: this is not one of
         // their edits, it is the app learning something, and losing it would mean relearning it on
@@ -4121,11 +4141,11 @@ class PlaybackController private constructor(private val context: Context) {
      * These formats carry their real names inside, and until now a list of three hundred stayed a
      * list of filenames until each had been heard. This opens them in the background instead.
      *
-     * **It runs only while nothing is loaded**, and that is a hard requirement rather than
-     * politeness: sc68 keeps its 68000 emulator in global state, so opening a second instance while
-     * one is playing would clobber the one you are listening to. Waiting for idle is also the
-     * lowest priority this work should ever have. The consequence — adding a folder mid-playback
-     * resolves nothing until you stop — is real and accepted.
+     * **It runs only while nothing is loaded.** Once a requirement: sc68 kept its 68000 emulator in
+     * global state until 3.0. Now it is the lowest priority this work should ever have, since it may
+     * fetch the files. The consequence — adding a folder mid-playback resolves nothing until you stop —
+     * is real and accepted, and smaller since the lists read the titles of files that are already here
+     * ([readFileTitle]).
      */
     private fun resolveMetadataInBackground() {
         resolveLengthsInBackground()
@@ -4159,17 +4179,7 @@ class PlaybackController private constructor(private val context: Context) {
                 val companions = try { trackFiles.companions(ref, bytes) }
                 catch (_: TrackFiles.UsfLibraryTooLarge) { continue }
                 val md5 = Md5.of(bytes)
-                val lengths = knownLengths(md5)
-                val (described, length, count) = withContext(backgroundWork) {
-                    val opened = NativeEngine.open(bytes, ref.fileNameOrTitle, companions, trackFiles.vblank(ref)).track
-                        ?: return@withContext null
-                    val text = opened.describe()
-                    // What playing it would show at the start (B77).
-                    val length = LengthSource.forSubsong(opened.durationSeconds(), lengths, text["subsong"]?.toIntOrNull() ?: 0)
-                    val count = opened.subsongCount()
-                    opened.close()
-                    Triple(text, (length * 1000).toLong(), count)
-                } ?: continue
+                val (described, length, count) = describeFile(ref, bytes, companions, knownLengths(md5), backgroundWork) ?: continue
 
                 // Logged rather than guessed at: when this pass is blamed for stutter, the first
                 // explanation offered is rarely the right one, and a number settles it.
@@ -4181,6 +4191,50 @@ class PlaybackController private constructor(private val context: Context) {
                 adoptTitleFrom(described, trackMetadata.forMd5(md5), ref, length, count)
             }
         }
+    }
+
+    /**
+     * A file opened only to be asked about itself, on [thread]: its description, the length of the tune it
+     * starts at in milliseconds (B77), what playing it would show, and how many it holds.
+     */
+    private suspend fun describeFile(
+        ref: TrackRef,
+        bytes: ByteArray,
+        companions: List<Pair<String, ByteArray>>,
+        lengths: List<Double>,
+        thread: CoroutineDispatcher,
+    ): Triple<Map<String, String>, Long, Int>? = withContext(thread) {
+        val opened = NativeEngine.open(bytes, ref.fileNameOrTitle, companions, trackFiles.vblank(ref)).track ?: return@withContext null
+        try {
+            val text = opened.describe()
+            val length = LengthSource.forSubsong(opened.durationSeconds(), lengths, text["subsong"]?.toIntOrNull() ?: 0)
+            Triple(text, (length * 1000).toLong(), opened.subsongCount())
+        } finally {
+            opened.close()
+        }
+    }
+
+    /**
+     * What the file of [ref] says of itself, for a list (B85). **From the phone alone**, the library of a
+     * Nintendo 64 tune included: nothing is fetched for a title. Beside whatever plays: every decoder but
+     * UADE's was run beside another one under ThreadSanitizer (`scripts/probe-decoders-together.sh`), and
+     * the names only UADE plays do not get here ([untitledOnPhone]).
+     */
+    private suspend fun readFileTitle(ref: TrackRef): FileTitle? {
+        val bytes = trackFiles.readHeld(ref) ?: return null
+        val companions = if (!Companions.isUsf(bytes)) emptyList() else try {
+            trackFiles.usfCompanions(ref.id, bytes, cacheOnly = true).files
+        } catch (_: TrackFiles.UsfLibraryTooLarge) {
+            return null
+        }
+        val md5 = withContext(Dispatchers.Default) { Md5.of(bytes) }
+        // The names a folder scan opens one at a time (A67) stay one at a time beside it, on the same thread.
+        val thread = if (SupportedFormats.safeBesidePlayback(ref.fileNameOrTitle)) scanWork else backgroundWork
+        val lengths = knownLengths(md5)
+        val (described, length, count) =
+            openForTitle.marking(ref.id) { describeFile(ref, bytes, companions, lengths, thread) } ?: return null
+        return FileTitle(described["title"]?.trim().orEmpty(),
+            Credits.learned(ref.id, described, trackMetadata.forMd5(md5)).orEmpty(), length, count)
     }
 
     /**

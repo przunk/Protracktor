@@ -208,8 +208,6 @@ internal fun PlaylistBody(
     loadingCurrent: Boolean = false,
     /** Null opts out of the status column; Random passes a set even when no tracks qualify. */
     listenedIds: Set<String>? = null,
-    /** Random keeps the source filename visible when its headline gains a decoded title. */
-    showFileName: Boolean = false,
     contentPadding: PaddingValues,
     enabled: Boolean,
     modifier: Modifier = Modifier,
@@ -283,8 +281,8 @@ internal fun PlaylistBody(
 
     // The queue's words for each row, from the one function that writes them (B76).
     val resources = LocalContext.current.resources
-    val lines = remember(tracks, showFileName, LocalConfiguration.current) {
-        TrackRowText.lines(tracks, showFileName) { n -> resources.getQuantityString(R.plurals.subsongs_count, n, n) }
+    val lines = remember(tracks, LocalConfiguration.current) {
+        TrackRowText.lines(tracks) { n -> resources.getQuantityString(R.plurals.subsongs_count, n, n) }
     }
 
     Box(modifier = modifier.fillMaxSize()) {
@@ -574,10 +572,10 @@ private fun TrackRow(
         .filter { it.isNotBlank() }
         .joinToString(" · ")
 
-    val morph = rememberTitleMorph(track.id, track.title)
+    val morph = rememberTitleMorph(track.id, track.displayTitle)
     val lineChange = rememberLineChange(track.id, subtitle, animates = morph != null)
     ListItem(
-        headlineContent = { MorphingTitle(track.title, morph, Modifier.fillMaxWidth(), Modifier.fillMaxWidth()) },
+        headlineContent = { MorphingTitle(track.displayTitle, morph, Modifier.fillMaxWidth(), Modifier.fillMaxWidth()) },
         supportingContent = subtitle.takeIf { it.isNotBlank() }?.let { { LineUnderTitle(it, lineChange) } },
         leadingContent = {
             // The checkbox takes the ordinal's slot, which is already reserved and already this
@@ -621,7 +619,7 @@ private fun TrackRow(
                     TrackLength(track.lengthMs)
                     Box {
                         IconButton(onClick = { menuOpen = true }) {
-                            Icon(PlayerIcons.More, stringResource(R.string.a11y_track_actions, track.title))
+                            Icon(PlayerIcons.More, stringResource(R.string.a11y_track_actions, track.displayTitle))
                         }
                         DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false; sharing = false }) {
                             if (sharing) {
@@ -660,7 +658,7 @@ private fun TrackRow(
                     dragHandleModifier?.let { handle ->
                         Icon(
                             imageVector = PlayerIcons.DragHandle,
-                            contentDescription = stringResource(R.string.a11y_reorder, track.title),
+                            contentDescription = stringResource(R.string.a11y_reorder, track.displayTitle),
                             modifier = handle.padding(horizontal = 8.dp),
                         )
                     }

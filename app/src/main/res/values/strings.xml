@@ -116,7 +116,7 @@
     <string name="settings_stereo_mix_narrow">Narrow</string>
     <string name="settings_stereo_mix_mono">Mono</string>
     <string name="settings_play_all_subsongs">Play every tune in a file</string>
-    <string name="settings_play_all_subsongs_detail">Some files hold dozens of tunes. Off, only the first plays and the playlist moves on.</string>
+    <string name="settings_play_all_subsongs_detail">Some files hold dozens of tunes. On, they play from first to last. Off, only the one the file starts at plays.</string>
     <string name="settings_language">Language</string>
     <string name="settings_language_system">System</string>
     <string name="settings_language_polish">Polski</string>
@@ -143,7 +143,7 @@
     </plurals>
     <string name="subsongs_position">Tune %1$,d of %2$,d</string>
     <string name="subsongs_all">All tunes</string>
-    <string name="subsongs_first_only">First only</string>
+    <string name="subsongs_first_only">One only</string>
     <string name="a11y_expand_player">Open the player</string>
     <string name="action_import_playlist">Import</string>
     <string name="action_export_playlist">Export</string>
@@ -179,6 +179,9 @@
     <string name="a11y_dismiss_notice">Dismiss the message</string>
     <string name="a11y_whole_notice">Show the whole message</string>
     <string name="info_location">Location</string>
+    <string name="info_last_played">Last played</string>
+    <!-- In place of a date on a row of History. -->
+    <string name="history_yesterday">Yesterday</string>
     <string name="info_size">Size</string>
     <string name="a11y_now_playing_row">Now playing</string>
     <string name="a11y_track_actions">Actions for %1$s</string>

@@ -61,7 +61,8 @@ struct Fixture {
     Decoder *decoder;
     Player player;
     Fixture() : Fixture(std::make_unique<Decoder>()) {}
-    explicit Fixture(std::unique_ptr<Decoder> backend) : decoder(backend.get()), player(std::move(backend)) {}
+    explicit Fixture(std::unique_ptr<Decoder> backend, int ownStart = -1)
+        : decoder(backend.get()), player(std::move(backend), ownStart) {}
     std::shared_ptr<oboe::AudioStream> stream() { return oboe::TestDevice::streams.back(); }
 };
 }
@@ -728,6 +729,20 @@ int main() {
         Fixture withMessage(std::make_unique<MessageDecoder>());
         require(withMessage.player.describe()=="subsong\t2\nmessage\tNotes\nsubsong\t999",
             "metadata was appended inside a multiline message");
+    });
+    check("a file is moved to its first tune before the player exists, and says where it starts itself (C157)", [] {
+        auto backend = std::make_unique<Decoder>();
+        const int start = protracktor::startAtFirst(*backend);
+        require(start == 2 && backend->subsong == 0, "a file starting at its third tune was not moved to its first");
+        Fixture f(std::move(backend), start);
+        require(oboe::TestDevice::streams.empty() && !f.player.running(), "moving there started the sound");
+        require(f.player.describe().rfind("subsong\t0\nstart_subsong\t2\n", 0) == 0, "the file's own start is lost");
+        // Already at its first, or opened past silent ones: nothing to move, and nothing to say.
+        struct Later : Decoder { int firstSubsong() const override { return 2; } };
+        auto silentFront = std::make_unique<Later>();
+        require(protracktor::startAtFirst(*silentFront) == -1 && silentFront->subsong == 2, "went back to a silent tune");
+        Fixture other(std::move(silentFront));
+        require(other.player.describe().find("start_subsong") == std::string::npos, "said a start for a file at its own");
     });
     std::cout << total << " audio-host checks, " << failed << " failed\n";
     return total == 0 || failed > 0 ? 1 : 0;

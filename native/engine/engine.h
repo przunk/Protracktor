@@ -83,6 +83,14 @@ public:
     virtual int currentSubsong() const { return 0; }
 
     /**
+     * The first subsong worth playing, zero-based: where a file played from first to last begins.
+     *
+     * Not where it opened. A SID or a SAP names a start song, which may be its last (C157); a decoder that
+     * walks past silent tunes at the front to open answers the one it stopped at.
+     */
+    virtual int firstSubsong() const { return 0; }
+
+    /**
      * Called by the host when this tune starts playing, and never by a scan or a metadata pass.
      *
      * For work worth doing only for a tune somebody is listening to. `UadeBackend` is why it
@@ -115,6 +123,16 @@ public:
      */
     virtual void knownLengths(const std::vector<double> &) {}
 };
+
+/**
+ * Moves a file just opened to its first tune, for playing it from first to last (C157). Answers the
+ * tune the file itself starts at when that was another one, and -1 when it opened at its first.
+ */
+inline int startAtFirst(Backend &backend) {
+    const int start = backend.currentSubsong();
+    const int first = backend.firstSubsong();
+    return start > first && first < backend.subsongCount() && backend.selectSubsong(first) ? start : -1;
+}
 
 /**
  * Another file belonging to the same song.

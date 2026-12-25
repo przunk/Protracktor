@@ -62,7 +62,7 @@ class SchemaSqlTest {
     private fun freshTableNames(): Set<String> = setOf(
         "playlists", "tracks", "playlist_tracks", "granted_folders", "player_state",
         "catalogues", "catalogue_tracks", "song_lengths", "play_history", "library_index",
-        "track_metadata", "modland_favourites", "songdb_lengths", "learned_lengths", "saved_places",
+        "track_metadata", "modland_favourites", "songdb_lengths", "learned_lengths", "saved_places", "file_titles",
     )
 
     @Test
@@ -811,6 +811,30 @@ class SchemaSqlTest {
                     assertEquals(listOf("Title", "A", "7", "0", "0", "3", "1", "0", "0"), (1..9).map { row.getString(it) })
                 }
             }
+        }
+    }
+
+    /** B85: a table of its own for what files say of themselves; everything there was stays. */
+    @Test
+    fun `version 26 adds the titles read from files, and every row survives`() {
+        memoryDatabase().use { connection ->
+            connection.run(VERSION_1_SCHEMA + SchemaSql.migrationsBetween(1, 25))
+            connection.run(listOf(
+                "INSERT INTO playlists (id, name, position) VALUES (1, 'Keep', 0)",
+                "INSERT INTO tracks (id, title, subtitle, size, file_name, author, duration_ms, subsongs) VALUES ('t', 'Title', 'Modland', 7, 't.mod', 'A', 61000, 2)",
+                "INSERT INTO playlist_tracks (playlist_id, track_id, position) VALUES (1, 't', 0)",
+                "INSERT INTO play_history (track_id, title, played_at, play_count, listened) VALUES ('t', 'Title', 5, 3, 1)",
+            ))
+            connection.run(SchemaSql.migrationsBetween(25, 26))
+            connection.run(listOf("INSERT INTO file_titles (track_id, title, author, duration_ms, subsongs, decoders) VALUES ('t', 'From file', '', 0, 1, 9)"))
+            connection.createStatement().use { statement ->
+                statement.executeQuery("SELECT t.title, t.author, t.duration_ms, t.subsongs, h.play_count, f.title FROM tracks t " +
+                    "JOIN play_history h ON h.track_id = t.id JOIN playlist_tracks pt ON pt.track_id = t.id JOIN file_titles f ON f.track_id = t.id").use { row ->
+                    assertTrue(row.next())
+                    assertEquals(listOf("Title", "A", "61000", "2", "3", "From file"), (1..6).map { row.getString(it) })
+                }
+            }
+            assertEquals(freshTableNames(), connection.tableNames())
         }
     }
 

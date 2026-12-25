@@ -217,6 +217,8 @@ separate correction, with learned titles obtained during playback and no eager c
 
 The owner also explicitly approved History as the persistent source: titles survive restart and
 file-cache eviction, but Clear History removes this overlay until playback records titles again.
+
+Since B83 (2026-12-23) the filename is available in Now Playing and in a row's information, no longer in the row itself.
 No separate metadata table, migration, decoder cache scan or catalogue re-sort is needed.
 
 ---

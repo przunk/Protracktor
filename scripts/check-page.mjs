@@ -798,6 +798,14 @@ if (window.__api) {
   check(second?.bytes?.byteLength === 16 * 1024,
     'and so does the second, because the queue kept its own copy');
 
+  // C157: a file of several tunes may start where it says, unless every tune of it is to play.
+  check(second?.fromFirst === false, 'with "every tune" off, the decoder leaves a file at its own start');
+  $('allsubsongs').click();
+  window.__toWorklet.length = 0;
+  await window.__api.playAt(0);
+  check(window.__toWorklet.find((m) => m.type === 'open')?.fromFirst === true, 'with it on, the decoder is asked for the first');
+  $('allsubsongs').click();
+
   const usf = tags => Buffer.concat([Buffer.from('PSF!'), Buffer.alloc(12), Buffer.from(`[TAG]${tags}`)]).toString('base64');
   const localUsf = { url: 'content://x/tune.miniusf', title: 'Local USF', file: 'tune.miniusf', data: usf('_lib=score.usflib') };
   window.__api.receive({ queue: [{ ...localUsf, companions: [['score.usflib', usf('')]] }, localUsf], index: 0 });

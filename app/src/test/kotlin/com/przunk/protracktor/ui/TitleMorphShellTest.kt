@@ -63,6 +63,18 @@ class TitleMorphShellTest : PlaybackShellTest() {
         compose.onAllNodesWithText("Elysium", useUnmergedTree = true).assertCountEquals(2)
     }
 
+    @Test fun `until its title is known a tune is called by its file without the format, everywhere it is (B86)`() {
+        fun called(times: Int) {
+            compose.onAllNodesWithText("elysium", useUnmergedTree = true).assertCountEquals(times)
+            compose.onAllNodesWithText("elysium.mod", useUnmergedTree = true).assertCountEquals(0)
+        }
+        playing()
+        called(2)
+        compose.onNodeWithTag("queue-toggle").performClick()
+        frame(600)
+        called(3)
+    }
+
     @Test fun `a title that was only looked up changes without it`() {
         playing()
         learn(known = true)
@@ -88,7 +100,10 @@ class TitleMorphShellTest : PlaybackShellTest() {
         compose.onNodeWithTag("nav-browse").performClick()
         frame(500)
         compose.runOnIdle {
-            browse.value = browse.value.copy(domain = BrowseDomain.HISTORY, tracks = rows.toList() + asked, historyTotal = rows.size + 1)
+            // A folder of a catalogue: History words its rows in its own way (B83).
+            browse.value = browse.value.copy(domain = BrowseDomain.ONLINE, openFormat = "Protracker", openAuthor = "Jester",
+                openCatalogue = com.przunk.protracktor.data.CatalogueSummary("modland", "Modland", 455_000, 1L),
+                groups = emptyList(), tracks = rows.toList() + asked, loading = false)
         }
         compose.waitUntil(10_000) { shadowOf(Looper.getMainLooper()).idle(); player.value.learnedTitles[asked.id] == "Asked" }
         frame(400)
@@ -103,8 +118,8 @@ class TitleMorphShellTest : PlaybackShellTest() {
 
     @Test fun `Browse's row morphs when it hears of the title, and only that row`() {
         browsing(file, other)
-        compose.onNodeWithText("elysium.mod").assertExists()
-        compose.onNodeWithText("other.mod").assertExists()
+        compose.onNodeWithText("elysium").assertExists()
+        compose.onNodeWithText("other").assertExists()
         hears(JustLearned(file.id), file.id to "Elysium", other.id to "Known before")
         compose.onNodeWithText("Known before").assertExists()
         morphs.assertCountEquals(1)
@@ -119,7 +134,7 @@ class TitleMorphShellTest : PlaybackShellTest() {
             player.value = player.value.withPlayback(ActiveQueue(
                 QueueSource.Collection(SessionSource.Search("elysium")), PlayQueue(listOf(file)).startAt(0)))
         }
-        fun nowhereByItsFile() = compose.onAllNodesWithText("elysium.mod", useUnmergedTree = true).assertCountEquals(0)
+        fun nowhereByItsFile() = compose.onAllNodesWithText("elysium", useUnmergedTree = true).assertCountEquals(0)
         frame(400)
         nowhereByItsFile()
         try {
@@ -212,15 +227,22 @@ class TitleMorphShellTest : PlaybackShellTest() {
         assertEquals(listOf(""), faint("Jester ·", queueRow))
     }
 
-    @Test fun `in Browse the place stands still and the file's name comes in after it`() {
+    @Test fun `in Browse nothing under a title moves while it is learned`() {
         browsing(file, other)
         hears(JustLearned(file.id), file.id to "Elysium", other.id to "Known before")
-        assertEquals("the other rows are not new", listOf("", "", "/elysium.mod"), faint("Modland/Protracker/Jester/"))
+        assertEquals(listOf("", "", ""), faint("Modland/Protracker/Jester"))
+        compose.onAllNodesWithText("elysium.mod", substring = true, useUnmergedTree = true).assertCountEquals(0)
+    }
+
+    @Test fun `two tunes of one name in one place say their files first, and only the new row's comes in`() {
+        browsing(file, other)
+        hears(JustLearned(file.id), file.id to "Elysium", other.id to "Elysium")
+        assertEquals("the other row is not new", listOf("", "elysium.mod \u00b7 Modland/Protracker/Jester"), faint(".mod \u00b7 Modland/Protracker/Jester"))
     }
 
     @Test fun `a folder left and opened again does not morph the tune a second time`() {
         browsing(file)
-        compose.onNodeWithText("elysium.mod").assertExists()
+        compose.onNodeWithText("elysium").assertExists()
         hears(JustLearned(file.id, System.currentTimeMillis() - 4_000), file.id to "Elysium")
         compose.onNodeWithText("Elysium").assertExists()
         morphs.assertCountEquals(0)

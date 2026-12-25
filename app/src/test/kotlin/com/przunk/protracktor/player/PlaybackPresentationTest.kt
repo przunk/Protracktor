@@ -64,6 +64,12 @@ class PlaybackPresentationTest {
         } finally { session.release() }
     }
 
+    @Test fun `a tune without a title is called by its file, without the format (B86)`() {
+        val untitled = state().copy(playback = collectionPlayback(PlayQueue(listOf(track.copy(title = "song.mod"))).startAt(0)))
+        assertEquals("song", PlaybackPresentation.contentOf(context, untitled).title)
+        assertEquals("song", PlaybackPresentation.metadata(context, untitled).getText(MediaMetadata.METADATA_KEY_TITLE).toString())
+    }
+
     @Test fun `heart stays after Next throughout delayed writes success failure and double taps`() {
         val session = PlaybackMediaSession.create(context)
         try {

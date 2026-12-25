@@ -658,8 +658,9 @@ delivery and `TrackFiles` reads validate that epoch, so an off/on cycle cannot a
 overview/platform reads discard results from an older switch epoch. User playlists, History and
 bookmarks are not deleted. A disabled build rejects AMP reads while other catalogues remain usable.
 
-AMP is excluded from background metadata resolution and bulk browser transfer; folder prefetch remains
-Modland-only. Its next tunes are read ahead like any other archive's since 2026-12-23 (B81). The stable client User-Agent is unchanged. AMP HTML is
+AMP is excluded from background metadata resolution over the network and from bulk browser transfer; folder prefetch
+remains Modland-only. Its next tunes are read ahead like any other archive's since 2026-12-23 (B81), and what a list reads
+out of files (B85) comes from AMP's only when they are on the phone already. The stable client User-Agent is unchanged. AMP HTML is
 rejected without ExoticA's cookie retry, and no Referer is forged. The release integration keeps
 these limits; no individual maintainer approval is claimed. The build gate cannot revoke
 already installed copies remotely. [Current decision and historical evidence](PLAN_AMP.md).
@@ -800,7 +801,10 @@ one: the archive's credit (`Catalogue.creditFor`: Modland's folder read by its m
 composers; the file's header for HVSC, SNDH and ASMA), then songdb's, then the file's field, then a local
 file's folder. `TrackRef.author` stays storage: Browse's folder until a tune is opened, then what
 `Credits.adopted` keeps. Modland's credit is read from the address, so rows saved earlier need no rewrite.
-`TrackRowText` words the line of the queue, the playlist and Random alike; Browse keeps its path.
+`TrackRowText` words the line of the queue, the playlist and Random alike; Browse keeps its path. No list names the
+file of a tune whose title is known (B83), except where two rows would look the same or a search found the tune by its
+file's name alone (`TrackRowText.needFileName`); then the name comes first, because the end of the line is what a phone
+cuts off. History's rows say the same line after a short time (`TrackRowText.history`, `PlayedWhen`).
 
 `tracks` is one row per tune, shared by every playlist, and it keeps what opening the file taught (C154):
 `LibraryStore.learn` writes the title and author there at each opening, whatever list played it, and
@@ -814,12 +818,23 @@ wins. A play records it, and a play that learnt none keeps the last one (`PLAY_H
 sources write it: the opening (`adoptTitleFrom`); a length any backend finds for the starting subsong while
 it plays (`rememberLearntLength`; only UADE's is also kept by hash, A50); and the background pass over
 playlist files on the phone, which hashes the file and asks the length databases. That pass reads only
-what is held (`TrackFiles.readHeld`: the cache, an archive, a local document -- never the network), picks
+what is held (`TrackFiles.readHeld`: the cache, an archive, a local document -- never the network, and
+nothing over 32 MB), picks
 the starting subsong as the decoders do (`StartLength`: a SID's header, UADE's skip of silent leading
 subsongs) and opens nothing, so it may run while a tune plays. A file it finds no length for is not read
 again that session. Browse, Search and Random rows take History's length through the same overlay as its
 titles (`LearnedTitles.display`). `PlaylistTotal` sums the header's figure; unknown lengths are counted,
 never estimated.
+
+What a file on the phone says of itself is read for the lists without playing it (B85). `FileTitles` follows Browse's
+rows that have the phone icon and no title (`untitledOnPhone`), opens one file at a time, gives way while a tune is being
+opened, and shows what it found every 250 ms at most. `readFileTitle` in the controller does the reading, through
+`readHeld` and the decoders, beside whatever plays; the names only UADE plays are left out. The file being opened is
+written down outside the process (`OpenForTitle`): one that took the app down would do so each time its folder is
+opened, so at the next start it counts as read, without a title. The answers live in
+`file_titles` (schema 26), an empty one too, each with the set of decoders that gave it, and go when the cache is cleared.
+`HistoryPresentation.merge` puts them under what playing taught, which stays the better source, and from there they take
+the way History's titles take. `KnownTracks` asks them as well, so a tune arrives in a playlist with its title.
 
 `NowPlayingText` owns the dock/notification author-platform-year subtitle rule. The dock supplies
 localised status strings; `PlaybackPresentation` resolves them through the selected app locale.
@@ -1678,11 +1693,12 @@ Alarms are a separate activity without the dock and keep their snackbar.
 place. The signs change about 20 times a second; the colour of a letter settling follows every frame.
 
 A changed text is not enough to start it. A list opened in Browse or Random shows file names first and gets the
-titles History knows a moment later, and every row would flicker. So `adoptTitleFrom`, where a title read out of a
-file is adopted, names that tune in `PlayerUiState.justLearned`, and only it morphs, for 3 seconds from then: a
-Browse row hears of the title through History, a moment after the player, and a folder left and opened again must not
-morph it a second time. The spot on the screen must also have shown the old name, so a tune changed, scrolled in or
-come back to does not morph.
+titles already known a moment later, and every row would flicker. So `adoptTitleFrom`, where a title read out of a
+file is adopted, and `FileTitles`, which reads those of a whole list (B85), name the tunes in
+`PlayerUiState.justLearned`, and only they morph, for 3 seconds from then: a Browse row hears of the title through
+History, a moment after the player, and a folder left and opened again must not morph it a second time. The spot on the
+screen must also have shown the old name, so a tune changed, scrolled in or come back to does not morph. Which signs a
+row shows hangs on its file's name: ten rows with the same ones flickered in columns.
 
 A tune played from a catalogue's row brings only its file's name, whatever History knows. The docks and Now Playing
 therefore show `PlayerUiState.currentShown`, the title the lists show, from the first moment; otherwise a tune heard

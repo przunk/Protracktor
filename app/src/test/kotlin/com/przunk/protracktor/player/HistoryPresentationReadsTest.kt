@@ -59,6 +59,30 @@ class HistoryPresentationReadsTest {
         assertEquals(emptySet<String>(), shown.last())
     }
 
+    /** B85: nothing was played, and still there is more to show. */
+    @Test fun `titles read out of files are asked for though History has not moved`() = runTest {
+        val titles = MutableStateFlow(0)
+        var known = rows(emptySet())
+        val shown = mutableListOf<Map<String, HistoryPresentation>>()
+        HistoryPresentationReads(backgroundScope, MutableStateFlow(setOf("a")), MutableStateFlow(HistoryWrites.Revision()), titles,
+            query = { known }, show = { shown += it }, failed = { throw AssertionError(it) })
+        runCurrent()
+        assertTrue(shown.last().isEmpty())
+        known = rows(setOf("a"))
+        titles.value++
+        runCurrent()
+        assertEquals("Title a", shown.last()["a"]?.title)
+    }
+
+    @Test fun `playing taught more than the file says, and the file fills what it did not teach`() {
+        val played = mapOf("heard" to HistoryPresentation("Heard", true, 61_000), "opened" to HistoryPresentation("", false, 0),
+            "alone" to HistoryPresentation("Alone", true))
+        val files = mapOf("heard" to FileTitle("File", "", 5_000), "opened" to FileTitle("Opened", "", 7_000), "new" to FileTitle("New", "", 9_000))
+        assertEquals(mapOf("heard" to HistoryPresentation("Heard", true, 61_000), "opened" to HistoryPresentation("Opened", false, 7_000),
+            "alone" to HistoryPresentation("Alone", true), "new" to HistoryPresentation("New", false, 9_000)),
+            HistoryPresentation.merge(played, files))
+    }
+
     @Test fun `queries only requested IDs and retains known marks during refresh`() = runTest {
         val ids = MutableStateFlow(setOf("a"))
         val revision = MutableStateFlow(HistoryWrites.Revision())

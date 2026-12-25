@@ -39,6 +39,15 @@ class HistoryBrowserTest {
         runCurrent()
     }
 
+    @Test(timeout = 5000) fun `when each tune was played comes with its page and goes with it`() = runTest {
+        val f = Fixture(backgroundScope)
+        f.reader = { query, _ -> HistoryPage(1, 0, listOf(TrackRef("a", "a")), if (query.isEmpty()) mapOf("a" to 5L) else emptyMap()) }
+        f.browser.open(); drain()
+        assertEquals(mapOf("a" to 5L), f.browse.value.playedAt)
+        f.browser.setQuery("other"); drain()
+        assertEquals(emptyMap<String, Long>(), f.browse.value.playedAt)
+    }
+
     @Test(timeout = 5000) fun `edits debounce to one latest full History request and reset the page`() = runTest {
         val f = Fixture(backgroundScope)
         f.browser.open(); drain()
