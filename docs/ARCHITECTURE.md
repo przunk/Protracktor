@@ -47,7 +47,9 @@ One-shot/weekly occurrences are claimed by stored revision/time. Overlap retains
 elapsed deadline; missed one-shots do not silently move to tomorrow. Sound uses the alarm stream,
 a three-second ramp and a ten-minute elapsed limit independent of storage success. Notification
 ducking is ignored; genuine focus loss still interrupts sound. A fresh full-screen alarm alert
-replaces the startup foreground entry. Swiping the notification has no stop route. Backup audio
+replaces the startup foreground entry. Without full-screen access the alarm rings all the same: Android
+shows that alert as a notification, public then so that the lock screen has it, and an update that lost the
+access says so (C158). Swiping the notification has no stop route. Backup audio
 and a deliberate emergency escape remain available.
 
 Normal playback consults an IO-bootstrapped cache, with one interruption rule shared by transport

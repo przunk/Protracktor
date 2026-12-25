@@ -89,6 +89,7 @@ the release evidence.
 | COVID-19 contact tracing or status | No |
 | Data deletion | No accounts; local data is removed by Clear storage or uninstall |
 | Permissions Declaration Form | No high-risk permission expected; verify after uploading AAB |
+| Full-screen intent (Android 14 and later) | Not recorded here: to be read in the console. Music alarms use it; Google decides whether the app counts as an alarm app |
 | Foreground service permissions | Yes — `mediaPlayback`; use `foreground-service.md` |
 
 ## Content and rights

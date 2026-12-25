@@ -780,7 +780,9 @@
     <string name="alarm_exact_action">Dokładne alarmy</string>
     <string name="alarm_notifications_needed">Zezwól na powiadomienia i wyskakujące alerty budzika, aby Android mógł wyświetlić alarm.</string>
     <string name="alarm_notifications_action">Powiadomienia</string>
-    <string name="alarm_fullscreen_needed">Zezwól na alarmy pełnoekranowe, aby zagadka mogła włączyć ekran i pojawić się nad blokadą.</string>
+    <string name="alarm_fullscreen_needed">Zezwól na alerty pełnoekranowe, aby dzwoniący alarm włączył ekran i otworzył się nad blokadą. Bez nich też zadzwoni, ale trzeba go otworzyć z powiadomienia.</string>
+    <string name="alarm_fullscreen_lost_title">Alarm nie otworzy się sam</string>
+    <string name="alarm_fullscreen_lost">Android wyłączył alerty pełnoekranowe przy aktualizacji aplikacji. Alarm zadzwoni, ale trzeba go będzie otworzyć z powiadomienia. Stuknij, aby włączyć je ponownie.</string>
     <string name="alarm_fullscreen_action">Alerty pełnoekranowe</string>
     <string name="alarm_volume_muted">Głośność alarmu jest wyciszona. Zwiększ ją w systemowych ustawieniach dźwięku.</string>
     <string name="alarm_volume_action">Głośność alarmu</string>

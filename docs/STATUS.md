@@ -116,7 +116,7 @@ and whether its map is newer than the one of 2026-11-22.
 **Closed 2026-12-05:** the phone was running an older build than APK 1709, as I found in Settings → About;
 with 1709 the folders are there, MTM among them.
 
-## C158 After every installation from an APK file the alarms are off until full-screen access is granted again, and nothing says so — open, found 2026-12-25
+## C158 After every installation from an APK file the alarms are off until full-screen access is granted again, and nothing says so — fixed 2026-12-25 on `fix/c158-alarm-without-full-screen`, found 2026-12-25
 
 **Seen:** with every new build I have to give **Full-screen alerts** again for the alarms.
 
@@ -125,18 +125,23 @@ Android 14, 15 and 16 (`InstallStaging.java`, `InstallRepository.kt`: "Disable f
 `PERMISSION_STATE_DENIED`), and the system applies that on an update as on a first installation. An app cannot prevent it.
 Read in the public source; the installer on the phone itself was not looked into.
 
-**What it does here is worse than a missing screen.** `AndroidAlarmScheduler.schedule` cancels the alarm when any access
-is missing, and `MY_PACKAGE_REPLACED` runs it right after the update; `AlarmCoordinator.deliver` marks an alarm as missed
-for the same reason. So the alarm does not ring at all, and only the card on the Alarms screen tells why. Read in the
+**What it did here was worse than a missing screen.** `AndroidAlarmScheduler.schedule` cancelled the alarm when any access
+was missing, and `MY_PACKAGE_REPLACED` ran it right after the update; `AlarmCoordinator.deliver` marked an alarm as missed
+for the same reason. So the alarm did not ring at all, and only the card on the Alarms screen told why. Read in the
 code; not tried on a phone.
 
 **From Play:** Google leaves the access on only for apps it accepts as alarm or calling apps, after a declaration in Play
 Console ([Google's page](https://support.google.com/googleplay/android-developer/answer/13392821?hl=en), read on
 2026-12-25). `store/play-console/app-content.md` does not mention that declaration; its state is not known.
 
-**Options, not decided:** (1) ring without the access, with the sound and a heads-up notification in place of the full
-screen; (2) a notification after an update when an alarm is set and the access is gone, leading to the setting; both can
-go together. Installing with `adb install` does not go through that installer.
+**Now:** full-screen access no longer decides whether an alarm is armed or rings. Without it the full screen is still asked
+for: Android then turns the alert into one that stays at the top of the screen for longer (`NotificationManagerService`,
+`makeStickyHun`), and the notification is public, because a secret one is left out of the lock screen. After an update that
+took the access away, with an alarm armed, a notification says so and opens the setting; opening Alarms takes it away.
+The access itself still has to be given after every APK; `adb install` does not go through that installer.
+
+**Checked:** arming, delivery, the notification and the notice on Android 14's rules in `AlarmFullScreenAccessTest`.
+**Not checked:** the phone, whose own system may show the alert differently.
 
 ## C157 With "Play every tune in a file" on, a file that starts at a later tune leaves out the ones before it — fixed, merged into develop and checked on the phone 2026-12-25, found 2026-12-23
 

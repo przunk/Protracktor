@@ -78,5 +78,11 @@ class AlarmsActivity : ComponentActivity() {
             }
         }
     }
-    override fun onResume() { super.onResume(); if (com.przunk.protracktor.alarms.api.MusicAlarms.enabled) model.refresh() }
+    override fun onResume() {
+        super.onResume()
+        if (!com.przunk.protracktor.alarms.api.MusicAlarms.enabled) return
+        // This screen says the same in a card.
+        getSystemService(android.app.NotificationManager::class.java).cancel(AlarmPlatform.ACCESS_NOTIFICATION)
+        model.refresh()
+    }
 }

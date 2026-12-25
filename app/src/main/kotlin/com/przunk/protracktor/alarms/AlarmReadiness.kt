@@ -21,13 +21,12 @@ internal data class AlarmReadiness(
     val exact get() = exactAccess.allowed
     val notifications get() = notificationAccess.allowed && channelReady
     val fullScreen get() = fullScreenAccess.allowed
+    /** Full-screen access is not one: without it the alarm still rings, from its notification (C158). */
     val blockers: List<AlarmAccess> get() = buildList {
         if (!exact) add(AlarmAccess.EXACT)
         if (!notifications) add(AlarmAccess.NOTIFICATIONS)
-        if (!fullScreen) add(AlarmAccess.FULL_SCREEN)
     }
     val canSchedule get() = blockers.isEmpty()
-    val canPresent get() = notifications && fullScreen
 
     companion object {
         private fun channelReady(context: Context): Boolean {

@@ -26,9 +26,11 @@ Host tests/native renders do not prove exact delivery, audio, lock-screen displa
    occurrence. Save enables a disabled alarm; its switch can disable it. The name is emphasized;
    Back remains aligned between views, including with the keyboard. Delete offers Undo.
    General guidance belongs under Info. Today/Tomorrow/short weekday labels update after midnight.
-5. Deny/revoke **Exact alarms**, **Notifications** or **Full-screen alerts**; configuration remains
-   stored with an honest unarmed state and actionable remedy. Return after granting access and
-   check arming. A visible Test needs notifications/music but not exact/full-screen access.
+5. Deny/revoke **Exact alarms** or **Notifications**; configuration remains stored with an honest
+   unarmed state and actionable remedy. Return after granting access and check arming. A visible Test
+   needs notifications/music but not exact access. Without **Full-screen alerts** the alarm stays
+   armed and rings from its notification, on the lock screen too; installing an APK over the app
+   takes that access away and, with an alarm set, brings a notice that leads to the setting (C158).
 6. Schedule one/two minutes ahead, leave the app and lock the screen. Check sound, screen wake,
    full-screen challenge, secret lock-screen notification content and alarm-stream volume. While
    unlocked, Android may use a heads-up alert. Notification swipes must not stop the alarm.

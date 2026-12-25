@@ -54,7 +54,7 @@ internal fun AlarmManagement(book: AlarmBook, armedAt: Long?, dataError: Boolean
     picks: List<AlarmPick> = emptyList(),
     onAddMusic: (com.przunk.protracktor.player.TrackRef) -> Unit = {},
 ) {
-    val effectiveArmedAt = armedAt.takeIf { exact && notificationAccess && fullscreen }
+    val effectiveArmedAt = armedAt.takeIf { exact && notificationAccess }
     var tab by rememberSaveable { mutableIntStateOf(0) }
     var editing by remember { mutableStateOf<MusicAlarm?>(null) }
     var remove by remember { mutableStateOf<AlarmSong?>(null) }
