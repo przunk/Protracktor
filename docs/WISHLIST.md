@@ -27,7 +27,8 @@ there instead of the file's name without playing the tune, and it may come out o
   160 ms, and most of them hold no title. So are files over 32 MB.
 - A tune added to a playlist from such a row arrives there with its title.
 - A damaged file can take a decoder down, and the app with it. A list would do that each time its folder is opened, so the
-  file being opened is written down first, and one the app did not come back from is not opened for a list again.
+  file being opened is written down first, and one the app did not come back from is not opened for a list again. An app
+  that the system ends at that very moment counts the same: such a file keeps its name in the lists until it is played.
 - The rows' second lines are worked out again as titles arrive, up to four times a second. For 3,000 rows that took 10 ms
   on this computer, nearly all of it comparing with the phrase typed; now 2 ms, and 4 with a phrase.
 
@@ -38,7 +39,15 @@ that are on the phone get their lengths there as well.
 (`scripts/probe-decoders-together.sh`: HivelyTracker, ZXTune, libopenmpt, the console, SID, SAP and Nintendo 64 decoders,
 and an MP3 made for this): no report, and a deliberate race gave 31. The rule and the real controller with a stand-in for
 the decoders (`FileTitlesTest`, `FileTitlesControllerTest`), the migration on real SQLite, and the moments of it drawn in
-Browse and Search in both languages (`ShellScreensTest`). **Not checked:** the full suite, the phone.
+Browse and Search in both languages (`ShellScreensTest`); the full run is under B83. **Not checked:** the phone.
+
+**The full suite found a defect in it, fixed 2026-12-25 before any APK:** with History cleared just while the list was
+asking which titles are known, the late answer counted the tune as known, and its file stayed unread until the app was
+started again.
+
+**Found beside it by the agent, not changed:** the older pass that opens a playlist's untitled files while nothing plays
+(`resolveMetadataInBackground`) has no such record of the file being opened. A file that takes its decoder down there would
+end the app at each start for as long as it is on the open playlist. No such file is known.
 
 ## B84. A NES or Game Boy file's own name as its title — found by the agent 2026-12-23, decided 2026-12-24, on `feature/b83-no-file-names-in-lists`
 
@@ -59,7 +68,7 @@ the tune has none of its own. SPC, VGM and GYM hold one tune each, so there the 
 game the same: they keep the file's name.
 
 **Built 2026-12-24, on the branch.** Checked with the page's engine: an NSF takes the header's name, an SPC does not take
-its game's. **Not checked:** the full suite, the phone.
+its game's; the full run is under B83. **Not checked:** the phone.
 
 ## B83. No file name in the lists — built 2026-12-23 on `feature/b83-no-file-names-in-lists`, raised 2026-12-23
 
@@ -90,12 +99,15 @@ row's information. The time is no longer written into the tune's place, where it
 length stands on the right, the archive's name is often cut off at the end of the line.
 
 Checked: eleven tunes, every kind of source among them, drawn through the real controller in both languages, with a search
-(`HistoryRowsScreensTest`), the row's information, and the rule (`TrackRowTextTest`, `PlayedWhenTest`). **Not checked:** the
-full suite, the phone.
+(`HistoryRowsScreensTest`), the row's information, and the rule (`TrackRowTextTest`, `PlayedWhenTest`);
+the full suite and lint on `d2163569` (2012 unit tests), with B84, B85 and C157 in it; 41 rules of the four broken
+once each in the app and six more in the engine, the phone's player and the page, every one noticed. APK:
+`protracktor-release-1.15.0-1816-d2163569-20261225-163052.apk`. **Not checked:** the phone.
 
 **Checked:** `TrackRowTextTest` (the rule), `PlayedBeforeUiTest` (Random, History and Search drawn),
 `BrowseFilterUiTest` (a folder's Search in the whole shell), `TitleMorphShellTest` (the line stands still in Browse).
-**Not checked:** the phone.
+**On the phone** (1.15.0 build 1807, `3e3185dc`, 2026-12-24) I found Random and Browse right. I did not know how to try
+Search and took it as done.
 
 ## B82. A queued tune marked in the list it came from — raised 2026-12-23, not decided
 

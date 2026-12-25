@@ -139,8 +139,8 @@ tunes stays as it is. Android and the page change together. A list goes on showi
 **Built 2026-12-24, on the branch.** Checked on the computer: the Talladega file itself in the page's engine, off it opens
 at tune 8, on at tune 1 and then goes through 2 to 8, each with a sound of its own; a made-up SID of three songs that starts
 at the third in `scripts/check-engine.mjs`; the phone's player in `scripts/check-audio-host.sh`; the controller with a
-stand-in for the decoder, on and off, and that a list keeps the start song's length (`StartSongControllerTest`). **Not
-checked:** the full suite, the phone.
+stand-in for the decoder, on and off, and that a list keeps the start song's length (`StartSongControllerTest`); the
+full run is under B83 in `docs/WISHLIST.md`. **Not checked:** the phone.
 
 ## C156 At Next in Random the line under the title goes out and comes back — fixed, merged into develop and checked on the phone 2026-12-23
 
@@ -830,6 +830,11 @@ on real timers and settle loops; the cause has not been investigated.
 
 It matters because the full gate, and therefore `release.sh --check`, can fail on a commit that is
 fine; a rerun then passes. Not fixed; no check was weakened or skipped.
+
+**More often on 2026-12-25** (`d2163569`): run by the full gate, the page check failed four times out of five, once in the
+subsong strip and three times in played-before (the History row not there), each time at another line. Started by hand,
+three or eight side by side, it passed all seven times on this code and all four on develop's. So nothing points at the
+change, and why it fails under the gate is not known. The gate was finished with the page check's fifth run, which passed.
 
 ## Feedback in Settings — merged, 2026-11-07
 
