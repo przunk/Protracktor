@@ -1,4 +1,3 @@
-New: Nintendo 64 music (USF). Lists show how long a tune lasts, and a playlist its total. Random can skip what you have heard. Track volume: Maximised, Even or As decoded, plus left/right balance.
-Floating controls: a heart adds the tune or removes it, and a line shows progress.
-Better: Next starts at once more often; messages no longer cover the list; a played tune keeps its title, author and length in every playlist.
-Fixed: AMP's XM, IT and S3M modules appear in Browse.
+New: tunes already on your phone show their title and length without being played. NES and Game Boy tunes show the name stored in their file.
+Better: lists show titles without file names and extensions, and every History row has the same layout.
+Fixed: alarms ring even when Android has turned off full-screen alerts, and the app tells you when an update did that. With "Play every tune in a file" on, every file plays from its first tune.

@@ -1,4 +1,3 @@
-Nowe: muzyka z Nintendo 64 (USF). Listy pokazują długość utworu, a playlista łączny czas. Losuj może pomijać już przesłuchane. Głośność utworów: Maksymalna, Wyrównana lub Bez zmian, oraz balans.
-Pływające przyciski: serce dodaje lub usuwa utwór, a linia pokazuje postęp.
-Lepiej: następny utwór częściej rusza od razu; komunikaty nie zasłaniają listy; odtworzony utwór zachowuje tytuł, autora i długość w każdej playliście.
-Poprawki: moduły XM, IT i S3M z AMP są w Przeglądaj.
+Nowe: utwory zapisane w telefonie pokazują tytuł i długość bez odtwarzania. Utwory z NES i Game Boya pokazują nazwę zapisaną w pliku.
+Lepiej: listy pokazują tytuły bez nazw plików i rozszerzeń, a wiersze Historii mają jeden układ.
+Poprawki: alarm dzwoni także wtedy, gdy Android wyłączył alerty pełnoekranowe, a aplikacja mówi, gdy stało się to przy aktualizacji. Przy włączonym „Graj wszystkie utwory w pliku” każdy plik gra od pierwszego utworu.
