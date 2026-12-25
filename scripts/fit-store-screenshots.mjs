@@ -4,14 +4,14 @@
 // Makes a phone screenshot fit Google Play's rules for the store listing.
 //
 // **A modern phone does not produce a screenshot Play will take.** Play wants each side between
-// 320 and 3840 px, an aspect ratio no taller than 2:1, and — for the screenshot-led recommendation
+// 320 and 3840 px, an aspect ratio no taller than 2.3:1, and — for the screenshot-led recommendation
 // surfaces `store/graphics/README.md` is about — at least 1080 px on the short side. A phone that
-// captures 864×1920 gives 2.22:1 and 864 on the short side: wrong on both counts, and
-// wrong in a way that is invisible until Play refuses the upload or quietly drops the listing out
+// captures 864×1920 gives 864 on the short side: wrong
+// in a way that is invisible until Play refuses the upload or quietly drops the listing out
 // of those surfaces.
 //
 // So the image is **padded, never scaled**. Widening 864 to 1080 gives 1080×1920 — 1.78:1, short
-// side 1080, both rules satisfied — and costs 108 px of background down each side rather than a
+// side 1080, every rule satisfied — and costs 108 px of background down each side rather than a
 // resample of every pixel in a picture whose whole job is to show what the app looks like.
 //
 // The padding colour is read from the source's own top-left pixel, so on this app's dark screens

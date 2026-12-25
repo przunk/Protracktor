@@ -67,7 +67,7 @@ Exact names from the English console.
 | P1 | **Android developer verification** | package registration for `com.przunk.protracktor` | **confirm — deadline 2026-09-30** |
 | P2 | **Test and release → Production** | apply for production access once the 14 days are complete; answer the questions about the closed test | open |
 | P3 | **Grow users → Store presence → Main store listing** | paste the refreshed listing (W-L1 below), EN and PL | open — text to be refreshed |
-| P4 | same page | screenshots: the ones in `store/graphics/` are from **2026-09-17**, before Browse was regrouped (2026-09-21) — retake at least Browse and Now Playing on the phone | open |
+| P4 | same page | screenshots: `store/graphics/en-US/` and `pl-PL/`, captured and uploaded 2026-12-25 | done |
 | P5 | **Policy and programs → App content → Data safety** | re-submit if the web player moves to a server of ours (L-D3) | depends on L-D3 |
 | P6 | **App content → Privacy policy** | the URL above; unchanged unless the policy moves to the web host (L-D2) | done, confirm |
 | P7 | **App content → Content rating** | answered 2026-09-17 (`app-content.md`) | done, confirm certificate |

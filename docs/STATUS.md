@@ -116,7 +116,7 @@ and whether its map is newer than the one of 2026-11-22.
 **Closed 2026-12-05:** the phone was running an older build than APK 1709, as I found in Settings → About;
 with 1709 the folders are there, MTM among them.
 
-## C158 After every installation from an APK file the alarms are off until full-screen access is granted again, and nothing says so — fixed 2026-12-25 on `fix/c158-alarm-without-full-screen`, found 2026-12-25
+## C158 After every installation from an APK file the alarms are off until full-screen access is granted again, and nothing says so — fixed and merged into develop 2026-12-25, found 2026-12-25
 
 **Seen:** with every new build I have to give **Full-screen alerts** again for the alarms.
 
@@ -132,7 +132,7 @@ code; not tried on a phone.
 
 **From Play:** Google leaves the access on only for apps it accepts as alarm or calling apps, after a declaration in Play
 Console ([Google's page](https://support.google.com/googleplay/android-developer/answer/13392821?hl=en), read on
-2026-12-25). `store/play-console/app-content.md` does not mention that declaration; its state is not known.
+2026-12-25). I made that declaration on 2026-11-05; whether it gives the access at installation is not known.
 
 **Now:** full-screen access no longer decides whether an alarm is armed or rings. Without it the full screen is still asked
 for: Android then turns the alert into one that stays at the top of the screen for longer (`NotificationManagerService`,
@@ -140,7 +140,8 @@ for: Android then turns the alert into one that stays at the top of the screen f
 took the access away, with an alarm armed, a notification says so and opens the setting; opening Alarms takes it away.
 The access itself still has to be given after every APK; `adb install` does not go through that installer.
 
-**Checked:** arming, delivery, the notification and the notice on Android 14's rules in `AlarmFullScreenAccessTest`.
+**Checked:** arming, delivery, the notification and the notice on Android 14's rules in `AlarmFullScreenAccessTest`,
+the screen in `AlarmManagementUiTest`; ten breakages, every one noticed.
 **Not checked:** the phone, whose own system may show the alert differently.
 
 ## C157 With "Play every tune in a file" on, a file that starts at a later tune leaves out the ones before it — fixed, merged into develop and checked on the phone 2026-12-25, found 2026-12-23
