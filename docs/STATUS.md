@@ -118,7 +118,7 @@ and whether its map is newer than the one of 2026-11-22.
 **Closed 2026-12-05:** the phone was running an older build than APK 1709, as I found in Settings → About;
 with 1709 the folders are there, MTM among them.
 
-## C159 The app closed while Next was pressed fast in Random — **reported 2026-12-26, the likely cause found and fixed the same day; waits for the phone**
+## C159 The app closed while Next was pressed fast in Random — **reported 2026-12-26, the likely cause found, fixed and merged into develop the same day**
 
 **Reported:** on 2026-12-25, after a few quick presses of Next in Random, the app went down and started afresh
 when opened. It could not be repeated, nor by playing the tunes in History quickly one after another. The build
@@ -157,6 +157,11 @@ the engine, because the thread that crashes may be the victim, as here. An excep
 down as it happens, for Android keeps no trace of it. Nothing is sent. The version that crashed is known for
 builds from this one on. `scripts/build-release.sh` keeps R8's mapping of each APK in `dist/evidence/mappings/`, without
 which an exception's names cannot be read. A thing that stopped responding (ANR) is not reported.
+
+**On the phone, 2026-12-26** (1833, `8fdae905`): the notice came at the first start, I copied the report, and after a
+force stop and a new start it did not come back. **Not reported from the phone:** fast Next with this build, the row in
+Settings → About, and UADE's tunes. **On the computer:** 2,038 app tests, lint, the page, engine and script checks
+passed, and ten guards broken were caught. 1.16.0 in Play still has the defect.
 
 ## C158 After every installation from an APK file the alarms are off until full-screen access is granted again, and nothing says so — fixed and merged into develop 2026-12-25, found 2026-12-25
 
@@ -5558,7 +5563,8 @@ known. **Avoided, not fixed:** a scan now reads only names a decoder claims (A67
 `.txt` never reaches UADE; but a misnamed file played by hand, or a UADE name that fails, would take
 the same path. A stale scan notification is cleared at start.
 
-**2026-12-26:** a likely reason for the teardown failing is found, UADE closing one descriptor twice (C159).
+**2026-12-26:** a likely reason for the teardown failing is found, UADE closing one descriptor twice, and
+corrected on develop (C159). The scan itself was not repeated.
 
 ### C88. 3,800 files offered by name that their decoder reads as another format — **found 2026-09-23; FIXED the same day, merged 2026-09-24**
 
