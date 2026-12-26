@@ -55,4 +55,13 @@ if(PROTRACKTOR_BUILD_HOST_PROBE)
     target_link_libraries(uade-drive PRIVATE openmpt sc68 asap gme::gme sidplayfp hively minimp3 usf
                           $<$<BOOL:${PROTRACKTOR_WITH_ZXTUNE}>:zxtune> uade_frontend lhasa pthread)
     add_dependencies(uade-drive uadecore)
+    # The same engine, given files with damage in them (`scripts/probe-damaged-files.sh`).
+    get_target_property(uade_drive_links uade-drive LINK_LIBRARIES)
+    add_executable(damaged-files EXCLUDE_FROM_ALL probe/engine/damaged_files.cpp engine/engine.cpp)
+    target_include_directories(damaged-files PRIVATE engine)
+    target_compile_options(damaged-files PRIVATE -fexceptions -frtti)
+    target_link_libraries(damaged-files PRIVATE ${uade_drive_links})
+    add_dependencies(damaged-files uadecore)
+    # sc68's 68000 reaches the address registers through the data registers' array on purpose.
+    target_compile_options(sc68 PRIVATE -fno-sanitize=bounds)
 endif()
