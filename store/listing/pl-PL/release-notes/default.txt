@@ -1,3 +1,2 @@
-Nowe: utwory zapisane w telefonie pokazują tytuł i długość bez odtwarzania. Utwory z NES i Game Boya pokazują nazwę zapisaną w pliku.
-Lepiej: listy pokazują tytuły bez nazw plików i rozszerzeń, a wiersze Historii mają jeden układ.
-Poprawki: alarm dzwoni także wtedy, gdy Android wyłączył alerty pełnoekranowe, a aplikacja mówi, gdy stało się to przy aktualizacji. Przy włączonym „Graj wszystkie utwory w pliku” każdy plik gra od pierwszego utworu.
+Poprawki: aplikacja mogła się nagle zamknąć przy szybkim przełączaniu utworów. Prawdopodobna przyczyna jest znaleziona i usunięta.
+Nowe: po awarii aplikacja mówi, co się stało, i pozwala skopiować raport. Nic nie wysyła się samo.

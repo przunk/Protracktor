@@ -1,3 +1,2 @@
-New: tunes already on your phone show their title and length without being played. NES and Game Boy tunes show the name stored in their file.
-Better: lists show titles without file names and extensions, and every History row has the same layout.
-Fixed: alarms ring even when Android has turned off full-screen alerts, and the app tells you when an update did that. With "Play every tune in a file" on, every file plays from its first tune.
+Fixed: the app could close suddenly when skipping tunes quickly. The likely cause is found and removed.
+New: after a crash the app says what happened and lets you copy a report. Nothing is sent by itself.
