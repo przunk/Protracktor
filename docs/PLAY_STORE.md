@@ -190,3 +190,23 @@ Mechanical, and none of it exists:
 - `targetSdk` 36, `minSdk` 29.
 - `ACCESS_NETWORK_STATE` removed 2026-09-04: it was declared and never used, and an unused
   permission is one more thing to justify on a form for no benefit at all.
+
+## Where the app stands in Play's search
+
+Measured by the agent with `curl`, without signing in; a place is the app's place among those the results page lists. It
+varies with the country, the account and the day.
+
+| Search | 2026-12-14 (US) | 2026-12-26 (US) | 2026-12-26 (Polish, PL) |
+| --- | --- | --- | --- |
+| protracktor | corrected to "protractor", absent | the same | **1** |
+| chiptune player | absent from 30 | **2**, after ZXTune | **2** |
+| chiptune | not measured | 21-22 of 30 | 18 of 50 |
+| mod player, module player, sid player, tracker music player, amiga music | absent | absent | not measured |
+| odtwarzacz chiptune | not measured | not measured | absent |
+
+**Changed in between:** the name, from "Protracktor" to "Protracktor: Chiptune Player" and "Protracktor: Chiptune i
+Retro", new screenshots and descriptions, and three releases. That the name did it is likely, not proven.
+
+**Still open on 2026-12-26:** the page shows the old short description in both languages (the new ones are in
+`store/listing/`), and the full description contains neither "chiptune" nor "retro". There are no public ratings: feedback
+from testers is [visible only to the developer](https://support.google.com/googleplay/android-developer/answer/9845334).
