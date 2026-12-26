@@ -211,6 +211,5 @@ Retro", new screenshots and descriptions, and three releases. That the name did 
 Besides Poland I see two people from the USA, one from Italy and one from Brazil in Play Console.
 
 **The descriptions:** on 2026-12-26 the page still showed the old short description, and a full one with neither "chiptune"
-nor "retro". I have put new texts into Play Console the same day; they are not sent for publishing yet, because the
-review of 1.16.1 is running. The texts are in `store/listing/`. There are no public ratings: feedback
+nor "retro". The new texts, those in `store/listing/`, were published later that day. There are no public ratings: feedback
 from testers is [visible only to the developer](https://support.google.com/googleplay/android-developer/answer/9845334).
