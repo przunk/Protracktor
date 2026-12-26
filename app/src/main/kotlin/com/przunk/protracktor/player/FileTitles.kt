@@ -15,6 +15,8 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 
 /** What a file says of itself: blank and 0 where it says nothing. */
@@ -35,14 +37,20 @@ internal fun BrowseState.untitledOnPhone(): List<TrackRef> =
  * Which file is open for its title, written down where the end of the app does not reach it (B85).
  *
  * A damaged file can take its decoder down, and the app with it. Played, it does that once, to somebody
- * who pressed it. A list would do it each time its folder is opened, with nothing to say which file it is.
- * So a name still in [file] at the next start is a file not to be opened for a list again.
+ * who pressed it. A list would do it each time its folder is opened, and the open playlist at every start
+ * of the app (C160), with nothing to say which file it is. So a name still in [file] at the next start is a
+ * file not to be opened for a list again.
+ *
+ * **One at a time**, whoever asks: there is one name to write, and two files open at once could leave the
+ * wrong one behind.
  */
 internal class OpenForTitle(private val file: File) {
-    suspend fun <T> marking(id: String, open: suspend () -> T): T {
+    private val one = Mutex()
+
+    suspend fun <T> marking(id: String, open: suspend () -> T): T = one.withLock {
         withContext(Dispatchers.IO) { runCatching { file.writeText(id) } }
         try {
-            return open()
+            open()
         } finally {
             withContext(NonCancellable + Dispatchers.IO) { file.delete() }
         }

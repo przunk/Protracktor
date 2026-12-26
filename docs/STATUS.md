@@ -120,6 +120,24 @@ and whether its map is newer than the one of 2026-11-22.
 **Closed 2026-12-05:** the phone was running an older build than APK 1709, as I found in Settings → About;
 with 1709 the folders are there, MTM among them.
 
+## C160 A file that takes its decoder down, in the open playlist, ends the app at every start — **fixed on `fix/c160-playlist-crashing-file`, found 2026-12-26**
+
+**Found by the agent** while B85 (titles without playing) was built; no such file was reported. The open playlist reads the
+titles of its files nobody has played: at every start of the app and every change of playlist, without a press, while
+nothing plays (`PlaybackController.resolveMetadataInBackground`). A damaged file that crashes its decoder would end the app
+each time, and the playlist could not be reached to take it out. Reproduced on the host: the file the app did not come
+back from was opened again at the next start.
+
+**Now** the guard Browse and Search have since B85 covers this pass too: the file's name is written down before the
+decoder has it, and a name still there at the next start is not opened for a list again, until the decoders change or the
+downloaded files are cleared. The two passes take turns, because there is one name to write. A file already read to
+no title is no longer opened again at each start either. Pressing such a file still plays it, and so still crashes.
+
+**It may be C122** (crash at start on a Redmi Note 8 Pro after a working installation, not on a fresh one):
+this is the mechanism [the investigation](REDMI_NOTE_8_PRO_INVESTIGATION.md) names. Nothing proves that it was.
+
+**Not covered:** a folder scan opens every file in the folder, by a press, and would stop at the same file each time.
+
 ## C159 The app closed while Next was pressed fast in Random — **reported 2026-12-26, the likely cause found, fixed and merged into develop the same day**
 
 **Reported:** on 2026-12-25, after a few quick presses of Next in Random, the app went down and started afresh
