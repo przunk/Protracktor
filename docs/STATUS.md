@@ -118,6 +118,29 @@ and whether its map is newer than the one of 2026-11-22.
 **Closed 2026-12-05:** the phone was running an older build than APK 1709, as I found in Settings → About;
 with 1709 the folders are there, MTM among them.
 
+## C159 The app closed while Next was pressed fast in Random — **OPEN; reported 2026-12-26, a defect that can do it found the same day**
+
+**Reported:** on 2026-12-25, after a few quick presses of Next in Random, the app went down and started afresh
+when opened. It could not be repeated, nor by playing the tunes in History quickly one after another. The build
+was installed from a file, so Play has no report of it, and the app keeps none itself.
+
+**Found by the agent: UADE closes one file descriptor twice.** `uade_arch_spawn` gives `uade_set_peer` the same
+socket for both directions (`fds[0], fds[0]`), and `uade_arch_kill_and_wait_uadecore` closes `in_fd` and then
+`out_fd` (`native/vendor/uade/src/frontends/common/unixsupport.c`). The second close normally hits nothing. If
+another thread opens a file between the two, it gets that number, and UADE closes that thread's file. Since
+Android 11 the system aborts an app that closes a descriptor another owner has marked as its own (bionic's
+`fdsan`). It takes a UADE tune being closed, its length measurement ending, or a file UADE refuses; a fast Next
+does these beside the reading ahead of the next picks, which opens files all the time.
+
+**Checked** on the host, UADE's own spawn and teardown beside three threads opening files: in 3,000 teardowns,
+34 closed another thread's file; with the second close left out when both ends are one descriptor, none
+(`dist/evidence/c159/`). **Not checked:** that this is what happened on 2026-12-25. The native stack of C96 ends in
+this very close, which fits it; there is no stack of this crash.
+
+**Proposed:** leave out the second close, in `ossupport.c`, the copy of that file `scripts/fetch-uade.py` generates.
+And, so that the next crash names itself in a build installed from a file, read Android's own record of the
+app's last exit (`getHistoricalProcessExitReasons`, Android 11 and newer).
+
 ## C158 After every installation from an APK file the alarms are off until full-screen access is granted again, and nothing says so — fixed and merged into develop 2026-12-25, found 2026-12-25
 
 **Seen:** with every new build I have to give **Full-screen alerts** again for the alarms.
@@ -5517,6 +5540,9 @@ did not take it, and crashed tearing its core down. Which file, and why the tear
 known. **Avoided, not fixed:** a scan now reads only names a decoder claims (A67), so a `.mid` or a
 `.txt` never reaches UADE; but a misnamed file played by hand, or a UADE name that fails, would take
 the same path. A stale scan notification is cleared at start.
+
+**2026-12-26:** a likely reason for the teardown failing is found, UADE closing one descriptor twice (C159).
+
 ### C88. 3,800 files offered by name that their decoder reads as another format — **found 2026-09-23; FIXED the same day, merged 2026-09-24**
 
 **Checked on the owner's phone, 2026-09-23:** a file each from FamiTracker, Deflemask and Music Editor
