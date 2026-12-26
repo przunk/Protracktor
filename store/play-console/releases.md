@@ -8,7 +8,8 @@ Record a build here **before** uploading it, and never edit a section afterwards
 
 ## 1.16.0 — versionCode 1827
 
-Closed testing. Notes as uploaded: `store/listing/*/release-notes/default.txt` at `v1.16.0`.
+In testing on Google Play since 2026-12-25 ("Available to unlimited testers"); the public store page showed these notes on
+2026-12-26. Notes as uploaded: `store/listing/*/release-notes/default.txt` at `v1.16.0`.
 
 | | |
 | --- | --- |
