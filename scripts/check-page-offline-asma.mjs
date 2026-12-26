@@ -1,11 +1,12 @@
 // SPDX-FileCopyrightText: 2026 Przunk
 // SPDX-License-Identifier: GPL-3.0-or-later
+import { after } from './fixtures/page-wait.mjs';
 import { sameEditorDocument } from './fixtures/page-playback.mjs';
 
 /** Whole-ASMA downloads, real row playback and confirmed deletion through the production UI. */
 export default async function checkOfflineAsma({ window, check }) {
   const { document } = window, api = window.__api, archive = window.__archive, $ = (id) => document.getElementById(id);
-  const pause = (ms = 15) => new Promise((resolve) => setTimeout(resolve, ms));
+  const pause = (ms = 15) => after(ms);
   const until = async (predicate) => { for (let i = 0; i < 300; i++) { if (await predicate()) return true; await pause(); } return false; };
   const target = 'https://asma.atari.org/asma/Composers/Aki/Robots.sap';
   const asmaRow = () => [...$('browselist').children].find((row) => row.querySelector('.bname')?.textContent === 'ASMA');

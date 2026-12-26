@@ -1,11 +1,12 @@
 // SPDX-FileCopyrightText: 2026 Przunk
 // SPDX-License-Identifier: GPL-3.0-or-later
+import { after } from './fixtures/page-wait.mjs';
 import * as archive from '../web/src/catalogue.js';
 
 /** ProtracktorApp Back/PlaylistReturnAction and RandomDice through actual WEB controls. */
 export async function verify({ window, check }) {
   const { document } = window, api = window.__api, $ = id => document.getElementById(id);
-  const pause = () => new Promise(resolve => setTimeout(resolve, 15));
+  const pause = () => after(15);
   const until = async predicate => { for (let n = 0; n < 300; n++) { if (predicate()) return true; await pause(); } return false; };
   const label = button => button?.textContent.trim();
   const visible = node => node && !node.closest('[hidden]') && window.getComputedStyle(node).display !== 'none';

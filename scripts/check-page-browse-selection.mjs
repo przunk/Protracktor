@@ -1,10 +1,11 @@
 // SPDX-FileCopyrightText: 2026 Przunk
 // SPDX-License-Identifier: GPL-3.0-or-later
+import { after } from './fixtures/page-wait.mjs';
 
 /** Native TracksView scenarios through real row, checkbox, Back, destination and share events. */
 export default async function checkBrowseSelection({ window, check }) {
   const { document } = window, $ = (id) => document.getElementById(id), api = window.__api, store = api.storeNow;
-  const settle = (ms = 20) => new Promise((resolve) => setTimeout(resolve, ms));
+  const settle = (ms = 20) => after(ms);
   const until = async (condition) => { for (let i = 0; i < 250; i++) { if (await condition()) return true; await settle(); } return false; };
   const deferred = () => { let resolve, reject; const promise = new Promise((done, failed) => { resolve = done; reject = failed; }); return { promise, resolve, reject }; };
   const rows = () => [...$('browselist').querySelectorAll('.btrack')];

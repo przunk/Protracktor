@@ -1,5 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Przunk
 // SPDX-License-Identifier: GPL-3.0-or-later
+import { after } from './fixtures/page-wait.mjs';
 import { sameEditorDocument } from './fixtures/page-playback.mjs';
 import { Blob as HostBlob } from 'node:buffer';
 import { inflateRawSync } from 'node:zlib';
@@ -8,7 +9,7 @@ import { zipFixture } from './fixtures/zip.mjs';
 /** Real picker, individual actions and dataset commits through the application's DOM handlers. */
 export default async function checkDownloads({ window, check }) {
   const { document } = window, api = window.__api, archive = window.__archive, $ = (id) => document.getElementById(id);
-  const pause = (ms = 15) => new Promise((done) => setTimeout(done, ms));
+  const pause = (ms = 15) => after(ms);
   const until = async (predicate) => { for (let i = 0; i < 300; i++) { if (await predicate()) return true; await pause(); } return false; };
   const fetch = window.fetch, blob = window.Blob, decompress = window.DecompressionStream;
   const modland = 'https://modland.com/allmods.zip', favourites = 'https://raw.githubusercontent.com/mvtiaine/audacious-uade-tools/master/songdb/sources/site/modland_favourites.tsv';

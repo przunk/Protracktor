@@ -1,12 +1,13 @@
 // SPDX-FileCopyrightText: 2026 Przunk
 // SPDX-License-Identifier: GPL-3.0-or-later
+import { after } from './fixtures/page-wait.mjs';
 import { catalogue } from '../web/src/store.js';
 import * as archive from '../web/src/catalogue.js';
 
 export default async function checkSourceRoutes({ window, check }) {
   const api = window.__api;
   const $ = (id) => window.document.getElementById(id);
-  const settle = (ms = 90) => new Promise((resolve) => setTimeout(resolve, ms));
+  const settle = (ms = 90) => after(ms);
   const deferred = () => {
     let resolve;
     const promise = new Promise((done) => { resolve = done; });

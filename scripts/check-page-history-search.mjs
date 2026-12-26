@@ -1,10 +1,11 @@
 // SPDX-FileCopyrightText: 2026 Przunk
 // SPDX-License-Identifier: GPL-3.0-or-later
+import { after } from './fixtures/page-wait.mjs';
 
 /** Actual field, pager, source-return and Clear events against production IndexedDB. */
 export default async function checkHistorySearch({ window, check }) {
   const $ = (id) => window.document.getElementById(id), api = window.__api, played = window.__played;
-  const settle = (ms = 20) => new Promise((resolve) => setTimeout(resolve, ms));
+  const settle = (ms = 20) => after(ms);
   const until = async (condition) => {
     for (let i = 0; i < 250; i++) { if (condition()) return true; await settle(); }
     return false;

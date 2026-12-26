@@ -1,11 +1,12 @@
 // SPDX-FileCopyrightText: 2026 Przunk
 // SPDX-License-Identifier: GPL-3.0-or-later
+import { after } from './fixtures/page-wait.mjs';
 import * as archive from '../web/src/catalogue.js';
 
 export default async function checkLearnedTitles({ window, check }) {
   console.log('\nLearned titles through History and actual page actions:');
   const api = window.__api, played = window.__played, $ = (id) => window.document.getElementById(id);
-  const settle = (ms = 90) => new Promise((resolve) => setTimeout(resolve, ms));
+  const settle = (ms = 90) => after(ms);
   const latest = (type) => window.__toWorklet.filter((message) => message.type === type).at(-1);
   const send = (message) => window.__workletPort.onmessage({ data: { ...message, requestId: latest('open')?.requestId } });
   const menu = async (row, name) => { row.querySelector('.bmore, .rowmenu').click(); [...$('menu').querySelectorAll('button')].find((button) => button.textContent === name).click(); await settle(); };

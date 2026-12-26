@@ -1,10 +1,11 @@
 // SPDX-FileCopyrightText: 2026 Przunk
 // SPDX-License-Identifier: GPL-3.0-or-later
+import { after } from './fixtures/page-wait.mjs';
 
 /** Settings and dock mode events must reach the existing actual transport without replacing it. */
 export default async function checkPlaybackPreferences({window,check}) {
   const {document}=window,$=(id)=>document.getElementById(id),api=window.__api;
-  const wait=(ms=70)=>new Promise((resolve)=>setTimeout(resolve,ms));
+  const wait=(ms=70)=>after(ms);
   const tracks=['first.kss','second.kss'].map((file)=>({url:`https://example.test/mode-controls/${file}`,name:file,file}));
   await api.discardEdits(); api.showPanel(null);
   await api.storeNow.save({id:'mode-controls',name:'Mode controls',tracks,index:0});

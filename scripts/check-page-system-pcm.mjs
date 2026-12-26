@@ -1,11 +1,12 @@
 // SPDX-FileCopyrightText: 2026 Przunk
 // SPDX-License-Identifier: GPL-3.0-or-later
+import { after } from './fixtures/page-wait.mjs';
 import assert from 'node:assert/strict';
 const until = async condition => {
   const deadline = Date.now() + 15000;
   while (Date.now() < deadline) {
     if (await condition()) return true;
-    await new Promise(resolve => setTimeout(resolve, 5));
+    await after(5);
   }
   return false;
 };
@@ -41,7 +42,7 @@ export async function verify({window,check}) {
     check(await window.__played.count() === count, 'a selected file awaiting bytes does not enter History');
     await handlers.pause();
     const deliver = release; release = null; deliver();
-    await new Promise(resolve => setTimeout(resolve, 25));
+    await after(25);
     check(bridge.processor.handle === 0 && bridge.callback().every(value => value === 0)
      && await window.__played.count() === count, 'Pause rejects the late selected fetch without reopening PCM or History');
    } finally { window.fetch = fetch; release?.(); }
@@ -121,7 +122,7 @@ export async function verify({window,check}) {
   assert(await until(()=>bridge.processor.handle===0));
   bridge.hold=false;
   for(const release of bridge.held.splice(0))release();
-  await new Promise(r=>setTimeout(r,25));
+  await after(25);
   check(bridge.processor.handle===0&&bridge.callback().every(v=>v===0)&&await window.__played.count()===count,'system Pause cancels real private startup and its late analysis without PCM or History');
   await handlers.play();
   assert(await until(live));
