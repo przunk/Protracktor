@@ -118,11 +118,16 @@ and whether its map is newer than the one of 2026-11-22.
 **Closed 2026-12-05:** the phone was running an older build than APK 1709, as I found in Settings → About;
 with 1709 the folders are there, MTM among them.
 
-## C159 The app closed while Next was pressed fast in Random — **OPEN; reported 2026-12-26, a defect that can do it found the same day**
+## C159 The app closed while Next was pressed fast in Random — **OPEN; reported 2026-12-26, the likely cause found the same day**
 
 **Reported:** on 2026-12-25, after a few quick presses of Next in Random, the app went down and started afresh
 when opened. It could not be repeated, nor by playing the tunes in History quickly one after another. The build
 was installed from a file, so Play has no report of it, and the app keeps none itself.
+
+**The phone's own record of it** (tombstone, Pixel 7, Android 16, 2026-12-26 03:02, 48 s after the app started; the
+engine is the one in 1.16.0): `fdsan: double-close of file descriptor 126 detected`. A Binder thread of the
+system's went to close a descriptor it owned and somebody had closed it already. At that moment UADE was
+measuring the volume of a tune on one worker and another tune was being measured on a second.
 
 **Found by the agent: UADE closes one file descriptor twice.** `uade_arch_spawn` gives `uade_set_peer` the same
 socket for both directions (`fds[0], fds[0]`), and `uade_arch_kill_and_wait_uadecore` closes `in_fd` and then
@@ -134,8 +139,11 @@ does these beside the reading ahead of the next picks, which opens files all the
 
 **Checked** on the host, UADE's own spawn and teardown beside three threads opening files: in 3,000 teardowns,
 34 closed another thread's file; with the second close left out when both ends are one descriptor, none
-(`dist/evidence/c159/`). **Not checked:** that this is what happened on 2026-12-25. The native stack of C96 ends in
-this very close, which fits it; there is no stack of this crash.
+(`dist/evidence/c159/`). **What the record proves and does not:** the app was aborted for exactly the damage this
+defect does, with UADE in use. It names the one whose descriptor was closed, never the one who closed it, so
+UADE is the only known culprit rather than a caught one. The native stack of C96 ends in this very close.
+**Not explained:** the app's standard output and error still pointed at the file UADE's messages are caught in
+(`.uade-said`), though they are put back once a tune is open; a stray close of the saved copies would do it.
 
 **Proposed:** leave out the second close, in `ossupport.c`, the copy of that file `scripts/fetch-uade.py` generates.
 And, so that the next crash names itself in a build installed from a file, read Android's own record of the
