@@ -97,6 +97,17 @@ class DatabaseAccessEntryTest {
             insets.isAppearanceLightNavigationBars)
     }
 
+    /** C159: a crash as the database opens has to be reported too, so the notice is not behind the gate. */
+    @Test @Config(sdk = [33], qualifiers = "en-w360dp-h800dp-xhdpi")
+    fun `a crash is reported even when the library does not open`() {
+        Shadows.shadowOf(context.getSystemService(android.app.ActivityManager::class.java)).addApplicationExitInfo(
+            org.robolectric.shadows.ShadowActivityManager.ApplicationExitInfoBuilder.newBuilder()
+                .setProcessName(context.packageName).setReason(android.app.ApplicationExitInfo.REASON_CRASH_NATIVE)
+                .setTimestamp(System.currentTimeMillis() - 60_000).build())
+        activity = Robolectric.buildActivity(MainActivity::class.java).setup().visible()
+        awaitText(context.getString(R.string.crash_title))
+    }
+
     @Test @Config(sdk = [29, 30], qualifiers = "en-w360dp-h800dp-night-xhdpi")
     fun `system bars use Light despite system Dark`() = systemBars(AppTheme.LIGHT, true)
 

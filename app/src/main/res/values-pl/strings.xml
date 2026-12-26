@@ -706,6 +706,11 @@
     <string name="action_feedback_group">Grupa</string>
     <string name="feedback_subject">Protracktor %1$s — opinia</string>
     <string name="feedback_body">\n\n—\nProtracktor %1$s\nAndroid %2$s (API %3$s)\n%4$s</string>
+    <string name="crash_title">Protracktor zamknął się przez błąd</string>
+    <string name="crash_body">Stało się to %1$s. Skopiuj raport i wyślij mi go, a poszukam przyczyny. Nic nie wysyła się samo.</string>
+    <string name="action_copy_report">Kopiuj raport</string>
+    <string name="settings_last_crash">Ostatnia awaria</string>
+    <string name="notice_report_copied">Raport skopiowany</string>
     <string name="notice_no_email">Na tym telefonie nie ma aplikacji do poczty. Napisz na %1$s.</string>
     <string name="action_website">Strona</string>
     <string name="notice_no_browser">Żadna aplikacja na tym telefonie nie otworzy %1$s.</string>

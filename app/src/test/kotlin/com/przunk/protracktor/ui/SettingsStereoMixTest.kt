@@ -23,7 +23,6 @@ import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
-import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.hasScrollToIndexAction
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.performScrollToNode
@@ -124,6 +123,27 @@ class SettingsStereoMixTest {
         compose.onNodeWithText("Original").performClick().assertIsSelected()
         assertEquals(listOf(StereoMix.NARROW, StereoMix.MONO, StereoMix.ORIGINAL), requests)
         assertEquals(StereoMix.ORIGINAL, Appearance.stereoMix(activity.get()))
+    }
+
+    @Test @Config(sdk = [33], qualifiers = "en-w360dp-h800dp-xhdpi")
+    fun `the last crash is in Settings (C159)`() {
+        org.robolectric.Shadows.shadowOf(activity.get().getSystemService(android.app.ActivityManager::class.java)).addApplicationExitInfo(
+            org.robolectric.shadows.ShadowActivityManager.ApplicationExitInfoBuilder.newBuilder()
+                .setProcessName(activity.get().packageName).setReason(android.app.ApplicationExitInfo.REASON_CRASH_NATIVE)
+                .setTimestamp(1_798_250_567_000L).build())
+        show()
+        // In small steps, to where the row just shows: a little further down About asks the native engine.
+        val list = compose.onNode(hasScrollToIndexAction())
+        val copy = { compose.onAllNodesWithText("Copy report").fetchSemanticsNodes() }
+        compose.waitUntil(20_000) {
+            if (copy().isEmpty()) list.performSemanticsAction(SemanticsActions.ScrollBy) { it(0f, 60f) }
+            copy().isNotEmpty()
+        }
+        compose.onNodeWithText("Last crash").assertExists()
+        compose.onNodeWithText("Copy report").performSemanticsAction(SemanticsActions.OnClick)
+        compose.waitForIdle()
+        val copied = activity.get().getSystemService(android.content.ClipboardManager::class.java).primaryClip!!.getItemAt(0).text
+        org.junit.Assert.assertTrue(copied.toString(), "crash (native)" in copied)
     }
 
     @Test fun `the balance slider says where it is, moves in steps and Centre puts it back (B72)`() {

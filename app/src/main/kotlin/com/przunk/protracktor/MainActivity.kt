@@ -68,6 +68,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        com.przunk.protracktor.crash.CrashReports.install(this)
         // **Only on a fresh launch, and that is `docs/STATUS.md` C25.** A theme, palette or language
         // change calls `recreate()`, which builds the activity again with the **same intent** -- so
         // an app opened by tapping a `.mod` in a file manager read that URI a second time, handed it
@@ -111,6 +112,8 @@ class MainActivity : ComponentActivity() {
                         onExternalOpened = { pendingOpen = null },
                     )
                 }
+                // Beside the gate, not behind it: a crash while the database opens is reported too.
+                com.przunk.protracktor.ui.CrashNotice()
             }
         }
     }

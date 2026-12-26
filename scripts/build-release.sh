@@ -29,6 +29,16 @@ fi
 
 artifact="$(publish_artifact "$BUILD_APK" release)"
 
+# What reads the names back in an exception reported by this APK (docs/STATUS.md C159): the next build
+# overwrites it. For R8's `retrace --partition-map`.
+MAPPING="$PROTRACKTOR_BUILD_DIR_ROOT/app/outputs/mapping/release/mapping.prt"
+if [ -f "$MAPPING" ]; then
+    mkdir -p dist/evidence/mappings
+    cp "$MAPPING" "dist/evidence/mappings/$(basename "$artifact" .apk).prt"
+else
+    echo "⚠️  No R8 mapping at $MAPPING; an exception reported by this APK will not be readable."
+fi
+
 echo
 echo "🔎 Signature"
 APKSIGNER="$(ls -d "$ANDROID_HOME"/build-tools/*/apksigner 2>/dev/null | sort -V | tail -n 1 || true)"

@@ -236,7 +236,7 @@ class TestEntryPoint(unittest.TestCase):
             resources.mkdir(parents=True)
             (resources / "strings.xml").write_text('<resources><string name="fixture">Fixture</string></resources>\n')
         # Only Gradle and the real outer gate are under test here; auxiliary fixtures stay local.
-        for name in ("check-store-metadata.sh", "check-sap-measure.sh", "check-audio-host.sh", "check-release.sh", "node"):
+        for name in ("check-store-metadata.sh", "check-sap-measure.sh", "check-uade-close.sh", "check-audio-host.sh", "check-release.sh", "node"):
             stub = self.scripts / name
             stub.write_text('#!/usr/bin/env bash\necho "✓ fixture check"\n')
             stub.chmod(0o755)
