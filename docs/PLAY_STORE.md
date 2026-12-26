@@ -207,6 +207,10 @@ varies with the country, the account and the day.
 **Changed in between:** the name, from "Protracktor" to "Protracktor: Chiptune Player" and "Protracktor: Chiptune i
 Retro", new screenshots and descriptions, and three releases. That the name did it is likely, not proven.
 
-**Still open on 2026-12-26:** the page shows the old short description in both languages (the new ones are in
-`store/listing/`), and the full description contains neither "chiptune" nor "retro". There are no public ratings: feedback
+**A success, 2026-12-26:** the app can be found on Play by what it is, not only by a link: second for "chiptune player".
+Besides Poland I see two people from the USA, one from Italy and one from Brazil in Play Console.
+
+**The descriptions:** on 2026-12-26 the page still showed the old short description, and a full one with neither "chiptune"
+nor "retro". I have put new texts into Play Console the same day; they are not sent for publishing yet, because the
+review of 1.16.1 is running. The texts are in `store/listing/`. There are no public ratings: feedback
 from testers is [visible only to the developer](https://support.google.com/googleplay/android-developer/answer/9845334).

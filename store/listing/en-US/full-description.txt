@@ -1,4 +1,4 @@
-Protracktor is a modern focused player for music created on classic computers and consoles. It keeps your playlists, playback history and place between sessions, and starts small module files without rebuilding your library every time.
+Protracktor is a chiptune and tracker music player for Android. It plays Amiga MOD, XM, S3M and IT modules, Commodore 64 SID, Atari, ZX Spectrum, NES and Game Boy tunes, and other retro game and demoscene music.
 
 Play local music chosen through Android's system folder picker, or explore online archives. Catalogue indexes are stored for offline browsing. Tracks are downloaded as you play and browse, some ahead of time so that they start at once, and cached for later playback.
 

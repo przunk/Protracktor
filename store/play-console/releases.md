@@ -8,7 +8,7 @@ Record a build here **before** uploading it, and never edit a section afterwards
 
 ## 1.16.1 — versionCode 1837
 
-Uploaded to Google Play, as I reported on 2026-12-26; the track and the review are not recorded. Notes:
+Uploaded to Google Play, as I reported on 2026-12-26; Google's review was running that day; the track is not recorded. Notes:
 `store/listing/*/release-notes/default.txt` at `v1.16.1`.
 
 | | |
