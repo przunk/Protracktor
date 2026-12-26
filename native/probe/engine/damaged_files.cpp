@@ -20,6 +20,7 @@
 #include <csignal>
 #include <cstdint>
 #include <cstdio>
+#include <cstdlib>
 #include <cstring>
 #include <fstream>
 #include <iterator>
@@ -104,6 +105,9 @@ struct Desk { volatile long task; volatile double since; volatile long done, tak
 }  // namespace
 
 int main(int argc, char **argv) {
+    // UADE's paths, as they come from Kotlin on the phone. Without them nothing is asked of it.
+    if (const char *core = std::getenv("UADE_CORE_FILE"), *base = std::getenv("UADE_BASE_DIR"), *scratch = std::getenv("UADE_SCRATCH_DIR");
+        core && base && scratch) protracktor::setUadePaths(core, base, scratch);
     if (argc > 2 && std::string(argv[1]) == "--one") {
         std::vector<Companion> parts;
         for (int i = 3; i < argc; ++i) parts.push_back(load(argv[i]));
@@ -121,6 +125,7 @@ int main(int argc, char **argv) {
     auto *desks = static_cast<Desk *>(mmap(nullptr, sizeof(Desk) * jobs, PROT_READ | PROT_WRITE, MAP_SHARED | MAP_ANONYMOUS, -1, 0));
     std::map<pid_t, int> workers;
     auto hire = [&](int seat, long from) {
+        desks[seat].since = now();  // the time of the one before is not its own
         const pid_t pid = fork();
         if (pid) { workers[pid] = seat; return; }
         std::freopen("/dev/null", "w", stdout);  // some decoders talk

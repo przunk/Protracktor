@@ -120,6 +120,27 @@ and whether its map is newer than the one of 2026-11-22.
 **Closed 2026-12-05:** the phone was running an older build than APK 1709, as I found in Settings → About;
 with 1709 the folders are there, MTM among them.
 
+## C161 Damaged files crash six decoders, and stop UADE for good — **open, found 2026-12-26**
+
+**Found by the agent** with `scripts/probe-damaged-files.sh`: the whole engine built for the computer with AddressSanitizer,
+given 205 tunes of the formats the app plays, each as it is and with 89 kinds of damage (bits changed, counts at their
+limits, pieces missing or doubled, the end cut off). None of the 205 as they are did anything wrong. Of 18,450 openings 222
+did, in 23 places. Evidence and every file that did it: `dist/evidence/damaged-files/`.
+
+| Decoder | Openings | What happens | On a phone |
+| --- | --- | --- | --- |
+| HivelyTracker (AHX, HVL) | 100 | reads tables with an index straight from the file; 41 went to memory that is not there | crash |
+| libsidplayfp (SID) | 15 | **writes** past its sound buffer: when the C64's processor stops, the samples made so far are never taken away, and each further call adds to them | damages memory; a crash later, anywhere |
+| game-music-emu (VGM, GYM, SPC, GBS, HES) | 69 | reads past the end of the file, 18 times far past, and an index past a table | crash for VGM; the rest mostly unnoticed |
+| sc68's unpacker (SNDH, SC68) | 32 | reads and one jump past the packed data | crash for one SC68; the rest mostly unnoticed |
+| ZXTune | 5 | an address taken from nothing, while asking whether a file is its Fast Tracker format; two of the three files are `.ym` | crash |
+| ASAP (SAP) | 1 | copies from past the end of the file | mostly unnoticed |
+| UADE (62 Amiga files, 372 openings) | 3 | its emulator runs in a circle and the app waits for it without end; it runs in a process of its own, so it does not crash | the tune never opens, and nothing after it on that thread |
+
+libopenmpt (MOD, XM, S3M, IT and more), minimp3 and the N64 decoder: nothing. The SID one needs no damage in principle, only a
+tune that stops the C64's processor; no undamaged one was found doing it. One of the VGM crashes is in the YM2612 emulator of
+C151; that proves no link.
+
 ## C160 A file that takes its decoder down, in the open playlist, ends the app at every start — **fixed on `fix/c160-playlist-crashing-file`, found 2026-12-26**
 
 **Found by the agent** while B85 (titles without playing) was built; no such file was reported. The open playlist reads the
