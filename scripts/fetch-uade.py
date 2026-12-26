@@ -131,6 +131,28 @@ def place_configuration() -> None:
     write_os_support(src)
 
 
+def write_if_changed(path: pathlib.Path, text: str) -> None:
+    """Leaves an unchanged file's date alone, so that a build does not compile it again."""
+    if not path.is_file() or path.read_text() != text:
+        path.write_text(text)
+
+
+SECOND_CLOSE = "\tuade_atomic_close(ipc->out_fd);\n"
+CLOSE_ONCE = "\tif (ipc->out_fd != ipc->in_fd)\n\t\tuade_atomic_close(ipc->out_fd);\n"
+
+
+def close_socket_once(text: str) -> str:
+    """**The one change of ours to libuade** (`docs/STATUS.md` C159).
+
+    `uade_arch_spawn` uses one socket for both directions, and the teardown closed it twice. A file
+    another thread opened between the two closes got the same number and was closed under it, for
+    which Android 11 and newer abort the app. `scripts/check-uade-close.sh` holds this.
+    """
+    if text.count(SECOND_CLOSE) != 1:
+        sys.exit("  ❌ uade: the teardown in unixsupport.c is not the one this script corrects (C159)")
+    return text.replace(SECOND_CLOSE, CLOSE_ONCE)
+
+
 def write_os_support(src: pathlib.Path) -> None:
     """Assembles `ossupport.c`, `ossupport.h` and `compilersupport.h`.
 
@@ -151,12 +173,12 @@ def write_os_support(src: pathlib.Path) -> None:
     include = src / "frontends" / "include" / "uade"
     compat = src.parent / "compat"
 
-    (common / "ossupport.c").write_text(
+    write_if_changed(common / "ossupport.c",
         "#include <uade/ossupport.h>\n\n"
-        + (common / "unixsupport.c").read_text()
+        + close_socket_once((common / "unixsupport.c").read_text())
         + (compat / "canonrep.c").read_text()
     )
-    (include / "ossupport.h").write_text(
+    write_if_changed(include / "ossupport.h",
         "#ifndef _UADE_OSSUPPORT_H_\n"
         "#define _UADE_OSSUPPORT_H_\n\n"
         "#include <uade/unixsupport.h>\n"
@@ -166,11 +188,11 @@ def write_os_support(src: pathlib.Path) -> None:
     )
     # Which system headers the IPC needs. Upstream writes the UNIX pair for everything but
     # FreeBSD, and bionic is a UNIX in this respect.
-    (include / "sysincludes.h").write_text(
+    write_if_changed(include / "sysincludes.h",
         "#include <netinet/in.h>\n"
         "#include <sys/select.h>\n"
     )
-    (include / "compilersupport.h").write_text(
+    write_if_changed(include / "compilersupport.h",
         "#ifndef _UADE_COMPILER_SUPPORT_H_\n"
         "#define _UADE_COMPILER_SUPPORT_H_\n"
         "#define likely(x)\t__builtin_expect(!!(x), 1)\n"
@@ -226,6 +248,8 @@ def main() -> int:
     if stamp.is_file() and stamp.read_text().strip() == revisions and not args.force:
         missing = [f for f in GENERATED if not (VENDOR / "uade" / f).is_file()]
         if not missing:
+            # Assembled again: what this script puts into them may have changed since (C159).
+            write_os_support(VENDOR / "uade" / "src")
             print(f"  ✅ uade {SOURCES['uade'][1]} (already present)")
             return 0
         print(f"  ⚠️  uade is present but {len(missing)} generated file(s) are not; redoing")

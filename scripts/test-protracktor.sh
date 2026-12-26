@@ -296,6 +296,7 @@ if command -v cc >/dev/null 2>&1; then
     sap_checks=$(echo "$sap_output" | grep -c '✓' || true)
     [ "$sap_checks" -gt 0 ] || { echo "❌ SAP measurement: no checks ran"; exit 1; }
     echo "📼 $sap_checks SAP measurement checks passed"
+    run_check "UADE closes its socket once" uade-close bash scripts/check-uade-close.sh
 else
     echo "⚠️  SAP measurement checks skipped: no C compiler (cc) on this machine"
 fi

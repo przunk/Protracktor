@@ -673,6 +673,11 @@
     <string name="action_feedback_group">Group</string>
     <string name="feedback_subject">Protracktor %1$s — feedback</string>
     <string name="feedback_body">\n\n—\nProtracktor %1$s\nAndroid %2$s (API %3$s)\n%4$s</string>
+    <string name="crash_title">Protracktor closed because of an error</string>
+    <string name="crash_body">It happened on %1$s. Copy the report and send it to me, and I can look for the cause. Nothing is sent by itself.</string>
+    <string name="action_copy_report">Copy report</string>
+    <string name="settings_last_crash">Last crash</string>
+    <string name="notice_report_copied">Report copied</string>
     <string name="notice_no_email">No email app on this phone. Write to %1$s.</string>
     <string name="action_website">Website</string>
     <string name="notice_no_browser">No app on this phone can open %1$s.</string>

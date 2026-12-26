@@ -36,6 +36,12 @@ if(NOT EXISTS "${UADE}/src/cpuemu.c")
         "  expected: ${UADE}/src/cpuemu.c (generated from table68k by the host compiler)")
 endif()
 
+# A tree fetched before C159 closes its socket twice, which can end the app.
+file(STRINGS "${UADE}/src/frontends/common/ossupport.c" UADE_CLOSES_ONCE REGEX "ipc->out_fd != ipc->in_fd")
+if(NOT UADE_CLOSES_ONCE)
+    message(FATAL_ERROR "UADE's ossupport.c is from before C159. Run ./scripts/fetch-uade.py again.")
+endif()
+
 # --- libzakalwe -----------------------------------------------------------------------------
 # The modules upstream's own Makefile puts in the library, minus the ones it lists separately as
 # "next" (digraph, hash64, thread): nothing here reaches them.

@@ -85,6 +85,7 @@ class PlaybackController private constructor(private val context: Context) {
 
         fun get(context: Context): PlaybackController =
             instance ?: synchronized(this) {
+                com.przunk.protracktor.crash.CrashReports.install(context)
                 instance ?: PlaybackController(context.applicationContext).also { instance = it }
             }
 

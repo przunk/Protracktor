@@ -118,7 +118,7 @@ and whether its map is newer than the one of 2026-11-22.
 **Closed 2026-12-05:** the phone was running an older build than APK 1709, as I found in Settings → About;
 with 1709 the folders are there, MTM among them.
 
-## C159 The app closed while Next was pressed fast in Random — **OPEN; reported 2026-12-26, the likely cause found the same day**
+## C159 The app closed while Next was pressed fast in Random — **reported 2026-12-26, the likely cause found and fixed the same day; waits for the phone**
 
 **Reported:** on 2026-12-25, after a few quick presses of Next in Random, the app went down and started afresh
 when opened. It could not be repeated, nor by playing the tunes in History quickly one after another. The build
@@ -142,12 +142,21 @@ does these beside the reading ahead of the next picks, which opens files all the
 (`dist/evidence/c159/`). **What the record proves and does not:** the app was aborted for exactly the damage this
 defect does, with UADE in use. It names the one whose descriptor was closed, never the one who closed it, so
 UADE is the only known culprit rather than a caught one. The native stack of C96 ends in this very close.
-**Not explained:** the app's standard output and error still pointed at the file UADE's messages are caught in
-(`.uade-said`), though they are put back once a tune is open; a stray close of the saved copies would do it.
+Its list of open files shows UADE in the middle of opening a tune: Android writes that list just before it stops
+the threads (`debuggerd/crash_dump.cpp`), a moment earlier than their stacks.
 
-**Proposed:** leave out the second close, in `ossupport.c`, the copy of that file `scripts/fetch-uade.py` generates.
-And, so that the next crash names itself in a build installed from a file, read Android's own record of the
-app's last exit (`getHistoricalProcessExitReasons`, Android 11 and newer).
+**Fixed:** the second close is left out in `ossupport.c`, the copy of that file `scripts/fetch-uade.py` assembles.
+A tree fetched earlier refuses to build until the script has been run again; it downloads nothing for that.
+`scripts/check-uade-close.sh`, in the full suite, counts what the teardown closes, and that upstream's own is
+still seen closing twice.
+
+**And the next crash names itself.** At the next start after a crash the app says so once and offers its report to
+copy; Settings → About keeps the last one (**Last crash**). It is Android's own record: when and how from Android
+11, what each thread was doing from Android 12, of which the report takes the crashed thread and the others that were in
+the engine, because the thread that crashes may be the victim, as here. An exception of the app's own is written
+down as it happens, for Android keeps no trace of it. Nothing is sent. The version that crashed is known for
+builds from this one on. `scripts/build-release.sh` keeps R8's mapping of each APK in `dist/evidence/mappings/`, without
+which an exception's names cannot be read. A thing that stopped responding (ANR) is not reported.
 
 ## C158 After every installation from an APK file the alarms are off until full-screen access is granted again, and nothing says so — fixed and merged into develop 2026-12-25, found 2026-12-25
 

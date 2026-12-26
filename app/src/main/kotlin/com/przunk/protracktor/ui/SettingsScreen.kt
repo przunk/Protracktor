@@ -124,6 +124,9 @@ fun SettingsScreen(
         }.getOrDefault("unknown")
     }
 
+    // Read when the screen opens, so the row is there before the list is scrolled to it.
+    val lastCrash = rememberLastCrash()
+
     // Which legal page is showing in place of the list, if any. Saved, so a rotation keeps it.
     var legal by rememberSaveable { mutableStateOf<Legal?>(null) }
 
@@ -442,6 +445,7 @@ fun SettingsScreen(
 
         // Testers' reports first in About: they are what the closed test is for.
         item { FeedbackRow(version) }
+        lastCrash?.let { crash -> item { LastCrashRow(crash) { context.copyReport(crash) } } }
 
         // What is actually inside this build, said by the build rather than by a person. The
         // version name and the commit count come from Gradle; the decoder list comes from the
