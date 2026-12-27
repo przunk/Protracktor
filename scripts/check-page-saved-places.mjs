@@ -1,11 +1,12 @@
 // SPDX-FileCopyrightText: 2026 Przunk
 // SPDX-License-Identifier: GPL-3.0-or-later
+import { after } from './fixtures/page-wait.mjs';
 import * as archive from '../web/src/catalogue.js';
 
 export default async function checkSavedPlaces({ window, check }) {
   console.log('\nSaved places through actual page controls:');
   const api = window.__api, saved = window.__savedPlaces, store = window.__bookmarks;
-  const $ = (id) => window.document.getElementById(id), settle = (ms = 100) => new Promise((resolve) => setTimeout(resolve, ms));
+  const $ = (id) => window.document.getElementById(id), settle = (ms = 100) => after(ms);
   const deferred = () => { let resolve; const promise = new Promise((done) => { resolve = done; }); return { promise, resolve }; };
   const bounded = (promise) => Promise.race([promise, new Promise((_, reject) => window.setTimeout(() => reject(Error('Bookmark boundary not reached')), 5000))]);
   const listRows = () => [...$('browselist').querySelectorAll('li.saved-place')];

@@ -1,11 +1,12 @@
 // SPDX-FileCopyrightText: 2026 Przunk
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Native ListeningSession, HistoryWrites and PlayedBeforeUi scenarios through page/port routes.
+import { after } from './fixtures/page-wait.mjs';
 import * as archive from '../web/src/catalogue.js';
 export default async function checkPlayedBefore({ window, check }) {
   console.log('\nPlayed before through playback and real page controls:');
   const api = window.__api, played = window.__played, $ = (id) => window.document.getElementById(id);
-  const settle = (ms = 70) => new Promise((resolve) => setTimeout(resolve, ms));
+  const settle = (ms = 70) => after(ms);
   const originalClock = window.performance.now; let now = 1000000;
   window.performance.now = () => now;
   const send = (message) => window.__workletPort.onmessage({ data: { ...message, requestId: latestOpen()?.requestId } });

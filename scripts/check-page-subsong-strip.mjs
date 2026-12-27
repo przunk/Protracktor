@@ -1,10 +1,11 @@
 // SPDX-FileCopyrightText: 2026 Przunk
 // SPDX-License-Identifier: GPL-3.0-or-later
+import { after } from './fixtures/page-wait.mjs';
 
 /** Actual Native SubsongStrip cases against page events; geometry is a host fixture. */
 export default async function checkSubsongStrip({ window, check }) {
   const { document } = window, $ = (id) => document.getElementById(id), api = window.__api, strip = $('subsongs');
-  const settle = (ms = 60) => new Promise((resolve) => setTimeout(resolve, ms));
+  const settle = (ms = 60) => after(ms);
   const chip = (n) => [...strip.children].find((node) => node.textContent === String(n));
   const tracks = ['first.kss', 'second.kss'].map((file) => ({ url: `https://example.test/subsong-strip/${file}`, name: file, file }));
   const fields = (name) => `title\t${name}\nartist\tStrip Author\nyear\t1998`;

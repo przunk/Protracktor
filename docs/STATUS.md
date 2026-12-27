@@ -961,7 +961,7 @@ platforms or a kind change, blanking the rows while asking, letting typing leave
 or recording a re-run as a recent search each fails a check. **Not checked:** the phone and a
 browser by hand.
 
-## C133 The page checks fail intermittently — open, found 2026-11-07
+## C133 The page checks fail intermittently — **mechanism found and mostly fixed on `fix/c133-page-checks`, 2026-12-27**; found 2026-11-07
 
 Running `node scripts/check-page.mjs` repeatedly on an otherwise idle machine, a run now and then
 fails in a section unrelated to anything changed, and the next run passes. On develop (`a5e3a1ea`'s
@@ -978,6 +978,16 @@ fine; a rerun then passes. Not fixed; no check was weakened or skipped.
 subsong strip and three times in played-before (the History row not there), each time at another line. Started by hand,
 three or eight side by side, it passed all seven times on this code and all four on develop's. So nothing points at the
 change, and why it fails under the gate is not known. The gate was finished with the page check's fifth run, which passed.
+
+**Why, 2026-12-27:** the checks press something, wait a fixed 20 to 100 ms and look. The page answers in some twenty short
+steps, one begun when the last has ended. On a busy computer the process stands still for longer than the wait, and the
+wait ends before the steps are taken. Beside 14 busy loops, four runs of four failed, with several checks each, at
+other places each time; the Gradle suite beside the page check is such a load.
+
+**Now** every wait goes through `scripts/fixtures/page-wait.mjs`, which counts the page's steps as well as the time.
+Beside the same load two runs of four passed whole and two failed one check each ("clearing downloaded music preserves
+actual audio…", "metadata-only source differences…"); a fifth, beside other heavy work on this computer, passed. So it is
+rarer, not gone. No check was weakened or skipped. A run takes longer; it runs beside the app's tests, which take longer still.
 
 ## Feedback in Settings — merged, 2026-11-07
 

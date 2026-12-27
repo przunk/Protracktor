@@ -1,9 +1,10 @@
 // SPDX-FileCopyrightText: 2026 Przunk
 // SPDX-License-Identifier: GPL-3.0-or-later
+import { after } from './fixtures/page-wait.mjs';
 export default async function checkSearchScopes({ window, check }) {
   const { document } = window, api = window.__api;
   const $ = (id) => document.getElementById(id), store = api.catalogueStore;
-  const settle = (ms = 10) => new Promise((resolve) => setTimeout(resolve, ms));
+  const settle = (ms = 10) => after(ms);
   const until = async (condition) => { for (let i = 0; i < 300; i++) { if (condition()) return true; await settle(); } return false; };
   const scope = (key) => document.querySelector(`[data-search-scope="${key}"]`);
   const input = $('browsesearch'), type = (query) => { input.value = query; input.dispatchEvent(new window.Event('input', { bubbles: true })); };

@@ -1,10 +1,11 @@
 // SPDX-FileCopyrightText: 2026 Przunk
 // SPDX-License-Identifier: GPL-3.0-or-later
+import { after } from './fixtures/page-wait.mjs';
 
 /** Native language-policy cases through radio events; audio output itself remains a host stub. */
 export default async function checkLiveLanguage({window,check}) {
   const {document}=window,$=(id)=>document.getElementById(id),api=window.__api;
-  const settle=(ms=70)=>new Promise((resolve)=>setTimeout(resolve,ms));
+  const settle=(ms=70)=>after(ms);
   const radio=(choice)=>document.querySelector(`input[name="language"][value="${choice}"]`);
   const oldLanguages=Object.getOwnPropertyDescriptor(window.navigator,'languages'), oldClock=window.performance.now;
   let now=2000000; window.performance.now=()=>now;

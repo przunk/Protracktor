@@ -1,6 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Przunk
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Production page counterparts of RandomScopeSheetTest and the C97 controller contract.
+import { after } from './fixtures/page-wait.mjs';
 import * as archive from '../web/src/catalogue.js';
 import { settings } from '../web/src/store.js';
 import { PLATFORM_FINGERPRINT } from '../web/src/random-scope.js';
@@ -8,7 +9,7 @@ import { PLATFORM_FINGERPRINT } from '../web/src/random-scope.js';
 export default async function checkRandomFilters({ window, check }) {
   console.log('\nRandom filters through actual page controls:');
   const api=window.__api, $=(id)=>window.document.getElementById(id);
-  const settle=(ms=100)=>new Promise((resolve)=>setTimeout(resolve,ms));
+  const settle=(ms=100)=>after(ms);
   const deferred=()=>{let resolve;const promise=new Promise((done)=>{resolve=done;});return {promise,resolve};};
   const bounded=(promise)=>Promise.race([promise,new Promise((_,reject)=>window.setTimeout(()=>reject(Error('Filter boundary not reached')),7000))]);
   const chip=(scope)=>$('randomfilter').querySelector(`[data-scope="${scope}"]`);

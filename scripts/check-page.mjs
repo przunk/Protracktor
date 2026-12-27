@@ -13,6 +13,7 @@
 //
 //   node scripts/check-page.mjs
 
+import { after } from './fixtures/page-wait.mjs';
 import fs from 'fs';
 import { webcrypto } from 'node:crypto';
 import path from 'path';
@@ -368,7 +369,7 @@ try {
   console.log(`  ✗ the script throws on load: ${error.message}`);
 }
 
-await new Promise((r) => setTimeout(r, 200));
+await after(200);
 const $ = (id) => window.document.getElementById(id);
 
 // A decoder reply must follow the actual open command, not race its fetching continuation.
@@ -377,7 +378,7 @@ async function acknowledgeOpen(action, details) {
   const before = opens().length;
   await action();
   for (let n = 0; n < 400 && opens().length === before; n++)
-    await new Promise(resolve => setTimeout(resolve, 5));
+    await after(5);
   if (opens().length === before) throw Error('The fixture never reached its decoder open command');
   window.__api.onWorklet({ type: 'opened', requestId: opens().at(-1).requestId, ...details });
 }
@@ -467,7 +468,7 @@ if (window.__api) {
     ],
     index: 0,
   });
-  await new Promise((r) => setTimeout(r, 100));
+  await after(100);
 
   const rows = window.document.querySelectorAll('#queue li.track');
   check($('pair').hidden === true, 'and the code steps aside once a queue arrives');
@@ -499,7 +500,7 @@ if (window.__api) {
     preferredRate: 44100,
     rate: 44100,
   });
-  await new Promise((r) => setTimeout(r, 50));
+  await after(50);
   const labels = [...window.document.querySelectorAll('#fields dt')].map((n) => n.textContent);
   const values = [...window.document.querySelectorAll('#fields dd')].map((n) => n.textContent);
   // The phone's rows (`ui/NowPlaying.kt`): where the file is, the year, then the file's own fields.
@@ -546,7 +547,7 @@ if (window.__api) {
     preferredRate: 44100,
     rate: 44100,
   });
-  await new Promise((r) => setTimeout(r, 20));
+  await after(20);
   window.__api.afterOf(last);
   window.__api.onWorklet({ type: 'position', seconds: 244 });
   check(window.__api.endedByClockNow() === false,
@@ -578,7 +579,7 @@ if (window.__api) {
     preferredRate: 44100,
     rate: 44100,
   });
-  await new Promise((r) => setTimeout(r, 50));
+  await after(50);
   // Author · machine · year, the phone's dock line; the machine is the file's, from its name.
   check($('sub').textContent === 'Rob Hubbard · Amiga · 1985', 'the dock card says who, for what, and when');
   check($('seek').disabled === true, 'a backend that cannot seek disables the slider');
@@ -617,7 +618,7 @@ if (window.__api) {
     describe: 'title\tzoolook\nformat\tProTracker MOD (M.K.)\nartist\t\nchannels\t4\nmessage\tgreetings to\n  all  the scene\n',
     duration: 0, subsongs: 1, canSeek: true, preferredRate: 44100, rate: 44100,
   });
-  await new Promise((r) => setTimeout(r, 50));
+  await after(50);
   check($('sub').textContent === '4-Mat · Amiga', 'a silent file is credited to the folder it is filed under');
   const silent = [...window.document.querySelectorAll('#fields dt')].map((n) => n.textContent);
   const said = [...window.document.querySelectorAll('#fields dd')].map((n) => n.textContent);
@@ -645,7 +646,7 @@ if (window.__api) {
   // The old `start()` returned early on the second and left `node` null; the next line posted to it.
   window.__api.playAt(0);
   window.__api.playAt(0);
-  await new Promise((r) => setTimeout(r, 80));
+  await after(80);
   check($('error').textContent === '', 'two tracks started at once do not race the engine up');
 
   check(window.document.title.startsWith('hi there'),
@@ -662,11 +663,11 @@ if (window.__api) {
     }],
     index: 0,
   });
-  await new Promise((r) => setTimeout(r, 40));
+  await after(40);
   check(window.document.querySelector('#queue .meta')?.textContent === 'from the phone',
     'a file from the phone says so rather than showing a document URI');
   window.__api.playAt(0);
-  await new Promise((r) => setTimeout(r, 60));
+  await after(60);
   check(posted.length === before, 'and nothing is fetched for it');
   check($('error').textContent === '', 'and it does not fail');
 
@@ -681,19 +682,19 @@ if (window.__api) {
   // follows starts from the state it always started from.
   await window.__api.saveEdits();
   check(window.document.querySelectorAll('#queue li.track').length === 1, 'and loads what was in it');
-  await new Promise((r) => setTimeout(r, 60));   // let that load finish before starting another
+  await after(60);   // let that load finish before starting another
 
   // **A download that will not finish, and the press that calls it off.** Pressing play on
   // something not cached must not mean ten seconds of a button that still says "play" and cannot
   // be taken back.
   holdTrackFetch = true;
   window.document.querySelector('#queue li.track').click();
-  await new Promise((r) => setTimeout(r, 80));
+  await after(80);
   check($('playglyph').getAttribute('d') === 'M6 6h12v12H6z',
     'while a track is fetching, the button offers to stop');
   check($('playpause').title === 'Stop loading', 'and says so');
   $('playpause').click();
-  await new Promise((r) => setTimeout(r, 80));
+  await after(80);
   check($('playglyph').getAttribute('d') !== 'M6 6h12v12H6z', 'pressing it puts the button back');
   check($('sub').textContent === 'stopped', 'and the dock says the load was stopped');
   const stoppedFile = window.__api.actualNow().url, stoppedOpens = window.__toWorklet.filter((message) => message.type === 'open').length;
@@ -712,7 +713,7 @@ if (window.__api) {
   check($('playglyph').getAttribute('d') === 'M6 6h12v12H6z',
     'and the button still offers to stop while it opens them');
   window.__api.onWorklet({ type: 'failed', reason: 'nothing claimed it' });
-  await new Promise((r) => setTimeout(r, 30));
+  await after(30);
   check(window.document.querySelector('#queue li.track')?.classList.contains('failed'),
     'a refused track is marked in the list');
   check(window.document.querySelector('#fields dd')?.textContent.includes('nothing has played'),
@@ -731,7 +732,7 @@ if (window.__api) {
     'space starts the selected source through the shared transport');
   const afterKeyboard = window.__toWorklet.length;
   $('urls').dispatchEvent(new window.KeyboardEvent('keydown', { key: ' ', bubbles: true }));
-  await new Promise((done) => setTimeout(done, 10));
+  await after(10);
   check(window.__toWorklet.length === afterKeyboard, 'and a space typed into the paste box stays a space');
 
   // --- volume ---------------------------------------------------------------------------------
@@ -770,7 +771,7 @@ if (window.__api) {
     type: 'opened', describe: 'title\tNext One', duration: 30, subsongs: 1, current: 0,
     canSeek: true, preferredRate: 44100, rate: 44100,
   });
-  await new Promise((r) => setTimeout(r, 20));
+  await after(20);
   check(!$('status').textContent.startsWith('Shuffle'),
     'and opening a track replaces it rather than leaving it standing');
   check($('status').textContent.includes('44100'), 'with what the engine said about this file');
@@ -786,7 +787,7 @@ if (window.__api) {
     queue: [{ url: 'content://x/1', title: 'From The Phone', file: 'a.mod', data: module16k }],
     index: 0,
   });
-  await new Promise((r) => setTimeout(r, 20));
+  await after(20);
   window.__toWorklet.length = 0;
   await window.__api.playAt(0);
   const first = window.__toWorklet.find((m) => m.type === 'open');
@@ -827,7 +828,7 @@ if (window.__api) {
     ],
     index: 0,
   });
-  await new Promise((r) => setTimeout(r, 20));
+  await after(20);
   const menus = [...window.document.querySelectorAll('#queue .rowmenu')];
   check(menus.length === 2, 'every row carries its own menu, including one that cannot play');
 
@@ -851,18 +852,18 @@ if (window.__api) {
 
   // Share turns the menu into the four ways, the same list Now Playing's Share opens, with Back.
   open.find((b) => b.textContent === 'Share').click();
-  await new Promise((r) => setTimeout(r, 20));
+  await after(20);
   const ways = [...window.document.querySelectorAll('#menu button')];
   check($('menu').hidden === false && ways.map((b) => b.textContent).join(',')
         === 'Back,Save the file,Share as audio,Copy a link,Share with Protracktor',
     'Share turns the menu into the four ways to share, and a way back');
   ways[0].click();
-  await new Promise((r) => setTimeout(r, 20));
+  await after(20);
   check([...window.document.querySelectorAll('#menu button')].map((b) => b.textContent).join(',')
         === 'Select,Information,Add to playlist,Add to queue,More from this author,Share',
     'and Back is the row\'s menu again');
   [...window.document.querySelectorAll('#menu button')].find((b) => b.textContent === 'Share').click();
-  await new Promise((r) => setTimeout(r, 20));
+  await after(20);
 
   // **Share as audio where the browser cannot encode AAC** (A62): jsdom has no WebCodecs, as
   // Firefox has no AAC encoder. The row stays in its place, greyed, and a press says why.
@@ -891,7 +892,7 @@ if (window.__api) {
   check(shareMenu[1].getAttribute('aria-disabled') === 'true', 'and Share as audio in it is greyed here, as in the row\'s menu');
   window.document.body.dispatchEvent(new window.KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
   window.__api.receive({ queue: [{ url: 'content://x/1', title: 'Only Local', local: true }], index: 0 });
-  await new Promise((r) => setTimeout(r, 20));
+  await after(20);
   check($('np-share').disabled === true, 'and goes dead when there is nothing behind it');
 
   // The limit, kept per browser as the phone keeps it.
@@ -915,7 +916,7 @@ if (window.__api) {
     ],
     index: 0,
   });
-  await new Promise((r) => setTimeout(r, 20));
+  await after(20);
   const ghostRows = [...window.document.querySelectorAll('#queue li.track')];
   check(ghostRows.length === 3, 'a file that could not travel still takes a place in the list');
   check(ghostRows[1]?.classList.contains('local'), 'and is marked as one that stayed behind');
@@ -937,7 +938,7 @@ if (window.__api) {
     ],
     index: 0,
   });
-  await new Promise((r) => setTimeout(r, 20));
+  await after(20);
   check($('title').textContent === 'Two',
     'and the mark moves off a row the page could never start');
 
@@ -954,7 +955,7 @@ if (window.__api) {
     describe: 'title\tThree Tunes', duration: 60, subsongs: 3, current: 0,
     canSeek: true, preferredRate: 44100, rate: 44100,
   });
-  await new Promise((r) => setTimeout(r, 20));
+  await after(20);
   check($('subsongbar').hidden === false, 'a file with several tunes offers the switch');
   check($('allsubsongs').getAttribute('aria-checked') === 'false', 'and it starts off');
 
@@ -977,14 +978,14 @@ if (window.__api) {
   window.__api.onWorklet({
     type: 'subsong', index: 1, duration: 42, describe: 'title\tSecond Tune',
   });
-  await new Promise((r) => setTimeout(r, 20));
+  await after(20);
   check($('np-title').textContent === 'Second Tune', 'and the panel follows it');
   check(window.document.querySelectorAll('.subsong')[1]?.getAttribute('aria-pressed') === 'true',
     'with the right chip marked, from the answer rather than from the click');
 
   window.__toWorklet.length = 0;
   window.__api.onWorklet({ type: 'ended' });
-  await new Promise((r) => setTimeout(r, 20));
+  await after(20);
   check(window.__toWorklet.some((m) => m.type === 'subsong' && m.index === 2),
     'and the end of a tune moves to the next one inside the file');
 
@@ -992,7 +993,7 @@ if (window.__api) {
   // takes its position from the worklet's answer, and a backend that always answered zero left it
   // asking for tune 2 on every press. The answer is what is checked here, not the request.
   window.__api.onWorklet({ type: 'subsong', index: 2, duration: 30, describe: 'title\tThird' });
-  await new Promise((r) => setTimeout(r, 20));
+  await after(20);
   check(window.document.querySelectorAll('.subsong')[2]?.getAttribute('aria-pressed') === 'true',
     'the chip follows the answer, so the third tune is lit while it plays');
   window.__toWorklet.length = 0;
@@ -1012,7 +1013,7 @@ if (window.__api) {
   // `ui/PlayerDock.kt` binds it. This page had the two the wrong way round.
   window.__toWorklet.length = 0;
   $('next').dispatchEvent(new window.Event('pointerdown'));
-  await new Promise((r) => setTimeout(r, 600));
+  await after(600);
   check(!window.__toWorklet.some((m) => m.type === 'subsong'),
     'holding next leaves the file rather than stepping inside it');
   $('next').dispatchEvent(new window.Event('pointerup'));
@@ -1028,7 +1029,7 @@ if (window.__api) {
     canSeek: true, preferredRate: 44100, rate: 44100,
   });
   window.__api.onWorklet({ type: 'position', seconds: 15 });
-  await new Promise((r) => setTimeout(r, 20));
+  await after(20);
   check($('seek').style.getPropertyValue('--fill') === '25%',
     'a quarter through the tune is a quarter of the track coloured');
   check($('volume').style.getPropertyValue('--fill') === '100%',
@@ -1042,12 +1043,12 @@ if (window.__api) {
     canSeek: true, preferredRate: 44100, rate: 44100,
   });
   window.__api.onWorklet({ type: 'ended' });
-  await new Promise((r) => setTimeout(r, 20));
+  await after(20);
   check($('playglyph').getAttribute('d') !== 'M6 5h4v14H6zm8 0h4v14h-4z',
     'one track, no repeat: reaching the end stops it');
   window.__toWorklet.length = 0;
   $('playpause').click();
-  await new Promise((r) => setTimeout(r, 40));
+  await after(40);
   check(window.__toWorklet.some((m) => m.type === 'rewind'),
     'and pressing play then starts it again instead of doing nothing');
 }
@@ -1231,7 +1232,7 @@ if (window.__api) {
   console.log('\nBrowse plays without touching the playlist:');
   const { catalogue: store, playlists: saved } = await import(path.resolve('web/src/store.js'));
   await store.putAll([{ key: 'modland:meta', tracks: 6, total: 6, formats: 4, buckets: 5, fingerprint: 'x' }]);
-  const settle = () => new Promise((r) => setTimeout(r, 20));
+  const settle = () => after(20);
   const rows = () => [...$('browselist').children];
   const button = (li, cls) => li.querySelector(`.${cls}`);
 
@@ -1321,7 +1322,7 @@ if (window.__api) {
   check(item.display === 'flex' && item.alignItems === 'center' && item.gap === '12px',
     'laid out as a row, the icon centred beside its word');
   menu.find((b) => b.textContent === 'Share').click();
-  await new Promise((r) => setTimeout(r, 20));
+  await after(20);
   check([...$('menu').children].map((b) => b.textContent).join('|')
         === 'Back|Save the file|Share as audio|Copy a link|Share with Protracktor',
     'and its Share opens the same four ways as a playlist row\'s');
@@ -1601,7 +1602,7 @@ if (window.__api) {
   console.log('\nrandom:');
   const archive = await import(path.resolve('web/src/catalogue.js'));
   const { catalogue: store, playlists } = await import(path.resolve('web/src/store.js'));
-  const settle = (ms = 80) => new Promise((r) => setTimeout(r, ms));
+  const settle = (ms = 80) => after(ms);
 
   // One author with one tune, another with three: "uniform over tunes" and "uniform over authors"
   // give the lone author one draw in four and one in two, so the difference is visible.
@@ -1747,7 +1748,7 @@ if (window.__api) {
 if (window.__api) {
   console.log('\nhistory:');
   const { catalogue: store, playlists, played } = await import(path.resolve('web/src/store.js'));
-  const settle = (ms = 80) => new Promise((r) => setTimeout(r, ms));
+  const settle = (ms = 80) => after(ms);
 
   await played.clear();
   const entry = (n, name = `Tune ${n}`) => ({ url: `https://example.test/h${n}.mod`, name, meta: 'm',
@@ -1868,7 +1869,7 @@ if (window.__api) {
 // --- the buttons the page builds as it goes also carry icons -------------------------------------
 if (window.__api) {
   console.log('\nicons on what the page builds:');
-  const settle = (ms = 80) => new Promise((r) => setTimeout(r, ms));
+  const settle = (ms = 80) => after(ms);
   await window.__api.switchTo('p-icons');
   $('playlistchip').click();
   await settle();
@@ -1888,7 +1889,7 @@ if (window.__api) {
 if (window.__api) {
   console.log('\nthe playlist sheet:');
   const { playlists } = await import(path.resolve('web/src/store.js'));
-  const settle = (ms = 80) => new Promise((r) => setTimeout(r, ms));
+  const settle = (ms = 80) => after(ms);
   const answers = { prompt: null, confirm: false };
   window.prompt = () => answers.prompt;
   window.confirm = () => answers.confirm;
@@ -1936,7 +1937,7 @@ if (window.__api) {
 if (window.__api) {
   console.log('\nediting a playlist:');
   const { playlists } = await import(path.resolve('web/src/store.js'));
-  const settle = (ms = 80) => new Promise((r) => setTimeout(r, ms));
+  const settle = (ms = 80) => after(ms);
   const saved = async (id) => ((await playlists.get(id))?.tracks ?? []).map((t) => t.url).join();
   const menuOf = (row) => { row.querySelector('.rowmenu').click(); return [...$('menu').querySelectorAll('button')]; };
 
@@ -2037,7 +2038,7 @@ if (window.__api) {
 if (window.__api) {
   console.log('\nticking rows:');
   const { playlists } = await import(path.resolve('web/src/store.js'));
-  const settle = (ms = 80) => new Promise((r) => setTimeout(r, ms));
+  const settle = (ms = 80) => after(ms);
   const urls = [1, 2, 3, 4].map((n) => `https://example.test/sel${n}.mod`);
   const menuItem = (row, label) => {
     row.querySelector('.rowmenu').click();
@@ -2130,7 +2131,7 @@ if (window.__api) {
 if (window.__api) {
   console.log('\nShare with Protracktor:');
   const api = window.__api;
-  const settle = () => new Promise((r) => setTimeout(r, 30));
+  const settle = () => after(30);
   const zlib = await import('zlib');
   const { playlists: saved } = await import(path.resolve('web/src/store.js'));
   const kept = 'https://modland.com/pub/modules/Coop/Alice%20%26%20Bob/together.mod';
@@ -2148,7 +2149,7 @@ if (window.__api) {
   check(copied.at(-1) === link && !$('snackbar').hidden && $('snacktext').textContent === 'Link copied'
         && $('snackundo').hidden,
     'the link is copied, and a snackbar says so, with nothing to press');
-  await new Promise((r) => setTimeout(r, 2600));
+  await after(2600);
   check($('snackbar').hidden, 'and goes by itself after two and a half seconds');
   check(link?.startsWith('https://przunk.github.io/Protracktor/src/#play:'),
     'the link points at the public page, wherever this one is served from, marked as one tune to play');
@@ -2293,7 +2294,7 @@ if (window.__api) {
 if (window.__api) {
   console.log('\nASMA:');
   const api = window.__api;
-  const settle = () => new Promise((r) => setTimeout(r, 30));
+  const settle = () => after(30);
   const { catalogue: store } = await import(path.resolve('web/src/store.js'));
   const names = [['asma/', ''], ['asma/Composers/', ''], ['asma/Composers/Aki/Robots.sap', 'SAP Robots'],
                  ['asma/Composers/Aki/Atari_Style.sap', 'SAP Style'], ['asma/Games/Boulder Dash (Tune 1).sap', 'SAP Boulder'],
@@ -2385,7 +2386,7 @@ if (window.__api) {
     };
   });
   $('playlistchip').click();
-  await new Promise((r) => setTimeout(r, 30));
+  await after(30);
   const first = $('playlistlist').children[0];
   check(first?.querySelector('.pname')?.textContent === 'From the phone' && first.querySelector('.pcount').textContent === '0',
     'with nothing stored, "From the phone" is still a choice rather than an empty sheet');
@@ -2404,7 +2405,7 @@ if (window.__api) {
   const sections = () => [...$('np-names').querySelectorAll('details')];
 
   open(`title\tnames\nformat\tProTracker MOD\nsamples\t3\nsample_names\tgreetings${us}${us}  to all\nmessage\tline one\n  line two`);
-  await new Promise((r) => setTimeout(r, 30));
+  await after(30);
   let found = sections();
   check(found.length === 1 && found[0].querySelector('summary').textContent === 'Sample names (3)'
         && found[0].querySelector('summary svg') && !found[0].open,
@@ -2417,15 +2418,15 @@ if (window.__api) {
     'and the field list keeps its count of samples and gains no names');
 
   open(`title\tx\ninstrument_names\tbass${us}lead\nsample_names\tbass${us}lead\nmessage\t`);
-  await new Promise((r) => setTimeout(r, 30));
+  await after(30);
   check(sections().length === 1 && sections()[0].textContent.startsWith('Instrument names (2)'),
     'one list where instruments and samples say the same');
   open(`title\tx\ninstrument_names\tbass${us}lead\nsample_names\tkick${us}snare${us}hat\nmessage\t`);
-  await new Promise((r) => setTimeout(r, 30));
+  await after(30);
   check(sections().map((d) => d.querySelector('summary').textContent).join() === 'Instrument names (2),Sample names (3)',
     'both where they differ, instruments first');
   open(`title\tsid\nformat\tPSID\nsample_names\t ${us} \nmessage\t`);
-  await new Promise((r) => setTimeout(r, 30));
+  await after(30);
   check(sections().length === 0, 'and nothing at all where every name is blank or there are none');
   api.onWorklet({ type: 'failed', reason: 'x' });
   check(sections().length === 0, 'a refusal clears them with the rest of Now Playing');
@@ -2435,7 +2436,7 @@ if (window.__api) {
 if (window.__api) {
   console.log('\nbrowsing an author preserves playback context:');
   const api = window.__api;
-  const settle = (ms = 80) => new Promise((resolve) => setTimeout(resolve, ms));
+  const settle = (ms = 80) => after(ms);
   const archive = await import(path.resolve('web/src/catalogue.js'));
   const { catalogue: store, playlists: saved } = await import(path.resolve('web/src/store.js'));
   const kept = 'https://example.test/kept.mod';
@@ -2527,7 +2528,7 @@ if (window.__api) {
     'a gear stands left of shuffle, with its icon');
   check(!gear.disabled, 'and answers whether or not anything is playing');
   gear.click();
-  await new Promise((r) => setTimeout(r, 40));
+  await after(40);
   check(!$('settings').hidden, 'pressing it opens the settings');
   const labels = [...$('settingsfields').querySelectorAll('dt')].map((n) => n.textContent);
   check(labels[0] === 'Decoders in this build' && labels.includes('Modland index') && labels.includes('ASMA index and archive')
@@ -2555,7 +2556,7 @@ if (window.__api) {
   check(sourcesButton?.querySelector('svg') && sourcesButton.textContent.trim() === 'Music sources',
     'Music sources is offered with its icon and its name');
   sourcesButton.click();
-  await new Promise((r) => setTimeout(r, 40));
+  await after(40);
   const webSources = (await import(path.resolve('web/src/rules.js')))
     .parseSources(fs.readFileSync('app/notices/sources.tsv', 'utf8'), false, 'web');
   const sourceRows = [...$('legalbody').querySelectorAll('.source')];
@@ -2569,9 +2570,9 @@ if (window.__api) {
     `Music sources lists the page's ${webSources.length} sources, each with a Website link carrying its mark`);
   $('legal').querySelector('[data-close]').click();
   gear.click();
-  await new Promise((r) => setTimeout(r, 40));
+  await after(40);
   notices.click();
-  await new Promise((r) => setTimeout(r, 40));
+  await after(40);
   const table = fs.readFileSync('app/notices/components.tsv', 'utf8');
   const webRows = (await import(path.resolve('web/src/rules.js'))).parseNotices(table, 'web');
   const rows = [...$('legalbody').querySelectorAll('.component')];
@@ -2579,20 +2580,20 @@ if (window.__api) {
         && rows.some((r) => r.textContent.startsWith('libopenmpt')) && !rows.some((r) => r.textContent.startsWith('UADE')),
     `the licences list what the page carries -- ${webRows.length} components, UADE not among them`);
   rows.find((r) => r.textContent.startsWith('Emscripten')).click();
-  await new Promise((r) => setTimeout(r, 40));
+  await after(40);
   check($('legalbody').querySelectorAll('pre').length === 3 && !$('legalback').hidden
         && $('legalback').querySelector('svg') && $('legalback').textContent.trim() === 'Back',
     'a component shows each of its licence texts, with Back to the list');
   $('legalback').click();
-  await new Promise((r) => setTimeout(r, 40));
+  await after(40);
   check($('legalbody').querySelectorAll('.component').length === webRows.length && $('legalback').hidden,
     'and Back returns to the list');
   $('legal').querySelector('[data-close]').click();
   check($('legal').hidden, 'Close shuts the licences');
   gear.click();
-  await new Promise((r) => setTimeout(r, 40));
+  await after(40);
   $('open-privacy').click();
-  await new Promise((r) => setTimeout(r, 40));
+  await after(40);
   const headings = [...$('legalbody').querySelectorAll('h3')].map((h) => h.textContent);
   check(!$('legal').hidden && $('legaltitle').textContent === 'Privacy policy'
         && headings[0] === 'Who is responsible' && headings.at(-1) === 'Changes'
@@ -2601,7 +2602,7 @@ if (window.__api) {
   $('legal').querySelector('[data-close]').click();
   check($('legal').hidden, 'and Close shuts it');
   gear.click();
-  await new Promise((r) => setTimeout(r, 40));
+  await after(40);
   $('settings').querySelector('[data-close]').click();
   check($('settings').hidden, 'and Close shuts the settings');
 }
@@ -2649,7 +2650,7 @@ if (window.__api) {
   check(offer && offer.querySelector('.bheld svg') && offer.querySelector('.bdl svg'),
     'Browse offers the song metadata under the catalogues, with its mark and its button');
   $('tab-settings').click();
-  await new Promise((r) => setTimeout(r, 40));
+  await after(40);
   const labels = [...$('settingsfields').querySelectorAll('dt')].map((n) => n.textContent);
   // W10: Settings lists it with the other downloads, and deletes it -- after asking, as the phone does.
   const settingsRow = () => [...$('settingsfields').querySelectorAll('dt')].find((n) => n.textContent === 'Song metadata');
@@ -2661,13 +2662,13 @@ if (window.__api) {
   let asked = '';
   window.confirm = (text) => { asked = text; return false; };
   remove.click();
-  await new Promise((r) => setTimeout(r, 60));
+  await after(60);
   check(asked.startsWith('Delete the Song metadata?') && asked.includes('no length, author or year')
         && (await archive.songMetadataMeta())?.tunes === 1,
     'Delete asks first, saying what will be missing, and No keeps it');
   window.confirm = () => true;
   settingsRow().nextElementSibling.querySelector('button').click();
-  await new Promise((r) => setTimeout(r, 60));
+  await after(60);
   check(!(await archive.songMetadataMeta()) && (await archive.songMetadataFor(bytes)) === null
         && $('snacktext').textContent === 'Song metadata deleted'
         && settingsRow().nextElementSibling.textContent.startsWith('not downloaded'),
@@ -2683,7 +2684,7 @@ if (window.__api) {
 if (window.__api) {
   console.log('\nadd to playlist, from one row:');
   const api = window.__api;
-  const settle = () => new Promise((r) => setTimeout(r, 30));
+  const settle = () => after(30);
   const { playlists: saved } = await import(path.resolve('web/src/store.js'));
   await saved.save({ id: 'p-target-row', name: 'Elsewhere', tracks: [], index: 0 });
   await saved.save({ id: 'p-source-row', name: 'Here', tracks: [], index: 0 });
@@ -2720,7 +2721,7 @@ if (window.__api) {
 if (window.__api) {
   console.log('\nmore from this author:');
   const api = window.__api;
-  const settle = () => new Promise((r) => setTimeout(r, 30));
+  const settle = () => after(30);
   const item = () => [...$('menu').children].find((b) => b.textContent === 'More from this author');
 
   api.setQueue([{ url: 'https://modland.com/pub/modules/Protracker/4-Mat/one.mod', name: 'one.mod',
@@ -2832,21 +2833,21 @@ if (window.__api) {
     for (const c of cases) {
       const count = Number(c.tracks);
       window.__api.receive({ queue: Array.from({ length: count }, (_, i) => ({ url: `https://example.org/shuffle/${i}.mod`, title: `t${i}` })), index: 0 });
-      await new Promise((r) => setTimeout(r, 20));
+      await after(20);
       const want = c.repeat === 'all' ? 'Repeat all' : 'Repeat off';
       for (let i = 0; i < 3 && $('repeat').title !== want; i++) $('repeat').click();
       if (!$('shuffle').classList.contains('on')) $('shuffle').click();
       // Something played before the tap, so "back stops at the tapped tune" has something to refuse.
       const rows = () => window.document.querySelectorAll('#queue li');
       rows()[(Number(c.tapped) + 1) % count].click();
-      await new Promise((r) => setTimeout(r, 20));
+      await after(20);
       rows()[Number(c.tapped)].click();
-      await new Promise((r) => setTimeout(r, 20));
+      await after(20);
       const tapTransport = async (id) => {
         $(id).dispatchEvent(new window.Event('pointerdown'));
         $(id).dispatchEvent(new window.Event('pointerup'));
         $(id).click();
-        await new Promise((resolve) => setTimeout(resolve, 5));
+        await after(5);
       };
       const firstBack = $('prev').disabled ? null : true;
       const second = $('next').disabled ? null : true;
@@ -2855,7 +2856,7 @@ if (window.__api) {
       const backToTapped = second == null || window.__api.indexNow() === Number(c.tapped);
       // A new explicit start establishes the permutation being walked in this scenario.
       rows()[Number(c.tapped)].click();
-      await new Promise((resolve) => setTimeout(resolve, 10));
+      await after(10);
       const played = [Number(c.tapped)];
       while (!$('next').disabled && played.length < count * 3) {
         await tapTransport('next');
@@ -3295,7 +3296,7 @@ if (window.__api?.catalogueStore) {
 if (window.__api) {
   console.log('\nthe empty playlist:');
   const api = window.__api;
-  const settle = () => new Promise((r) => setTimeout(r, 60));
+  const settle = () => after(60);
   const store = api.catalogueStore;
   if (api.awayState()) api.endSession();
   if (api.randomState()) api.endRandom();
@@ -3353,13 +3354,13 @@ if (window.__api) {
   api.setQueue(['https://modland.com/pub/modules/Protracker/4-Mat/seek.mod']);
   api.onWorklet({ type: 'opened', duration: 240, subsongs: 1, canSeek: true, preferredRate: 44100, rate: 44100,
                   describe: 'title\tseek test\nseekable\t1', current: 0 });
-  await new Promise((r) => setTimeout(r, 30));
+  await after(30);
   $('seek').value = 750;
   $('seek').onchange();
   api.onWorklet({ type: 'position', seconds: 12 });
   check($('seek').value === '750' && !$('elapsed').classList.contains('seeking'),
     'the bar stays where it was let go, and a quick seek shows no spinner');
-  await new Promise((r) => setTimeout(r, 350));
+  await after(350);
   check($('elapsed').classList.contains('seeking') && $('elapsed').getAttribute('aria-label') === 'Seeking',
     'a seek still running after 300 ms shows a spinner where the time was, named for a screen reader');
   api.onWorklet({ type: 'seeked', seconds: 180 });
@@ -3389,7 +3390,7 @@ if (window.__api) {
 // --- the page's source, and what pairing sends (2026-09-22) -------------------------------------
 if (window.__api) {
   console.log('\nsource and pairing notices:');
-  const settle = () => new Promise((r) => setTimeout(r, 60));
+  const settle = () => after(60);
   const source = $('open-source');
   check(source?.querySelector('svg') && source.textContent.trim() === 'Source code'
         && source.href.startsWith('https://github.com/przunk/protracktor'),
@@ -3447,7 +3448,7 @@ if (window.__api) {
       check($('title').textContent === entry.name, `the display title stays visible for ${expected}`);
       api.onWorklet({ type: 'opened', describe: `title\t${entry.name}`, duration: 30,
         subsongs: 1, current: 0, preferredRate: 44100, rate: 44100, canSeek: true });
-      await new Promise((resolve) => setTimeout(resolve, 20));
+      await after(20);
       const recorded = (await played.recent()).find((row) => row.url === entry.url);
       check(recorded?.file === expected, `History retains the decoder filename ${expected}`);
 
@@ -3476,7 +3477,7 @@ if (window.__api) {
 if (window.__api) {
   console.log('\nBrowse as the phone draws it:');
   const api = window.__api;
-  const settle = () => new Promise((r) => setTimeout(r, 60));
+  const settle = () => after(60);
   const store = api.catalogueStore;
   await store.clear('modland:');
   await store.clear('asma:');
@@ -3548,7 +3549,7 @@ if (window.__api?.editorNow) {
   console.log('\nindependent editor and playback:');
   const api = window.__api;
   const store = api.storeNow;
-  const settle = (ms = 70) => new Promise((resolve) => setTimeout(resolve, ms));
+  const settle = (ms = 70) => after(ms);
   const tap = (button) => {
     button.dispatchEvent(new window.Event('pointerdown'));
     button.dispatchEvent(new window.Event('pointerup'));
@@ -3707,7 +3708,7 @@ if (window.__api?.editorNow) {
   console.log('\neditor failures and incoming source ownership:');
   const api = window.__api;
   const store = api.storeNow;
-  const settle = (ms = 80) => new Promise((resolve) => setTimeout(resolve, ms));
+  const settle = (ms = 80) => after(ms);
   const mine = [{ url: 'https://example.test/ownership/kept.mod', name: 'kept.mod' }];
   await store.save({ id: 'own-failure', name: 'Keep this playlist', tracks: mine, index: 0 });
   await api.choosePlaylist('own-failure');
@@ -3796,7 +3797,7 @@ if (window.__api?.editorNow) {
   console.log('\nplaylist document actions during pending writes:');
   const api = window.__api;
   const store = api.storeNow;
-  const settle = () => new Promise((resolve) => setTimeout(resolve, 100));
+  const settle = () => after(100);
   const tracks = [1, 2, 3].map((n) => ({ url: `https://example.test/document/${n}.mod`, name: `${n}.mod` }));
   await store.save({ id: 'own-document', name: 'Before rename', tracks, index: 0 });
   await api.choosePlaylist('own-document');

@@ -1,5 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Przunk
 // SPDX-License-Identifier: GPL-3.0-or-later
+import { after } from './fixtures/page-wait.mjs';
 
 /** Legacy duplicate playlists through actual row/menu/Undo events and the production ESM graph. */
 export async function verify({ window, check }) {
@@ -9,7 +10,7 @@ export async function verify({ window, check }) {
   const until = async condition => {
     for (let n = 0; n < 400; n++) {
       if (condition()) return true;
-      await new Promise(resolve => setTimeout(resolve, 5));
+      await after(5);
     }
     return false;
   };

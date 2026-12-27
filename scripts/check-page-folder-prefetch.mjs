@@ -1,10 +1,11 @@
 // SPDX-FileCopyrightText: 2026 Przunk
 // SPDX-License-Identifier: GPL-3.0-or-later
+import { after } from './fixtures/page-wait.mjs';
 
 /** Folder data spending, progress and cancellation through real Browse/Settings controls. */
 export default async function checkFolderPrefetch({ window, check }) {
   const api = window.__api, { document } = window, $ = (id) => document.getElementById(id);
-  const pause = (ms = 15) => new Promise((done) => setTimeout(done, ms));
+  const pause = (ms = 15) => after(ms);
   const until = async (predicate) => { for (let i = 0; i < 300; i++) { if (await predicate()) return true; await pause(); } return false; };
   const archive = window.__archive, paths = ['a', 'b', 'c', 'd', 'e'].map((name) => `Protracker/AheadAuthor/${name}.mod`);
   const urls = paths.map((path) => archive.fileUrlFor(path)), requests = [], releases = new Map();

@@ -1,10 +1,11 @@
 // SPDX-FileCopyrightText: 2026 Przunk
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Actual Queue-header counterparts of the guarded native source-read/save scenarios.
+import { after } from './fixtures/page-wait.mjs';
 export default async function checkSourceSaves({ window, check }) {
   const api = window.__api;
   const $ = (id) => window.document.getElementById(id);
-  const settle = (ms = 90) => new Promise((resolve) => setTimeout(resolve, ms));
+  const settle = (ms = 90) => after(ms);
   const store = api.storeNow;
   const originalSave = store.save, originalGet = store.get;
   const source = ['a0', 'a1'].map((name) => ({ name, url: `https://example.test/source-save/${name}.mod` }));

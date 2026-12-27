@@ -1,12 +1,13 @@
 // SPDX-FileCopyrightText: 2026 Przunk
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Physical page events complement the Android-derived schedule/controller fixtures.
+import { after } from './fixtures/page-wait.mjs';
 export default async function checkQueueView({ window, check }) {
   const $ = (id) => window.document.getElementById(id);
   check(!!$('showqueue') && !!$('playback-panel'), 'the shared dock exposes a separate Queue panel');
   if (!$('showqueue') || !$('playback-panel')) return;
   const api = window.__api;
-  const settle = (ms = 60) => new Promise((resolve) => setTimeout(resolve, ms));
+  const settle = (ms = 60) => after(ms);
   const pointer = (node, type, x, y) => {
     const event = new window.MouseEvent(type, { bubbles: true, cancelable: true, clientX: x, clientY: y, button: 0 });
     Object.defineProperty(event, 'pointerId', { value: 29 });

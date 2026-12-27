@@ -1,10 +1,11 @@
 // SPDX-FileCopyrightText: 2026 Przunk
 // SPDX-License-Identifier: GPL-3.0-or-later
+import { after } from './fixtures/page-wait.mjs';
 
 /** Native cache/OnPhone rules through real row, player and Settings actions. */
 export default async function checkMusicCache({ window, check }) {
   const { document } = window, api = window.__api, $ = (id) => document.getElementById(id), music = api.musicNow();
-  const settle = (ms = 15) => new Promise((done) => setTimeout(done, ms));
+  const settle = (ms = 15) => after(ms);
   const until = async (predicate) => { for (let n = 0; n < 300; n++) { if (await predicate()) return true; await settle(); } return false; };
   const url = 'https://modland.com/pub/modules/Protracker/CacheAuthor/cache.mod';
   const payload = new Uint8Array(64); payload[0] = 31; payload[63] = 97;

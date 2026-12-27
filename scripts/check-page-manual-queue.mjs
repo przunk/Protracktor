@@ -1,6 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Przunk
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Actual page/MessagePort counterparts of Android ManualQueueControllerTest.
+import { after } from './fixtures/page-wait.mjs';
 import { decoderOpenAfter } from './fixtures/page-playback.mjs';
 import { played, catalogue } from '../web/src/store.js';
 import * as archive from '../web/src/catalogue.js';
@@ -10,7 +11,7 @@ export default async function checkManualQueue({ window, check }) {
   console.log('\nmanual queue through page actions:');
   const api = window.__api;
   const $ = (id) => window.document.getElementById(id);
-  const settle = (ms = 60) => new Promise((resolve) => setTimeout(resolve, ms));
+  const settle = (ms = 60) => after(ms);
   const command = () => window.__toWorklet.filter((message) => message.type === 'open').at(-1);
   const opens = () => window.__toWorklet.filter((message) => message.type === 'open').length;
   const tap = (id) => decoderOpenAfter(window, () => {
