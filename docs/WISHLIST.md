@@ -177,8 +177,8 @@ things at once, what plays and that playback goes on from there, so only the lis
 - The row the playlist or Random goes on from keeps its icon and says "Goes on from here", at the start of its line;
   "Context position" stood at the end, where a narrow row cut it off.
 
-If Random's record holds the tune twice, the first of the two rows is marked. The web page is as it was. **Not checked:** the
-phone; merged before a result from it was reported.
+If Random's record holds the tune twice, the first of the two rows is marked. The web page is as it was. **On the phone,
+2026-12-27:** it looks and works well, as I reported.
 
 ## B81. AMP's next tunes fetched ahead, like the other archives' — merged into develop 2026-12-23, checked on the phone, decided 2026-12-23
 
