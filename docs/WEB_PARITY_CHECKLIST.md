@@ -27,7 +27,7 @@ result. [Accepted B55 contract and evidence](PLAYLIST_SEARCH.md).
 
 ## The app's layout — 2026-12-27 (B87)
 
-Built on `feature/web-as-the-app`; nothing here has been tried in a phone's browser. To look at there:
+Merged into develop on 2026-12-27; nothing here has been tried in a phone's browser. To look at there:
 
 1. **The bar:** each place opens and is marked; More opens Pair, Paste and Settings, and closing one returns where it was opened.
 2. **A notice:** remove a row; the dock says so with Undo. Push it sideways: it goes. The browser's own back gesture must not start.

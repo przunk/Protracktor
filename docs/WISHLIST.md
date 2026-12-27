@@ -10,7 +10,7 @@ been overtaken by work already done, it says so.
 
 ---
 
-## B87. The web page looks and works like the app — built on `feature/web-as-the-app` 2026-12-27, asked for 2026-12-27
+## B87. The web page looks and works like the app — merged into develop 2026-12-27, asked for 2026-12-27
 
 I asked for the page to be brought to the app's behaviour and appearance: it had kept the layout from before the redesign
 (B63), and its lists still showed paths and file names.
@@ -26,7 +26,7 @@ I asked for the page to be brought to the app's behaviour and appearance: it had
 
 **Different from the app, on purpose or for now:** the dock stays under Now Playing and does not collapse; volume has on and off,
 not the app's three choices; a file kept in the browser gets its title when it is played, not when its folder is opened (B85);
-a queued tune is not marked in its list (B82, which waits for its merge). The floating controls and the alarms are the app's alone.
+a queued tune is not marked in its list (B82). The floating controls and the alarms are the app's alone.
 
 **Checked on the computer:** the page's checks, among them `check-page-app-shell.mjs` and `check-track-row.mjs`, and pictures
 from Chromium in five sizes, light and dark, in English and Polish. The whole run on `411c0cce`: 2,042 app tests, lint and
@@ -158,7 +158,7 @@ once each in the app and six more in the engine, the phone's player and the page
 **On the phone** (1.15.0 build 1807, `3e3185dc`, 2026-12-24) I found Random and Browse right. I did not know how to try
 Search and took it as done.
 
-## B82. A queued tune marked in the list it came from — built on `feature/b82-queued-tune-in-its-list`, waits for the phone; raised 2026-12-23, accepted 2026-12-26
+## B82. A queued tune marked in the list it came from — merged into develop 2026-12-27, raised 2026-12-23, accepted 2026-12-26
 
 Raised by me on 2026-12-23: a playlist highlights the row that plays, and the highlight moves on with Next. When Next
 takes a tune from the queue, nothing in the playlist is highlighted any more, only the row in the queue. If the tune
@@ -177,7 +177,8 @@ things at once, what plays and that playback goes on from there, so only the lis
 - The row the playlist or Random goes on from keeps its icon and says "Goes on from here", at the start of its line;
   "Context position" stood at the end, where a narrow row cut it off.
 
-If Random's record holds the tune twice, the first of the two rows is marked. The web page is as it was.
+If Random's record holds the tune twice, the first of the two rows is marked. The web page is as it was. **Not checked:** the
+phone; merged before a result from it was reported.
 
 ## B81. AMP's next tunes fetched ahead, like the other archives' — merged into develop 2026-12-23, checked on the phone, decided 2026-12-23
 
