@@ -120,7 +120,7 @@ and whether its map is newer than the one of 2026-11-22.
 **Closed 2026-12-05:** the phone was running an older build than APK 1709, as I found in Settings → About;
 with 1709 the folders are there, MTM among them.
 
-## C161 Damaged files crash decoders, and stop UADE for good — **fixed on `fix/c161-damaged-files`, found 2026-12-26; waits for the phone**
+## C161 Damaged files crash decoders, and stop UADE for good — **fixed and merged into develop 2026-12-27, found 2026-12-26; not yet tried on a phone**
 
 **Found by the agent** with `scripts/probe-damaged-files.sh`: the whole engine built for the computer with AddressSanitizer,
 given tunes of the formats the app plays, as they are and with damage in them (bits changed, counts at their limits,
@@ -157,11 +157,12 @@ Each of the 281 files kept from these hunts and one before them now passes, the 
 hundred times its speed, included. **Good files sound the same:** 827 tunes were rendered before and after for about
 half a minute each, with a change of tune and a seek, and every sample is equal (the C64's with the clock held still,
 because its emulator draws its start from it; one UADE tune differs from itself on every run, in the old engine too).
-**Not checked:** the phone. The hunts run on Intel, not ARM, and find what they happen upon; none is a proof that nothing is left.
+**The full run** on `b0e71c72` (APK 1846): 2,041 app tests, lint and all other checks passed. I decided to merge before the
+phone check, which comes before a release. **Not checked:** the phone. The hunts run on Intel, not ARM, and find what they happen upon; none is a proof that nothing is left.
 
 libopenmpt (MOD, XM, S3M, IT and more), minimp3 and the N64 decoder had nothing to correct.
 
-## C160 A file that takes its decoder down, in the open playlist, ends the app at every start — **fixed on `fix/c160-playlist-crashing-file`, found 2026-12-26**
+## C160 A file that takes its decoder down, in the open playlist, ends the app at every start — **fixed and merged into develop 2026-12-27, found 2026-12-26; not yet tried on a phone**
 
 **Found by the agent** while B85 (titles without playing) was built; no such file was reported. The open playlist reads the
 titles of its files nobody has played: at every start of the app and every change of playlist, without a press, while
@@ -961,7 +962,7 @@ platforms or a kind change, blanking the rows while asking, letting typing leave
 or recording a re-run as a recent search each fails a check. **Not checked:** the phone and a
 browser by hand.
 
-## C133 The page checks fail intermittently — **mechanism found and mostly fixed on `fix/c133-page-checks`, 2026-12-27**; found 2026-11-07
+## C133 The page checks fail intermittently — **mechanism found and mostly fixed, merged into develop 2026-12-27**; found 2026-11-07
 
 Running `node scripts/check-page.mjs` repeatedly on an otherwise idle machine, a run now and then
 fails in a section unrelated to anything changed, and the next run passes. On develop (`a5e3a1ea`'s
