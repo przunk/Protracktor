@@ -726,10 +726,12 @@ fun ProtracktorApp(
                         onHistoryQueryChange = viewModel::setHistoryQuery,
                         // Marks the row you are hearing. Browse plays through the results queue, so the
                         // current track is the queue's, not the playlist's.
-                        playingId = state.current?.id?.takeUnless { state.manualCurrent },
+                        playingId = if (state.manualCurrent) state.schedule.queuedFrom(SessionSource.listOn(browse)) else state.current?.id,
+                        playingFromQueue = state.manualCurrent,
                         // What is being fetched, so its row says so by breathing (`docs/WISHLIST.md` B32).
-                        loadingId = state.current?.id?.takeIf { state.loadingShown && !state.manualCurrent },
-                        onEnqueue = { track -> viewModel.enqueueTrack(track, browse.domain == BrowseDomain.HISTORY) },
+                        loadingId = (if (state.manualCurrent) state.schedule.queuedFrom(SessionSource.listOn(browse)) else state.current?.id)
+                            ?.takeIf { state.loadingShown },
+                        onEnqueue = { track -> viewModel.enqueueTrack(track, browse.domain == BrowseDomain.HISTORY, SessionSource.listOn(browse)) },
                         // Whose folder, while the dice waits under it — from the moment the jump lands,
                         // not only once something here is playing.
                         digressionAuthor = browse.openAuthor
@@ -757,7 +759,7 @@ fun ProtracktorApp(
                         onReroll = viewModel::playRandom,
                         onIncludeHeard = { viewModel.setRandomUnheard(false); viewModel.playRandom() },
                         onPickDownloads = { choosingDownloads = true },
-                        onEnqueue = { viewModel.enqueueTrack(it) },
+                        onEnqueue = { viewModel.enqueueTrack(it, list = QueueSource.RANDOM_LIST) },
                         onUseForAlarms = (viewModel::useForAlarms).takeIf { com.przunk.protracktor.alarms.api.MusicAlarms.enabled },
                         onRemoveAt = viewModel::removeRandomAt,
                         onFilter = { choosingRandomScope = true },
@@ -778,7 +780,7 @@ fun ProtracktorApp(
                         onPlayAt = { index -> finishPlaylistEditing(); viewModel.playAt(index) },
                         onRemoveAt = viewModel::removeTrack,
                         onMove = viewModel::moveTrack,
-                        onEnqueue = { viewModel.enqueueTrack(it) },
+                        onEnqueue = { viewModel.enqueueTrack(it, list = QueueSource.Playlist(state.activePlaylistId)) },
                         onUseForAlarms = (viewModel::useForAlarms).takeIf { com.przunk.protracktor.alarms.api.MusicAlarms.enabled },
                         onShowNeighbours = viewModel::showNeighboursOf,
                         onShareFile = viewModel::shareFiles,

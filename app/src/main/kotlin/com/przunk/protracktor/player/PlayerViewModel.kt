@@ -194,7 +194,8 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application) 
     }
     fun removeRandomAt(index: Int) = controller.removeRandomAt(index)
 
-    fun enqueueTrack(track: TrackRef, fromHistory: Boolean = false) = controller.enqueueTrack(track, fromHistory)
+    fun enqueueTrack(track: TrackRef, fromHistory: Boolean = false, list: QueueSource? = null) =
+        controller.enqueueTrack(track, fromHistory, list)
     fun clearQueue() = controller.clearQueue()
     fun removePendingRequest(id: Long) = controller.removePendingRequest(id)
     fun movePendingRequest(id: Long, targetId: Long) = controller.movePendingRequest(id, targetId)

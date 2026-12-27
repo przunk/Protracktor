@@ -43,6 +43,7 @@ import com.przunk.protracktor.player.LearnedTitles
 import com.przunk.protracktor.player.PlaybackRow
 import com.przunk.protracktor.player.PlayerUiState
 import com.przunk.protracktor.player.TrackRowText
+import com.przunk.protracktor.player.asList
 import com.przunk.protracktor.player.QueueSource
 import com.przunk.protracktor.player.QueueSourceNavigation
 import com.przunk.protracktor.player.RepeatMode
@@ -55,7 +56,7 @@ import com.przunk.protracktor.player.TrackRef
 fun QueueScreen(
     state: PlayerUiState,
     onPlay: (Long) -> Unit,
-    onEnqueue: (TrackRef, Boolean) -> Unit,
+    onEnqueue: (TrackRef, Boolean, QueueSource?) -> Unit,
     onPlayPending: (Long) -> Unit,
     onRemovePending: (Long) -> Unit,
     onRemoveContext: (Long) -> Unit,
@@ -111,7 +112,7 @@ fun QueueScreen(
                 val dragging = manual != null && reorder.draggedId == manual.request.id
                 val infoLabel = stringResource(R.string.queue_info_request, track.displayTitle)
                 val rowColor = if (row.playing) MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.surface
-                QueueSwipeRow(onAdd = { onEnqueue(track, fromHistory) },
+                QueueSwipeRow(onAdd = { onEnqueue(track, fromHistory, if (manual != null) manual.request.list else active.source.asList()) },
                     canSwipe = { reorder.draggedId == null },
                     onRemove = { when (row) {
                         is PlaybackRow.Manual -> onRemovePending(row.request.id)

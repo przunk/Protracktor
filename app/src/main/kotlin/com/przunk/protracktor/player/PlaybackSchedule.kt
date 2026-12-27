@@ -2,8 +2,11 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 package com.przunk.protracktor.player
 
-/** Identity belongs to a deliberate occurrence, never to its file. */
-data class ManualRequest(val id: Long, val track: TrackRef, val fromHistory: Boolean = false)
+/**
+ * Identity belongs to a deliberate occurrence, never to its file. [list] is the list it was queued from,
+ * for that list to mark the row while the tune plays (B82); null where there is no such list.
+ */
+data class ManualRequest(val id: Long, val track: TrackRef, val fromHistory: Boolean = false, val list: QueueSource? = null)
 
 data class PlaybackOccurrence(
     val id: Long, val track: TrackRef, val context: ActiveQueue, val request: ManualRequest? = null,
@@ -42,8 +45,19 @@ data class PlaybackSchedule(
     val generation: Long = 0,
     val removal: PendingRemoval? = null,
 ) {
-    fun enqueue(track: TrackRef, fromHistory: Boolean = false) =
-        copy(pending = pending + ManualRequest(nextId, track, fromHistory), nextId = nextId + 1)
+    fun enqueue(track: TrackRef, fromHistory: Boolean = false, list: QueueSource? = null) =
+        copy(pending = pending + ManualRequest(nextId, track, fromHistory, list), nextId = nextId + 1)
+
+    /**
+     * The tune that plays from the queue and was put there from [list], by its id; null for every other
+     * list, those that hold the same file included (B82).
+     */
+    fun queuedFrom(list: QueueSource?): String? {
+        val request = current?.takeUnless { consumed }?.request ?: return null
+        val from = request.list
+        val same = if (from is QueueSource.Playlist && list is QueueSource.Playlist) from.id == list.id else from != null && from == list
+        return request.track.id.takeIf { same }
+    }
 
     /** Only waiting occurrences move; neither source positions nor the actual file participate. */
     fun moveRequest(id: Long, targetId: Long): PlaybackSchedule {

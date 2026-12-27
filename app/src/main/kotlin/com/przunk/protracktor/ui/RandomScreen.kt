@@ -31,6 +31,7 @@ import com.przunk.protracktor.player.LearnedTitles
 import com.przunk.protracktor.player.PlayerUiState
 import com.przunk.protracktor.player.Platforms
 import com.przunk.protracktor.player.RandomScope
+import com.przunk.protracktor.player.QueueSource
 import com.przunk.protracktor.player.TrackRef
 
 /**
@@ -119,12 +120,15 @@ fun RandomScreen(
         val shownPicks = remember(state.randomPicks, state.learnedTitles, state.learnedLengths) {
             state.randomPicks.map { LearnedTitles.display(it, state.learnedTitles, state.learnedLengths) }
         }
+        val queuedIndex = state.schedule.queuedFrom(QueueSource.RANDOM_LIST)
+            ?.let { id -> shownPicks.indexOfFirst { it.id == id }.takeIf { i -> i >= 0 } }
         PlaylistBody(
             tracks = shownPicks,
             listenedIds = state.listenedIds,
             listState = listState,
             currentIndex = state.sourcePlaybackIndex.takeIf { state.randomMode },
             contextIndex = state.randomIndex.takeIf { it >= 0 && state.randomMode && state.manualCurrent },
+            queuedIndex = queuedIndex,
             onEnqueue = onEnqueue,
             onUseForAlarms = onUseForAlarms,
             onPlayAt = onPlayAt,
@@ -153,7 +157,7 @@ fun RandomScreen(
             // The cursor, not the track: the record can hold one tune twice, and moving between
             // the two copies must still count as moving. Keeping the row on screen lives in
             // `PlaylistBody` now, shared with every other list (`KeepRowInView`).
-            followKey = state.randomIndex,
+            followKey = state.randomIndex to queuedIndex,
         )
     }
 }

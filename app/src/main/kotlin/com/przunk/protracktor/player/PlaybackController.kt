@@ -3721,12 +3721,12 @@ class PlaybackController private constructor(private val context: Context) {
         readAhead.clear()
     }
 
-    fun enqueueTrack(ref: TrackRef, fromHistory: Boolean = false) {
+    fun enqueueTrack(ref: TrackRef, fromHistory: Boolean = false, list: QueueSource? = null) {
         if (CatalogueRetention.blocksReference(ref.id)) {
             _state.update { it.copy(message = Message(localized.getString(R.string.notice_amp_disabled), failure = true)) }
             return
         }
-        _state.update { it.copy(schedule = it.schedule.enqueue(ref, fromHistory),
+        _state.update { it.copy(schedule = it.schedule.enqueue(ref, fromHistory, list),
             message = Message(localized.getString(R.string.notice_queued_track, ref.displayTitle))) }
         prefetchUpcoming()
     }

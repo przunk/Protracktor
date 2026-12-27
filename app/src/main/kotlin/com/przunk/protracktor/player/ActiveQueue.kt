@@ -9,6 +9,23 @@ sealed interface QueueSource {
     data class Collection(val origin: SessionSource) : QueueSource
     data class Random(val session: Long) : QueueSource
     data object External : QueueSource
+
+    companion object {
+        /** The Random record as a list on the screen, whichever session it holds: a new one brings new rows. */
+        val RANDOM_LIST: QueueSource = Random(0)
+    }
+}
+
+/** The list on the screen this source is played from (B82). */
+fun QueueSource.asList(): QueueSource? = when (this) {
+    QueueSource.None, QueueSource.External -> null
+    is QueueSource.Playlist -> this
+    is QueueSource.Random -> QueueSource.RANDOM_LIST
+    is QueueSource.Collection -> QueueSource.Collection(when (val from = origin) {
+        is SessionSource.Search -> SessionSource.Search("")
+        is SessionSource.Found -> SessionSource.Found(from.place, "")
+        is SessionSource.Folder, SessionSource.History -> from
+    })
 }
 
 sealed interface QueueStep {
