@@ -1,2 +1,3 @@
-Poprawki: aplikacja mogła się nagle zamknąć przy szybkim przełączaniu utworów. Prawdopodobna przyczyna jest znaleziona i usunięta.
-Nowe: po awarii aplikacja mówi, co się stało, i pozwala skopiować raport. Nic nie wysyła się samo.
+Nowe: utwór grany z kolejki jest podświetlony na liście, z której go dodano.
+Lepiej: „Stąd dalej” pokazuje, od którego miejsca playlista zagra po kolejce.
+Poprawki: wiele uszkodzonych plików, które mogły zamknąć aplikację albo wczytywać się bez końca, kończy się teraz błędem. Jeśli plik z playlisty zamknie aplikację, nie zrobi tego już przy każdym starcie.

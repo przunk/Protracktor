@@ -1,2 +1,3 @@
-Fixed: the app could close suddenly when skipping tunes quickly. The likely cause is found and removed.
-New: after a crash the app says what happened and lets you copy a report. Nothing is sent by itself.
+New: a tune playing from the queue is highlighted in the list you added it from.
+Better: "Goes on from here" shows where a playlist continues after the queue.
+Fixed: many damaged files that could close the app or load forever now give an error instead. If a file in your playlist does close the app, it no longer does so at every start.
