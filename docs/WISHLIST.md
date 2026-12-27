@@ -10,6 +10,27 @@ been overtaken by work already done, it says so.
 
 ---
 
+## B88. Tunes in the online catalogues sorted by when they were made — raised 2026-12-28, not started
+
+Raised by me on 2026-12-28: in an online catalogue, sort the tunes by the date they were made.
+
+**What is known today.** A year comes from the file itself (SID, SAP, SNDH, some IT and S3M) or, for the formats that cannot
+carry one, from the song metadata, which is looked up by a hash of the file's contents (B20). A catalogue's index gives
+a path and a size, no hash, so the app learns a year only after it has the file. In a folder that was never opened no
+row could be placed.
+
+**Ways to do it, to be decided:**
+
+1. **A table of our own, path to year,** made on the computer by walking a catalogue once, and downloaded with the song
+   metadata. The walk is the one B36 (our own lengths) needs, so one pass could serve both. Every folder sorts at once.
+2. **Only from what the phone has,** the rest after it, without a year. No new data, but the order changes as files arrive.
+
+The first is recommended. Even so most tunes have no year: on 2026-09-07 the song metadata gave one to 67,601 of the Modland
+files the app plays, and it is a year, not a day. Those without one need a place of their own, at the end and marked.
+
+**Open:** a year alone, or author and then year; newest or oldest first; whether it is a choice in each folder or a setting;
+and whether Search and History get it too.
+
 ## B87. The web page looks and works like the app — merged into develop 2026-12-27, asked for 2026-12-27
 
 I asked for the page to be brought to the app's behaviour and appearance: it had kept the layout from before the redesign
