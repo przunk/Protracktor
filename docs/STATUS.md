@@ -253,7 +253,8 @@ The access itself still has to be given after every APK; `adb install` does not 
 the screen in `AlarmManagementUiTest`; ten breakages, every one noticed.
 **On the phone**, 2026-12-26: the notice came after the installation and led to the setting. With the screen off the alarm
 opened in full screen; with the screen on it came as a notification, and a tap opened it. That is how Android shows a
-full-screen alert to somebody using the phone. **Not recorded:** an alarm ringing while the access is still off.
+full-screen alert to somebody using the phone. 2026-12-27, with the access off: the alarm came as a notification, and a tap
+opened it in full screen. Nothing of this is left unchecked.
 
 ## C157 With "Play every tune in a file" on, a file that starts at a later tune leaves out the ones before it — fixed, merged into develop and checked on the phone 2026-12-25, found 2026-12-23
 
