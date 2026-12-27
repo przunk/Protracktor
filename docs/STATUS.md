@@ -120,6 +120,65 @@ and whether its map is newer than the one of 2026-11-22.
 **Closed 2026-12-05:** the phone was running an older build than APK 1709, as I found in Settings → About;
 with 1709 the folders are there, MTM among them.
 
+## C161 Damaged files crash decoders, and stop UADE for good — **fixed on `fix/c161-damaged-files`, found 2026-12-26; waits for the phone**
+
+**Found by the agent** with `scripts/probe-damaged-files.sh`: the whole engine built for the computer with AddressSanitizer,
+given tunes of the formats the app plays, as they are and with damage in them (bits changed, counts at their limits,
+pieces missing or doubled, the end cut off). None of the files as they are did anything wrong.
+
+| Decoder | What happened | On a phone |
+| --- | --- | --- |
+| HivelyTracker (AHX, HVL) | tables were read with an index straight from the file, or after a jump past the end | crash |
+| libsidplayfp (SID) | sound was **written** past its buffer: a call is counted in events, and when the C64's processor has stopped they last longer than the buffer was made for | damaged memory, a crash later |
+| game-music-emu: VGM, GYM | the stream was followed past the end of the file; a loop with no time in it went round for ever; a write to a YM2612 the header does not name went to a chip nobody had set up | crash |
+| game-music-emu: AY | a block was copied from an address that is none, texts were read past the file, the sound chip was written to at a register nobody had chosen | crash, damaged memory |
+| game-music-emu: NSF, SPC, GBS, HES | tables read past their end; an NSF lost in empty memory stood still | mostly unnoticed |
+| sc68's unpacker (SNDH, SC68) | read past the packed data; a chunk longer than the file | crash for SC68 |
+| ZXTune | the header of three trackers read from a file too short to have one | crash |
+| ASAP (SAP) | up to four bytes copied from past the file | mostly unnoticed |
+| UADE | the emulated Amiga went round in a circle, and the app waited for it without end, as did its teardown | the tune never opened |
+
+**Two of these need no damage:** the write to a YM2612 the header does not name, and an AY that writes before it has
+chosen a register. Both used memory nobody had set. The first is a possible reason for C151.
+
+**Now** each keeps inside its data. The rule for every change: only what used to leave the memory behaves differently. The
+changes are patches in `native/patches/` and substitutions in `scripts/fetch-zxtune.py` and `scripts/fetch-uade.py`; a tree
+of sources without them refuses to build. UADE's emulator is given up after 12 seconds without a word, and then ended.
+
+**Checked on the computer** (`dist/evidence/damaged-files/`):
+
+| Hunt | Files | Openings | Died | Stood still |
+| --- | --- | --- | --- | --- |
+| before | 205 | 18,450 | 222 | 0 |
+| after the first corrections, other files and damage | 830 | 21,580 | 31 | 1 |
+| after the second, other damage again | 830 | 21,580 | 0 | 1 |
+
+Each of the 281 files kept from these hunts and one before them now passes, the last one, a VGM asking its chip for a
+hundred times its speed, included. **Good files sound the same:** 827 tunes were rendered before and after for about
+half a minute each, with a change of tune and a seek, and every sample is equal (the C64's with the clock held still,
+because its emulator draws its start from it; one UADE tune differs from itself on every run, in the old engine too).
+**Not checked:** the phone. The hunts run on Intel, not ARM, and find what they happen upon; none is a proof that nothing is left.
+
+libopenmpt (MOD, XM, S3M, IT and more), minimp3 and the N64 decoder had nothing to correct.
+
+## C160 A file that takes its decoder down, in the open playlist, ends the app at every start — **fixed on `fix/c160-playlist-crashing-file`, found 2026-12-26**
+
+**Found by the agent** while B85 (titles without playing) was built; no such file was reported. The open playlist reads the
+titles of its files nobody has played: at every start of the app and every change of playlist, without a press, while
+nothing plays (`PlaybackController.resolveMetadataInBackground`). A damaged file that crashes its decoder would end the app
+each time, and the playlist could not be reached to take it out. Reproduced on the host: the file the app did not come
+back from was opened again at the next start.
+
+**Now** the guard Browse and Search have since B85 covers this pass too: the file's name is written down before the
+decoder has it, and a name still there at the next start is not opened for a list again, until the decoders change or the
+downloaded files are cleared. The two passes take turns, because there is one name to write. A file already read to
+no title is no longer opened again at each start either. Pressing such a file still plays it, and so still crashes.
+
+**It may be C122** (crash at start on a Redmi Note 8 Pro after a working installation, not on a fresh one):
+this is the mechanism [the investigation](REDMI_NOTE_8_PRO_INVESTIGATION.md) names. Nothing proves that it was.
+
+**Not covered:** a folder scan opens every file in the folder, by a press, and would stop at the same file each time.
+
 ## C159 The app closed while Next was pressed fast in Random — **reported 2026-12-26, the likely cause found, fixed and merged into develop the same day**
 
 **Reported:** on 2026-12-25, after a few quick presses of Next in Random, the app went down and started afresh
@@ -543,6 +602,10 @@ fixed in 1.10.0. One frame cannot tell a seek from ordinary playback or a loudne
 different fault is not ruled out. No code changed. Return to it if Play shows this function on 1.10.0 or
 later, or a trace with more frames.
 
+**2026-12-27, another possible reason:** a VGM may write to a YM2612 its header does not name, and the write went to
+a chip that had never been set up, with whatever memory held as its state. It crashed on the computer in the function
+beside this one. Corrected with C161; whether it is what happened on that phone stays unknown.
+
 ## C149 A shell test can run out of time while the app starts — open, seen 2026-11-30
 
 `BrowseRootNavigationTest`, *Browse opens root after walking out of an online author*, failed once in the full
@@ -898,7 +961,7 @@ platforms or a kind change, blanking the rows while asking, letting typing leave
 or recording a re-run as a recent search each fails a check. **Not checked:** the phone and a
 browser by hand.
 
-## C133 The page checks fail intermittently — open, found 2026-11-07
+## C133 The page checks fail intermittently — **mechanism found and mostly fixed on `fix/c133-page-checks`, 2026-12-27**; found 2026-11-07
 
 Running `node scripts/check-page.mjs` repeatedly on an otherwise idle machine, a run now and then
 fails in a section unrelated to anything changed, and the next run passes. On develop (`a5e3a1ea`'s
@@ -915,6 +978,16 @@ fine; a rerun then passes. Not fixed; no check was weakened or skipped.
 subsong strip and three times in played-before (the History row not there), each time at another line. Started by hand,
 three or eight side by side, it passed all seven times on this code and all four on develop's. So nothing points at the
 change, and why it fails under the gate is not known. The gate was finished with the page check's fifth run, which passed.
+
+**Why, 2026-12-27:** the checks press something, wait a fixed 20 to 100 ms and look. The page answers in some twenty short
+steps, one begun when the last has ended. On a busy computer the process stands still for longer than the wait, and the
+wait ends before the steps are taken. Beside 14 busy loops, four runs of four failed, with several checks each, at
+other places each time; the Gradle suite beside the page check is such a load.
+
+**Now** every wait goes through `scripts/fixtures/page-wait.mjs`, which counts the page's steps as well as the time.
+Beside the same load two runs of four passed whole and two failed one check each ("clearing downloaded music preserves
+actual audio…", "metadata-only source differences…"); a fifth, beside other heavy work on this computer, passed. So it is
+rarer, not gone. No check was weakened or skipped. A run takes longer; it runs beside the app's tests, which take longer still.
 
 ## Feedback in Settings — merged, 2026-11-07
 

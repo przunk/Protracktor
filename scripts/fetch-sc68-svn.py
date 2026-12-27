@@ -168,6 +168,8 @@ def main() -> int:
         return 1
 
     DEST.mkdir(parents=True, exist_ok=True)
+    # The files are upstream's own again; fetch-native-deps.sh puts our patches in and says so.
+    (DEST / ".protracktor-patches").unlink(missing_ok=True)
     lines = []
     total = 0
     for name in sorted(files):

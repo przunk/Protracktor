@@ -1,10 +1,11 @@
 // SPDX-FileCopyrightText: 2026 Przunk
 // SPDX-License-Identifier: GPL-3.0-or-later
+import { after } from './fixtures/page-wait.mjs';
 
 /** Native BrowseScroll decisions exercised by actual folders, Back, paging and modal actions. */
 export default async function checkBrowseScroll({ window, check }) {
   const { document } = window, $ = (id) => document.getElementById(id), api = window.__api, archive = window.__archive;
-  const list = $('browselist'), settle = (ms = 20) => new Promise((resolve) => setTimeout(resolve, ms));
+  const list = $('browselist'), settle = (ms = 20) => after(ms);
   const until = async (condition) => { for (let i = 0; i < 250; i++) { if (await condition()) return true; await settle(); } return false; };
   const named = (name) => [...list.children].find((row) => row.querySelector('.bname')?.textContent === name);
   const key = (target, name) => target.dispatchEvent(new window.KeyboardEvent('keydown', { key: name, bubbles: true, cancelable: true }));

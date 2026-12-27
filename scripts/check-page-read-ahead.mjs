@@ -1,10 +1,11 @@
 // SPDX-FileCopyrightText: 2026 Przunk
 // SPDX-License-Identifier: GPL-3.0-or-later
+import { after } from './fixtures/page-wait.mjs';
 
 /** Native upcoming ownership through actual playlist, transport and queue actions. */
 export default async function checkReadAhead({ window, check }) {
   const api = window.__api, { document } = window, $ = (id) => document.getElementById(id);
-  const pause = () => new Promise((done) => setTimeout(done, 15));
+  const pause = () => after(15);
   const until = async (predicate) => { for (let i = 0; i < 300; i++) { if (await predicate()) return true; await pause(); } return false; };
   const base = 'https://example.test/read-ahead/', urls = ['a', 'b', 'c', 'm1', 'm2', 'm3', 'delayed'].map((name) => base + name + '.mod');
   const track = (at) => ({ url: urls[at], name: 'Ahead ' + at, file: urls[at].split('/').at(-1) });

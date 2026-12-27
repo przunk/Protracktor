@@ -1,10 +1,11 @@
 // SPDX-FileCopyrightText: 2026 Przunk
 // SPDX-License-Identifier: GPL-3.0-or-later
+import { after } from './fixtures/page-wait.mjs';
 
 /** Refresh already visible owners through System events, without reopening their views. */
 export default async function checkLanguageViews({window,check}) {
   const {document}=window,api=window.__api,$=(id)=>document.getElementById(id);
-  const settle=(ms=20)=>new Promise((done)=>setTimeout(done,ms));
+  const settle=(ms=20)=>after(ms);
   const until=async(predicate)=>{for(let n=0;n<250;n++){if(await predicate())return true;await settle();}return false;};
   const prior=Object.getOwnPropertyDescriptor(window.navigator,'languages');
   const locale=(code)=>{Object.defineProperty(window.navigator,'languages',{configurable:true,value:[code]});window.dispatchEvent(new window.Event('languagechange'));};

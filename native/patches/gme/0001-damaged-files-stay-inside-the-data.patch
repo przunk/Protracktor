@@ -1,0 +1,373 @@
+VGM, GYM, SPC, GBS, HES, AY and NSF: a damaged file is read no further than it goes (docs/STATUS.md C161).
+
+VGM and GYM streams were followed past their end, a VGM loop without time in it for ever, and a write to an FM
+chip the header does not name reached a chip nobody had set up, which an undamaged file can do as well (C151). The
+sample directory of an SPC and the program counters of GBS and HES go round at 64 K, as on the machines. An AY was
+copied from an address that was none, its texts read past the file, and its sound chip written to at a register nobody
+had chosen, which needs no damage either. An NSF may name more chips than there were voice types for, and one lost in
+empty memory stood still.
+Good files are played as before, compared sample for sample.
+
+--- a/gme/Vgm_Emu_Impl.cpp
++++ b/gme/Vgm_Emu_Impl.cpp
+@@ -72,6 +72,25 @@
+ 	return 1;
+ }
+ 
++// protracktor: how many bytes run_commands reads for a command, itself included; command_len does not know them all
++static inline int bytes_of( int command )
++{
++	switch ( command )
++	{
++		case cmd_psg:
++		case cmd_byte_delay:
++			return 2;
++
++		case cmd_delay:
++			return 3;
++
++		case cmd_data_block:
++			return 7;
++	}
++	int const high = command >> 4;
++	return high == 0x06 || high == 0x07 || high == 0x08 ? 1 : command_len( command );
++}
++
+ template<class Emu>
+ inline void Ym_Emu<Emu>::begin_frame( short* p )
+ {
+@@ -83,11 +102,13 @@
+ template<class Emu>
+ inline int Ym_Emu<Emu>::run_until( int time )
+ {
++	// protracktor: a chip that is not there is asked first: a file may write to one its header does not
++	// name, and with no time gone by the write went to a chip nobody had set up.
++	if ( last_time < 0 )
++		return false;
+ 	int count = time - last_time;
+ 	if ( count > 0 )
+ 	{
+-		if ( last_time < 0 )
+-			return false;
+ 		last_time = time;
+ 		short* p = out;
+ 		out += count * Emu::out_chan_count;
+@@ -129,14 +150,21 @@
+ 			set_warning( "Stream lacked end event" );
+ 	}
+ 
++	vgm_time_t looped_at = -1; // protracktor: when the stream last went back to its loop
+ 	while ( vgm_time < end_time && pos < data_end )
+ 	{
+-		// TODO: be sure there are enough bytes left in stream for particular command
+-		// so we don't read past end
++		// protracktor: the bytes a command goes with have to be there; a data block's own size is looked at below
++		if ( data_end - pos < bytes_of( *pos ) )
++		{
++			pos = data_end;
++			break;
++		}
+ 		switch ( *pos++ )
+ 		{
+ 		case cmd_end:
+-			pos = loop_begin; // if not looped, loop_begin == data_end
++			// protracktor: a loop with no time in it would be gone round for ever
++			pos = looped_at == vgm_time ? data_end : loop_begin; // if not looped, loop_begin == data_end
++			looped_at = vgm_time;
+ 			break;
+ 
+ 		case cmd_delay_735:
+@@ -233,26 +261,31 @@
+ 		case cmd_data_block: {
+ 			check( *pos == cmd_end );
+ 			int type = pos [1];
+-			long size = get_le32( pos + 2 );
++			unsigned long size = get_le32( pos + 2 );
+ 			pos += 6;
+ 			if ( type == pcm_block_type )
+ 				pcm_data = pos;
++			if ( size > (unsigned long) (data_end - pos) ) // protracktor: no longer than what is left
++				size = data_end - pos;
+ 			pos += size;
+ 			break;
+ 		}
+ 
+ 		case cmd_pcm_seek:
+-			pcm_pos = pcm_data + pos [3] * 0x1000000L + pos [2] * 0x10000L +
+-					pos [1] * 0x100L + pos [0];
++		{
++			unsigned long offset = get_le32( pos ); // protracktor: inside the file, or at its end
++			pcm_pos = offset < (unsigned long) (data_end - pcm_data) ? pcm_data + offset : data_end;
+ 			pos += 4;
+ 			break;
++		}
+ 
+ 		default:
+ 			int cmd = pos [-1];
+ 			switch ( cmd & 0xF0 )
+ 			{
+ 				case cmd_pcm_delay:
+-					write_pcm( vgm_time, *pcm_pos++ );
++					if ( pcm_pos < data_end ) // protracktor: 
++						write_pcm( vgm_time, *pcm_pos++ );
+ 					vgm_time += cmd & 0x0F;
+ 					break;
+ 
+@@ -330,7 +363,7 @@
+ void Vgm_Emu_Impl::update_fm_rates( long* ym2413_rate, long* ym2612_rate ) const
+ {
+ 	byte const* p = data + 0x40;
+-	while ( p < data_end )
++	while ( data_end - p >= 7 ) // protracktor: the longest read below
+ 	{
+ 		switch ( *p )
+ 		{
+@@ -347,6 +380,8 @@
+ 			break;
+ 
+ 		case cmd_data_block:
++			if ( get_le32( p + 3 ) > (unsigned long) (data_end - p - 7) ) // protracktor: 
++				return;
+ 			p += 7 + get_le32( p + 3 );
+ 			break;
+ 
+--- a/gme/Vgm_Emu.cpp
++++ b/gme/Vgm_Emu.cpp
+@@ -33,6 +33,9 @@
+ 	psg_dual = false;
+ 	psg_t6w28 = false;
+ 	psg_rate   = 0;
++	fm_rate    = 0; // protracktor: read whether or not there is an FM chip
++	fm_time_factor = 0;
++	fm_time_offset = 0;
+ 	set_type( gme_vgm_type );
+ 
+ 	static int const types [8] = {
+@@ -113,6 +116,9 @@
+ 	if ( gd3_offset < 0 )
+ 		return 0;
+ 
++	if ( gd3_offset > data_end - data - header_size ) // protracktor: 
++		return 0;
++
+ 	byte const* gd3 = data + header_size + gd3_offset;
+ 	long gd3_size = check_gd3_header( gd3, data_end - gd3 );
+ 	if ( !gd3_size )
+@@ -353,7 +359,8 @@
+ 
+ 	// get loop
+ 	loop_begin = data_end;
+-	if ( get_le32( h.loop_offset ) )
++	if ( get_le32( h.loop_offset ) &&
++			get_le32( h.loop_offset ) < (unsigned long) (new_size - offsetof (header_t,loop_offset)) ) // protracktor: 
+ 		loop_begin = &data [get_le32( h.loop_offset ) + offsetof (header_t,loop_offset)];
+ 
+ 	set_voice_count( psg[0].osc_count );
+@@ -370,6 +377,10 @@
+ 	return Classic_Emu::setup_buffer( psg_rate );
+ }
+ 
++// protracktor: the chips run at 3.6 and 7.7 MHz. The work grows with the rate, and a damaged one asked for
++// more than a hundred times as much.
++static long const max_fm_rate = 30000000;
++
+ blargg_err_t Vgm_Emu::setup_fm()
+ {
+ 	long ym2612_rate = get_le32( header().ym2612_rate );
+@@ -386,6 +397,8 @@
+ 	if ( ym2612_rate )
+ 	{
+ 		ym2612_rate &= ~0xC0000000;
++		if ( ym2612_rate > max_fm_rate )
++			ym2612_rate = max_fm_rate;
+ 		uses_fm = true;
+ 		if ( disable_oversampling_ )
+ 			fm_rate = ym2612_rate / 144.0;
+@@ -403,6 +416,8 @@
+ 	if ( !uses_fm && ym2413_rate )
+ 	{
+ 		ym2413_rate &= ~0xC0000000;
++		if ( ym2413_rate > max_fm_rate )
++			ym2413_rate = max_fm_rate;
+ 		uses_fm = true;
+ 		if ( disable_oversampling_ )
+ 			fm_rate = ym2413_rate / 72.0;
+@@ -462,7 +477,9 @@
+ 	{
+ 		long data_offset = get_le32( header().data_offset );
+ 		check( data_offset );
+-		if ( data_offset )
++		if ( data_offset < 0 || data_offset > data_end - pos ) // protracktor: 
++			pos = data_end;
++		else if ( data_offset )
+ 			pos += data_offset + offsetof (header_t,data_offset) - 0x40;
+ 	}
+ 
+--- a/gme/Gym_Emu.cpp
++++ b/gme/Gym_Emu.cpp
+@@ -255,7 +255,7 @@
+ 	int next_dac_count = 0;
+ 	const byte* p = this->pos;
+ 	int cmd;
+-	while ( (cmd = *p++) != 0 )
++	while ( data_end - p >= 3 && (cmd = *p++) != 0 ) // protracktor: the longest command
+ 	{
+ 		int data = *p++;
+ 		if ( cmd <= 2 )
+@@ -306,8 +306,13 @@
+ 		loop_begin = pos; // find loop on first time through sequence
+ 
+ 	int cmd;
+-	while ( (cmd = *pos++) != 0 )
++	while ( pos < data_end && (cmd = *pos++) != 0 )
+ 	{
++		if ( data_end - pos < (cmd == 1 || cmd == 2 ? 2 : 1) ) // protracktor: cut off in the middle of a command
++		{
++			pos = data_end;
++			break;
++		}
+ 		int data = *pos++;
+ 		if ( cmd == 1 )
+ 		{
+--- a/gme/Spc_Dsp.cpp
++++ b/gme/Spc_Dsp.cpp
+@@ -195,7 +195,7 @@
+ #ifdef SPC_ISOLATED_ECHO_BUFFER
+ 	uint8_t* const echo_ram = m.echo_ram;
+ #endif
+-	uint8_t const* const dir = &ram [REG(dir) * 0x100];
++	int const dir = REG(dir) * 0x100;
+ 	int const slow_gaussian = (REG(pmon) >> 1) | REG(non);
+ 	int const noise_rate = REG(flg) & 0x1F;
+ 
+@@ -248,7 +248,8 @@
+ 		int vbit = 1;
+ 		do
+ 		{
+-			#define SAMPLE_PTR(i) GET_LE16A( &dir [VREG(v_regs,srcn) * 4 + i * 2] )
++			// protracktor: the address goes round at 64 K, as on the machine
++			#define SAMPLE_PTR(i) GET_LE16A( &ram [(dir + VREG(v_regs,srcn) * 4 + i * 2) & 0xFFFF] )
+ 
+ 			int brr_header = ram [v->brr_addr];
+ 			int kon_delay = v->kon_delay;
+--- a/gme/Gb_Cpu.cpp
++++ b/gme/Gb_Cpu.cpp
+@@ -128,6 +128,8 @@
+ 	check( (unsigned long) sp < 0x10000 );
+ 	check( (flags & ~0xF0) == 0 );
+ 
++	if ( (pc >> page_shift) > page_count ) // protracktor: it goes round at 64 K, as on the machine
++		pc &= 0xFFFF;
+ 	uint8_t const* instr = s.code_map [pc >> page_shift];
+ 	unsigned op;
+ 
+--- a/gme/Hes_Cpu.cpp
++++ b/gme/Hes_Cpu.cpp
+@@ -154,6 +154,8 @@
+ 	check( (unsigned) a < 0x100 );
+ 	check( (unsigned) x < 0x100 );
+ 
++	if ( (pc >> page_shift) > page_count ) // protracktor: it goes round at 64 K, as on the machine
++		pc &= 0xFFFF;
+ 	uint8_t const* instr = s.code_map [pc >> page_shift];
+ 	uint_fast8_t opcode;
+ 
+--- a/gme/Ay_Emu.cpp
++++ b/gme/Ay_Emu.cpp
+@@ -54,7 +54,9 @@
+ {
+ 	long pos = ptr - (byte const*) file.header;
+ 	long file_size = file.end - (byte const*) file.header;
+-	assert( (unsigned long) pos <= (unsigned long) file_size - 2 );
++	// protracktor: the pointer itself has to be in the file, and so has what it points at
++	if ( pos < 0 || pos > file_size - 2 || min_size > file_size )
++		return 0;
+ 	int offset = (int16_t) get_be16( ptr );
+ 	if ( !offset || uint32_t (pos + offset) > uint32_t (file_size - min_size) )
+ 		return 0;
+@@ -81,15 +83,22 @@
+ 	return 0;
+ }
+ 
++// protracktor: a text that has no end is read to the end of the file
++static void copy_text( Ay_Emu::file_t const& file, char* out, byte const* in )
++{
++	if ( in )
++		Gme_File::copy_field_( out, (char const*) in, (int) min( (long) Gme_File::max_field_, (long) (file.end - in) ) );
++}
++
+ static void copy_ay_fields( Ay_Emu::file_t const& file, track_info_t* out, int track )
+ {
+-	Gme_File::copy_field_( out->song, (char const*) get_data( file, file.tracks + track * 4, 1 ) );
++	copy_text( file, out->song, get_data( file, file.tracks + track * 4, 1 ) );
+ 	byte const* track_info = get_data( file, file.tracks + track * 4 + 2, 6 );
+ 	if ( track_info )
+ 		out->length = get_be16( track_info + 4 ) * (1000L / 50); // frames to msec
+ 
+-	Gme_File::copy_field_( out->author,  (char const*) get_data( file, file.header->author, 1 ) );
+-	Gme_File::copy_field_( out->comment, (char const*) get_data( file, file.header->comment, 1 ) );
++	copy_text( file, out->author,  get_data( file, file.header->author, 1 ) );
++	copy_text( file, out->comment, get_data( file, file.header->comment, 1 ) );
+ }
+ 
+ blargg_err_t Ay_Emu::track_info_( track_info_t* out, int track ) const
+@@ -209,6 +218,12 @@
+ 		}
+ 		check( len );
+ 		byte const* in = get_data( file, blocks, 0 ); blocks += 2;
++		if ( !in ) // protracktor: 
++		{
++			set_warning( "Missing file data" );
++			len = 0;
++			in = file.end;
++		}
+ 		if ( len > uint32_t (file.end - in) )
+ 		{
+ 			set_warning( "Missing file data" );
+@@ -273,6 +288,7 @@
+ 	spectrum_mode = false;
+ 	cpc_mode      = false;
+ 	cpc_latch     = 0;
++	apu_addr      = 0; // protracktor: a tune may write before it has said to which register
+ 
+ 	return 0;
+ }
+--- a/gme/Nsf_Emu.cpp
++++ b/gme/Nsf_Emu.cpp
+@@ -214,7 +214,12 @@
+ 		noise_type | 0, mixed_type | 1,
+ 		wave_type  | 3, wave_type  | 4, wave_type | 5,
+ 		wave_type  | 6, wave_type  | 7, wave_type | 8, wave_type | 9,
+-		wave_type  |10, wave_type  |11, wave_type |12, wave_type |13
++		wave_type  |10, wave_type  |11, wave_type |12, wave_type |13,
++		// protracktor: for a file that names every chip there is, 29 voices in all
++		wave_type  |14, wave_type  |15, wave_type |16, wave_type |17,
++		wave_type  |18, wave_type  |19, wave_type |20, wave_type |21,
++		wave_type  |22, wave_type  |23, wave_type |24, wave_type |25,
++		wave_type  |26, wave_type  |27, wave_type |28, wave_type |29
+ 	};
+ 	set_voice_types( types ); // common to all sound chip configurations
+ 
+@@ -618,6 +623,10 @@
+ blargg_err_t Nsf_Emu::run_clocks( blip_time_t& duration, int )
+ {
+ 	set_time( 0 );
++	// protracktor: instructions that are none take no time, and a program lost in a memory of nothing else
++	// went round it thousands of times before any sound was due. After a long row of them each takes some.
++	nes_time_t standing_at = -1;
++	long standing = 0;
+ 	while ( time() < duration )
+ 	{
+ 		nes_time_t end = min( (blip_time_t) next_play, duration );
+@@ -628,6 +637,11 @@
+ 			{
+ 				set_warning( "Emulation error (illegal instruction)" );
+ 				r.pc++;
++				if ( time() != standing_at )
++					standing = 0;
++				else if ( ++standing > 0x400 )
++					adjust_time( 2 );
++				standing_at = time();
+ 			}
+ 			else
+ 			{

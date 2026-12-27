@@ -11,6 +11,31 @@ set(CMAKE_CXX_STANDARD_REQUIRED ON)
 # eventually, and silently.
 option(PROTRACKTOR_BUILD_ENGINE "Build the JNI engine (needs Oboe from Gradle)" ON)
 
+# **A decoder is not built without our patches.** The sources are fetched, not kept in git, so a tree fetched
+# before a patch was added looks complete and lacks it. scripts/fetch-native-deps.sh writes down what it applied.
+file(GLOB PROTRACKTOR_PATCHED LIST_DIRECTORIES true "${CMAKE_CURRENT_SOURCE_DIR}/patches/*")
+foreach(patched ${PROTRACKTOR_PATCHED})
+    get_filename_component(name "${patched}" NAME)
+    file(GLOB patches "${patched}/*.patch")
+    list(SORT patches)
+    set(wanted "")
+    foreach(patch ${patches})
+        file(SHA256 "${patch}" sum)
+        get_filename_component(patch_name "${patch}" NAME)
+        string(APPEND wanted "${sum}  ${patch_name}\n")
+        set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${patch}")
+    endforeach()
+    set(applied "")
+    set(applied_file "${CMAKE_CURRENT_SOURCE_DIR}/vendor/${name}/.protracktor-patches")
+    if(EXISTS "${applied_file}")
+        file(READ "${applied_file}" applied)
+        set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${applied_file}")
+    endif()
+    if(NOT applied STREQUAL wanted)
+        message(FATAL_ERROR "native/vendor/${name} lacks our patches. Run ./scripts/fetch-native-deps.sh")
+    endif()
+endforeach()
+
 # lhasa first: it is not a decoder and nothing here plays an LHA file, but ZXTune's `.ym`/`.vtx`
 # path links against it and the UnExoticA catalogue will want its archive reader. Built whatever
 # `PROTRACKTOR_WITH_ZXTUNE` says, because the second use does not depend on the first.
@@ -55,4 +80,13 @@ if(PROTRACKTOR_BUILD_HOST_PROBE)
     target_link_libraries(uade-drive PRIVATE openmpt sc68 asap gme::gme sidplayfp hively minimp3 usf
                           $<$<BOOL:${PROTRACKTOR_WITH_ZXTUNE}>:zxtune> uade_frontend lhasa pthread)
     add_dependencies(uade-drive uadecore)
+    # The same engine, given files with damage in them (`scripts/probe-damaged-files.sh`).
+    get_target_property(uade_drive_links uade-drive LINK_LIBRARIES)
+    add_executable(damaged-files EXCLUDE_FROM_ALL probe/engine/damaged_files.cpp engine/engine.cpp)
+    target_include_directories(damaged-files PRIVATE engine)
+    target_compile_options(damaged-files PRIVATE -fexceptions -frtti)
+    target_link_libraries(damaged-files PRIVATE ${uade_drive_links})
+    add_dependencies(damaged-files uadecore)
+    # sc68's 68000 reaches the address registers through the data registers' array on purpose.
+    target_compile_options(sc68 PRIVATE -fno-sanitize=bounds)
 endif()

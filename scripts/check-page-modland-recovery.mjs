@@ -1,10 +1,11 @@
 // SPDX-FileCopyrightText: 2026 Przunk
 // SPDX-License-Identifier: GPL-3.0-or-later
+import { after } from './fixtures/page-wait.mjs';
 
 /** Native C109/C119 inputs through real playlist actions and the common byte resolver. */
 export default async function checkModlandRecovery({ window, check }) {
   const api = window.__api, { document } = window, $ = (id) => document.getElementById(id);
-  const pause = () => new Promise((resolve) => setTimeout(resolve, 15));
+  const pause = () => after(15);
   const until = async (predicate) => { for (let i = 0; i < 300; i++) { if (await predicate()) return true; await pause(); } return false; };
   const paths = [
     ['YM', '- unknown', 'conflict europe.ym'],

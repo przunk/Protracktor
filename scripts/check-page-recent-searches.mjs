@@ -1,5 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Przunk
 // SPDX-License-Identifier: GPL-3.0-or-later
+import { after } from './fixtures/page-wait.mjs';
 
 /** Drive the real page controls rather than calling its query-history methods. */
 export default async function checkRecentSearches({ window, check }) {
@@ -29,7 +30,7 @@ export default async function checkRecentSearches({ window, check }) {
     'actual page filters recent prefixes before limiting to three');
   check(!options.some((row) => row.querySelector('svg,button')), 'actual suggestions are plain text without icon buttons');
   const retained = [...api.recentQueriesNow()];
-  type('only typed'); await new Promise((r) => setTimeout(r, 300));
+  type('only typed'); await after(300);
   check(JSON.stringify(api.recentQueriesNow()) === JSON.stringify(retained), 'typing alone never creates a recent submission');
   await api.renderBrowse();
   check(api.submittedSearchNow() === null && api.searchNow().result?.query !== 'only typed',

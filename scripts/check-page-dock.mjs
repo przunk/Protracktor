@@ -1,11 +1,12 @@
 // SPDX-FileCopyrightText: 2026 Przunk
 // SPDX-License-Identifier: GPL-3.0-or-later
+import { after } from './fixtures/page-wait.mjs';
 import { decoderOpenAfter } from './fixtures/page-playback.mjs';
 
 /** DockIdentityLayoutTest's identity/count/action cases through the browser's production page. */
 export default async function checkDock({ window, check }) {
   const { document } = window, $ = (id) => document.getElementById(id), api = window.__api;
-  const settle = (ms = 50) => new Promise((resolve) => setTimeout(resolve, ms));
+  const settle = (ms = 50) => after(ms);
   const tune = $('dock-tune'), slot = document.querySelector('.nowkeep-slot');
   check(!!tune && !!slot, 'the dock has independent Tune and permanently reserved Add slots');
   if (!tune || !slot) return;

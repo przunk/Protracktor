@@ -15,6 +15,9 @@ built APK. Latest candidate: **1.4.0 (1341)**, source **c5f0ccb**. Device render
 acceptance remain unchecked, so C123/C124 stay open. The candidate checkpoints below describe
 their pre-integration state; integration does not convert host checks into phone verification.
 
+**2026-12-26:** the retained-playlist mechanism below was reproduced on the host with a made-up file and is fixed
+([C160](STATUS.md)). Whether it is what happened on that phone stays unknown.
+
 The reproduction work is preserved on unmerged `fix/c122-startup-investigation`, commit
 `0134822`, with logs, source hashes and XML under ignored `user/c122-reproduction/`:
 

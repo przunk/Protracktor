@@ -1,5 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Przunk
 // SPDX-License-Identifier: GPL-3.0-or-later
+import { after } from './fixtures/page-wait.mjs';
 
 /** Settings gestures against the real page; PCM and worklet delivery have separate real-engine checks. */
 export default async function checkStereoMix({ window, check }) {
@@ -7,7 +8,7 @@ export default async function checkStereoMix({ window, check }) {
   const radio = (mode) => document.querySelector(`input[name="stereomix"][value="${mode}"]`);
   check(!!radio('original') && !!radio('narrow') && !!radio('mono'), 'actual Settings offers all three native stereo modes');
   if (!radio('original') || !radio('narrow') || !radio('mono')) return;
-  const wait = (ms = 60) => new Promise((done) => setTimeout(done, ms));
+  const wait = (ms = 60) => after(ms);
   const until = async (predicate) => { for (let i = 0; i < 300; i++) { if (predicate()) return true; await wait(10); } return false; };
   const opens = () => window.__toWorklet.filter((message) => message.type === 'open');
   const mixes = () => window.__toWorklet.filter((message) => message.type === 'stereo');

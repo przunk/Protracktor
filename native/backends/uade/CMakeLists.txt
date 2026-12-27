@@ -36,6 +36,12 @@ if(NOT EXISTS "${UADE}/src/cpuemu.c")
         "  expected: ${UADE}/src/cpuemu.c (generated from table68k by the host compiler)")
 endif()
 
+# A tree fetched before C161 waits for ever for an emulator that has hung.
+file(STRINGS "${UADE}/src/frontends/common/ossupport.c" UADE_GIVES_UP REGEX "SO_RCVTIMEO")
+if(NOT UADE_GIVES_UP)
+    message(FATAL_ERROR "UADE's ossupport.c is from before C161. Run ./scripts/fetch-uade.py again.")
+endif()
+
 # A tree fetched before C159 closes its socket twice, which can end the app.
 file(STRINGS "${UADE}/src/frontends/common/ossupport.c" UADE_CLOSES_ONCE REGEX "ipc->out_fd != ipc->in_fd")
 if(NOT UADE_CLOSES_ONCE)

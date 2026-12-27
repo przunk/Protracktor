@@ -1,12 +1,13 @@
 // SPDX-FileCopyrightText: 2026 Przunk
 // SPDX-License-Identifier: GPL-3.0-or-later
 
+import { after } from './fixtures/page-wait.mjs';
 import { decoderOpenAfter } from './fixtures/page-playback.mjs';
 
 /** Production playlist and pending-Queue grip events; synthetic geometry is host evidence only. */
 export default async function checkListReorder({ window, check }) {
   const { document } = window, $ = (id) => document.getElementById(id), api = window.__api;
-  const settle = (ms = 40) => new Promise((resolve) => setTimeout(resolve, ms));
+  const settle = (ms = 40) => after(ms);
   const viewport = document.querySelector('main'), list = $('queue');
   const oldRect = window.HTMLElement.prototype.getBoundingClientRect;
   const rows = () => [...list.querySelectorAll('li.track')];

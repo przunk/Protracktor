@@ -1,5 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Przunk
 // SPDX-License-Identifier: GPL-3.0-or-later
+import { after } from './fixtures/page-wait.mjs';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import vm from 'node:vm';
@@ -128,7 +129,7 @@ export async function verify({ window, check }) {
     $('playpause').click(); assert(await until(() => bridge.processor.handle === 0));
     const before = bridge.commands.filter((m) => m.type === 'prepared').length;
     bridge.hold = false; for (const release of bridge.held.splice(0)) release();
-    await new Promise((done) => setTimeout(done, 20));
+    await after(20);
     check(await window.__played.count() === 1 && bridge.commands.filter((m) => m.type === 'prepared').length === before,
       'Stop rejects a late real worker result without recording or reopening the cancelled file');
     $('playpause').click(); window.document.body.click();
@@ -155,7 +156,7 @@ export async function verify({ window, check }) {
     check(expired && bridge.processor.handle === 0 && $('playpause').title === 'Play',
       'the actual open deadline cancels private preparation and closes the unanswered decoder');
     bridge.holdDecoded = false; for (const release of bridge.decoded.splice(0)) release();
-    await new Promise((done) => setTimeout(done, 100));
+    await after(100);
     check(bridge.processor.handle === 0 && await window.__played.count() === 3,
       'a late decoded reply after the deadline cannot start playback or enter History');
     check(!window.__browserErrors.length, 'the real ESM/worker/worklet bridge reports no browser-script errors');

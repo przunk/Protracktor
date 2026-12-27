@@ -1,13 +1,14 @@
 // SPDX-FileCopyrightText: 2026 Przunk
 // SPDX-License-Identifier: GPL-3.0-or-later
 // RandomIsNotSearch, RandomScreen and actual PlaybackController navigation/advance paths.
+import { after } from './fixtures/page-wait.mjs';
 import { catalogue, played } from '../web/src/store.js';
 import * as archive from '../web/src/catalogue.js';
 
 export default async function checkRememberedRandom({ window, check }) {
   console.log('\nremembered Random through actual page actions:');
   const api = window.__api, $ = (id) => window.document.getElementById(id);
-  const settle = (ms = 90) => new Promise((resolve) => setTimeout(resolve, ms));
+  const settle = (ms = 90) => after(ms);
   const bounded = (promise) => Promise.race([promise, new Promise((_, reject) => window.setTimeout(() => reject(new Error('Random page boundary was not reached')), 10000))]);
   const deferred = () => { let resolve; const promise = new Promise((done) => { resolve = done; }); return { promise, resolve }; };
   const lastOpen = () => window.__toWorklet.filter((message) => message.type === 'open').at(-1);

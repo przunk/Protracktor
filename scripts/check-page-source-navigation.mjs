@@ -1,8 +1,9 @@
 // SPDX-FileCopyrightText: 2026 Przunk
 // SPDX-License-Identifier: GPL-3.0-or-later
+import { after } from './fixtures/page-wait.mjs';
 export default async function checkSourcePage({window,check}) {
   const api=window.__api, $=(id)=>window.document.getElementById(id);
-  const settle=(ms=90)=>new Promise((resolve)=>setTimeout(resolve,ms));
+  const settle=(ms=90)=>after(ms);
   const rows=()=>[...$('queue').querySelectorAll('li.track')];
   const tracks=['a0','a1'].map((name)=>({name,url:`https://example.test/source/${name}.mod`}));
   const other=['b0','b1'].map((name)=>({name,url:`https://example.test/source/${name}.mod`}));

@@ -4154,9 +4154,15 @@ class PlaybackController private constructor(private val context: Context) {
         resolveJob = scope.launch {
             // Only the ones that would learn something. A track whose title already differs from its
             // filename has been resolved before.
-            val pending = _state.value.queue.tracks.filter {
+            val untitled = _state.value.queue.tracks.filter {
                 !it.id.startsWith("amp://") && it.author.isBlank() && it.title == it.fileNameOrTitle
             }
+            if (untitled.isEmpty()) return@launch
+            // Not a file already read to no title, the one the app did not come back from among them (C160):
+            // this runs at every start, so it would end the app at every start. The decoders come first,
+            // because that file is written down there before they are given out.
+            val read = fileTitleStore.readAmong(untitled.map { it.id }, decoders.await())
+            val pending = untitled.filter { it.id !in read }
             if (pending.isEmpty()) return@launch
 
             for (ref in pending) {
@@ -4180,7 +4186,9 @@ class PlaybackController private constructor(private val context: Context) {
                 val companions = try { trackFiles.companions(ref, bytes) }
                 catch (_: TrackFiles.UsfLibraryTooLarge) { continue }
                 val md5 = Md5.of(bytes)
-                val (described, length, count) = describeFile(ref, bytes, companions, knownLengths(md5), backgroundWork) ?: continue
+                val lengths = knownLengths(md5)
+                val (described, length, count) =
+                    openForTitle.marking(ref.id) { describeFile(ref, bytes, companions, lengths, backgroundWork) } ?: continue
 
                 // Logged rather than guessed at: when this pass is blamed for stutter, the first
                 // explanation offered is rarely the right one, and a number settles it.

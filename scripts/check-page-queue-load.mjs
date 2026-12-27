@@ -1,8 +1,9 @@
 // SPDX-FileCopyrightText: 2026 Przunk
 // SPDX-License-Identifier: GPL-3.0-or-later
+import { after } from './fixtures/page-wait.mjs';
 export default async function checkLoadRaces({ window, check }) {
   const api = window.__api, $ = (id) => window.document.getElementById(id);
-  const settle = () => new Promise((resolve) => setTimeout(resolve, 80));
+  const settle = () => after(80);
   const tracks = ['loading-A', 'loading-B'].map((name) => ({ name, url: `https://example.test/queue-load/${name}.mod` }));
   api.showPanel(null);
   if (api.dirtyNow()) await api.saveEdits();

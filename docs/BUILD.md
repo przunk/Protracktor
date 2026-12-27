@@ -109,9 +109,15 @@ than warning. Downloads are cached in `~/.protracktor/downloads`, so a re-fetch 
 unpack. Each is checked both ways: already applied is fine, applies is applied, and one that does
 neither stops the fetch, because the upstream file moved under it. **A checkout fetched before a
 patch was added needs the script run again** — the version is unchanged, so it will not re-download,
-but it will patch. Today there are two, both for libopenmpt: its text (`docs/STATUS.md` C79), and
+but it will patch, and until then the build refuses it (`native/CMakeLists.txt` compares what was applied
+with what there is). For libopenmpt there are two: its text (`docs/STATUS.md` C79), and
 a load setting that plays a ProTracker module with VBlank timing for the modules AMP marks so
 (`docs/WISHLIST.md` B70) -- `scripts/check-openmpt-vblank.sh` builds it on the host and checks it.
+Hively, game-music-emu, libsidplayfp, sc68 and ASAP have one each, which keeps damaged files inside their data (C161).
+
+**After moving a decoder to another version**, run `scripts/probe-damaged-files.sh`: with `OUT ROUNDS FILE...` it gives the
+decoders damaged files and keeps every one that breaks something, and with `--sound FILE...` it prints a number for each
+file's sound, to compare before and after. It needs tunes of its own; none are in the repository.
 
 Run it once before the first build. `build-debug.sh` does not run it for you, because a build that
 silently reaches out to the network is a build that behaves differently depending on whether you

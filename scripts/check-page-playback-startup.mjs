@@ -1,5 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Przunk
 // SPDX-License-Identifier: GPL-3.0-or-later
+import { after } from './fixtures/page-wait.mjs';
 import assert from 'node:assert/strict';
 import { deflateSync } from 'node:zlib';
 import { zipFixture } from './fixtures/zip.mjs';
@@ -33,7 +34,7 @@ const cases = {
   'delayed-failure': { raw: { shuffle: '1', repeat: 'one' }, shuffle: true, repeat: 'one', all: false },
   fragment: { raw: { shuffle: '1', repeat: 'all' }, shuffle: true, repeat: 'all', all: false },
 };
-const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+const wait = (ms) => after(ms);
 const until = async (fn) => { for (let n = 0; n < 200; n++) { if (fn()) return true; await wait(10); } return false; };
 
 /** Seed through the production store before the common page entry; no alternate app bootstrap. */

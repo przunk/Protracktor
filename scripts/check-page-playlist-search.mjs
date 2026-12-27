@@ -1,5 +1,6 @@
 // SPDX-FileCopyrightText: 2026 Przunk
 // SPDX-License-Identifier: GPL-3.0-or-later
+import { after } from './fixtures/page-wait.mjs';
 export default async function ({ window, check }) {
   const $ = id => window.document.getElementById(id), api = window.__api;
   const tracks = [
@@ -40,7 +41,7 @@ export default async function ({ window, check }) {
   $('playlist-search-open').click();
   enter('echoes');
   visible()[0].querySelector('.text').click();
-  await new Promise(resolve => setTimeout(resolve, 30));
+  await after(30);
   check(!root.classList.contains('playlist-search-editing') && input.value === 'echoes' && visible().length === 1,
     'playing a filtered result ends editing but keeps the phrase and results');
   check(api.planNow().context.source.kind === 'playlist' && api.planNow().context.order.currentIndex === 2

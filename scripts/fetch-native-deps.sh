@@ -62,6 +62,9 @@ fetch() {
 # reverse applies is already in; one that does neither means the upstream file moved under it, and
 # that stops the fetch rather than building an unpatched decoder that looks patched. Each patch says
 # at its top why it exists.
+#
+# Which patches went in is written beside the source, and `native/CMakeLists.txt` compares it with the
+# patches there are: a tree fetched before a patch was added refuses to build instead of building without it.
 apply_patches() {
     local name="$1" dest="$VENDOR/$1" patch_file
     for patch_file in "$PROJECT_DIR/native/patches/$name/"*.patch; do
@@ -76,6 +79,7 @@ apply_patches() {
             exit 1
         fi
     done
+    ( cd "$PROJECT_DIR/native/patches/$name" && sha256sum -- *.patch ) > "$dest/.protracktor-patches"
 }
 
 echo "Fetching native dependencies into native/vendor/"
@@ -89,7 +93,6 @@ fetch libopenmpt \
       "https://lib.openmpt.org/files/libopenmpt/src/libopenmpt-0.8.9+release.makefile.tar.gz" \
       "9273b88b67973cc69e54d748ab1b749399d6d07695f1c37d0c59f88b4106074f" \
       1
-# One patch, for text only: a MOD's title in CP437 came out as U+FFFD (docs/BACKLOG.md A47).
 apply_patches libopenmpt
 
 # sc68 -- GPL-2.0-OR-LATER.
@@ -116,6 +119,7 @@ fetch asap \
       "https://downloads.sourceforge.net/project/asap/asap/8.0.0/asap-8.0.0.tar.gz" \
       "062d7db2a0747bf9200560141452f8fa2289909b147ac40a5bb5b60d5275a14f" \
       1
+apply_patches asap
 
 # game-music-emu -- LGPL-2.1-OR-LATER (verified 2026-09-01: 48 sources say "or (at your option) any
 # later version"). Seven console families in one library: NES, SNES, Game Boy, Sega, PC Engine,
@@ -125,6 +129,7 @@ fetch gme \
       "https://github.com/libgme/game-music-emu/releases/download/0.6.5/libgme-0.6.5-src.tar.gz" \
       "a133f19278222136ba0d8c27b64a07987ba05fec9d2e6d293ccd8cabdd97ddbb" \
       1
+apply_patches gme
 
 # libsidplayfp -- GPL-2.0-OR-LATER (verified 2026-09-02: COPYING is the version 2 text again, and the
 # sources say "either version 2 of the License, or (at your option) any later version"). Commodore
@@ -134,6 +139,7 @@ fetch sidplayfp \
       "https://github.com/libsidplayfp/libsidplayfp/releases/download/v3.1.1/libsidplayfp-3.1.1.tar.gz" \
       "12b79190593bf480b2d11481b5c2de62bac07f344437a66cd8d887329875c626" \
       1
+apply_patches sidplayfp
 
 # HivelyTracker -- BSD-3-Clause (verified 2026-09-05: LICENSE is the three-clause text, Copyright
 # (c) 2006-2018 Pete Gordon, and `hvl2wav/` carries no other notice). AHX and HVL, the Amiga
@@ -150,6 +156,7 @@ fetch hively \
       "https://github.com/pete-gordon/hivelytracker/archive/refs/tags/V1_9.tar.gz" \
       "a3c6d8a041fe9952f0a72a31953461254b497d3bfbf3d07301d1bf4e9e8fb65d" \
       1
+apply_patches hively
 
 # minimp3 -- CC0-1.0, a public domain dedication (verified 2026-09-10: `LICENSE` is the CC0 text and
 # both headers repeat "the author(s) have dedicated all copyright and related and neighboring rights
@@ -193,10 +200,18 @@ fetch lhasa \
 # pins a revision and verifies a checksum manifest, which the tarball fetch above gets for free
 # from a published sha256 -- so it is a separate script rather than another `fetch` line.
 echo
+# Its fetch compares every file with the manifest and downloads what differs, so ours come out first.
+if [ -f "$VENDOR/sc68-3/.protracktor-patches" ]; then
+    for patch_file in $(ls -r "$PROJECT_DIR/native/patches/sc68-3/"*.patch); do
+        patch -d "$VENDOR/sc68-3" -p1 -f -R --silent < "$patch_file" > /dev/null || true
+    done
+    rm "$VENDOR/sc68-3/.protracktor-patches"
+fi
 if ! "$PROJECT_DIR/scripts/fetch-sc68-svn.py"; then
     echo "  ❌ sc68 3.0.0b could not be fetched. The Atari ST backend will not build."
     exit 1
 fi
+apply_patches sc68-3
 
 # ZXTune has no release tarball either, and its repository is 182 MB of which almost nothing is
 # wanted -- so it is a sparse, blobless clone rather than a `fetch` line, for the same reason sc68

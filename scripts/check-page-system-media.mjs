@@ -1,12 +1,13 @@
 // SPDX-FileCopyrightText: 2026 Przunk
 // SPDX-License-Identifier: GPL-3.0-or-later
+import { after } from './fixtures/page-wait.mjs';
 
 export async function verify({ window, check }) {
   const api = window.__api, $ = id => window.document.getElementById(id), handlers = window.__mediaHandlers;
   const until = async condition => {
     for (let n = 0; n < 400; n++) {
       if (condition()) return true;
-      await new Promise(resolve => setTimeout(resolve, 5));
+      await after(5);
     }
     return false;
   };
@@ -194,7 +195,7 @@ export async function verify({ window, check }) {
   await handlers.play();
   $('settings-allsubsongs').click();
   $('next').dispatchEvent(new window.Event('pointerdown',{bubbles:true}));
-  await new Promise(done=>setTimeout(done,540));
+  await after(540);
   $('next').dispatchEvent(new window.Event('pointerup',{bubbles:true}));
   check(await until(()=>api.actualNow().url===tracks[1].url),'an actual held Next advances one file');
   const holdOpens=opens().length;
@@ -212,7 +213,7 @@ export async function verify({ window, check }) {
   const beforeUnlock=messages('play').length;
   await handlers.pause();
   unlock();
-  await new Promise(done=>setTimeout(done,10));
+  await after(10);
   check(messages('play').length===beforeUnlock&&$('playpause').title==='Play','Pause beats a delayed first-touch unlock without resuming sound');
   current.resume=resume;
   check(window.__browserErrors.length===0,'the actual page path has no unhandled browser errors');
