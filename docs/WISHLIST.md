@@ -10,6 +10,29 @@ been overtaken by work already done, it says so.
 
 ---
 
+## B87. The web page looks and works like the app — built on `feature/web-as-the-app` 2026-12-27, asked for 2026-12-27
+
+I asked for the page to be brought to the app's behaviour and appearance: it had kept the layout from before the redesign
+(B63), and its lists still showed paths and file names.
+
+**Now on the page, by the app's rules:**
+- **B63:** the bar under the dock, More with Pair, Paste and Settings, one header row, rows of one height.
+- **B76, B83, B86:** rows say author, format and archive; a tune without a title is called by its file, without the format.
+- **B77:** lengths in the lists and a playlist's total. The page learns a length when it opens a tune, and only since this build.
+- **B78, B79, B80:** the heart and its burst in the dock, notices in the tune's place, the title that comes out of the file's name.
+- **B66, B69, B68:** the queue's head and count, Now Playing's order and small actions, playlists as cards. Settings in sections.
+
+`docs/rules/track-name-cases.tsv` holds the names and format labels of both to one answer.
+
+**Different from the app, on purpose or for now:** the dock stays under Now Playing and does not collapse; volume has on and off,
+not the app's three choices; a file kept in the browser gets its title when it is played, not when its folder is opened (B85);
+a queued tune is not marked in its list (B82, which waits for its merge). The floating controls and the alarms are the app's alone.
+
+**Checked on the computer:** the page's checks, among them `check-page-app-shell.mjs` and `check-track-row.mjs`, and pictures
+from Chromium in five sizes, light and dark, in English and Polish. The whole run on `411c0cce`: 2,042 app tests, lint and
+90 checks. Of 15 deliberate breakages 14 were caught; the last is harmless, a second guard stops the same case. Packaged from
+that commit, not published. **Not checked:** a phone's browser, touch, the installed page.
+
 ## B86. A tune whose file has no title is called by its file's name without the format — merged into develop 2026-12-25, checked on the phone, raised 2026-12-25
 
 Raised by me on 2026-12-25 at `time.xm` (Modland, Fasttracker 2, Abe): some files have no title. This one's field for it is
@@ -28,7 +51,7 @@ Only what is shown changes: lists, both docks, Now Playing, the floating control
 is shared. What is stored stays the file's name, which is how the app knows that no title was found, so a title found later
 still replaces it and still comes out of it (B80). The whole file name stays in Now Playing, in a row's information and in
 messages about a failure. A row says it as well where two would look the same (`time.xm` and `time.mod` in one folder of
-Browse) or where a search was for the format (B83). The page is unchanged.
+Browse) or where a search was for the format (B83). The page has the same since B87.
 
 **Checked:** the rule on names from the index and AMP (`SupportedFormatsTest`), the rows (`TrackRowTextTest`), the dock, the
 playlist, the queue and Browse drawn (`TitleMorphShellTest`), the notification, the floating controls and alarms; 11
@@ -113,8 +136,7 @@ any more when the title is learned. A tune whose title is not known still shows 
 
 Such a row says the file's name first (2026-12-24): after the place a phone's width cut it off, as the drawings showed.
 
-Now Playing and a row's information name the file and its place, as before. The page is unchanged: there a known
-title is still followed by the file.
+Now Playing and a row's information name the file and its place, as before. The page has the same since B87.
 
 **History, found by me on 2026-12-24:** its rows do not agree with one another. After the time each shows the place as
 its source wrote it down when the tune was played: `AMP (Amiga Music Preservation)/…`, `The Mod Archive/MOD`, a folder,

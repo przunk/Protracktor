@@ -9,8 +9,9 @@ import { PendingReorder } from './queue-reorder.js';
 /** Keyed presentation of the production plan; this component never owns transport or storage. */
 export class QueueView {
   constructor({ root, list, source, empty, repeatNote, icon, sourceLabel, subtitle, displayTrack = (track) => track,
+    titleOf = (track) => track.name, lengthOf = () => 0, clock = String,
     onPlaySource, onPlayManual, onAdd, onRemove, onInfo, onMove, onMenu }) {
-    Object.assign(this, { root, list, source, empty, repeatNote, icon, sourceLabel, subtitle, displayTrack,
+    Object.assign(this, { root, list, source, empty, repeatNote, icon, sourceLabel, subtitle, displayTrack, titleOf, lengthOf, clock,
       onPlaySource, onPlayManual, onAdd, onRemove, onInfo, onMove, onMenu });
     this.nodes = new Map();
     this.currentKey = null;
@@ -68,8 +69,9 @@ export class QueueView {
     const text = document.createElement('div'); text.className = 'text'; text.tabIndex = 0; text.setAttribute('role', 'button');
     const title = document.createElement('div'); title.className = 'title';
     const meta = document.createElement('div'); meta.className = 'meta';
-    text.append(title, meta); node.append(origin, text);
-    node._elements = { origin, text, title, meta };
+    const length = document.createElement('span'); length.className = 'length';
+    text.append(title, meta); node.append(origin, text, length);
+    node._elements = { origin, text, title, meta, length };
     node.onclick = () => this.play(node);
     node.oncontextmenu = (event) => { event.preventDefault(); this.menu(node); };
     text.onkeydown = (event) => {
@@ -100,14 +102,15 @@ export class QueueView {
     node.classList.toggle('inserted', row.kind === 'manual' && hasSourceRows);
     node.classList.toggle('local', !!row.track.local);
     node.setAttribute('aria-current', row.playing ? 'true' : 'false');
-    const { origin, text, title, meta } = node._elements;
-    const shown = this.displayTrack(row.track);
+    const { origin, text, title, meta, length } = node._elements;
+    const shown = this.displayTrack(row.track), name = this.titleOf(shown), seconds = this.lengthOf(row.track);
+    length.hidden = !(seconds > 0); if (seconds > 0) length.textContent = this.clock(seconds);
     origin.innerHTML = (row.playing ? this.icon('play') : '')
       + (row.kind === 'manual' ? this.icon('add') : !row.playing ? this.icon('source') : '');
-    if (title.textContent !== shown.name) title.textContent = shown.name;
+    if (title.textContent !== name) title.textContent = name;
     const subtitle = this.subtitle(shown);
     if (meta.textContent !== subtitle) meta.textContent = subtitle;
-    setUiAttribute(text, 'aria-label', joinUiText(shown.name, row.kind === 'manual' ? joinUiText(" · ", uiMessageText('Manually queued')) : ''));
+    setUiAttribute(text, 'aria-label', joinUiText(name, row.kind === 'manual' ? joinUiText(" · ", uiMessageText('Manually queued')) : ''));
     text.setAttribute('aria-disabled', row.track.local ? 'true' : 'false');
     const at = row.kind === 'manual' ? this.plan.schedule.pending.findIndex((entry) => entry.id === row.request.id) : -1;
     if (at >= 0 && this.plan.schedule.pending.length > 1) {
@@ -128,7 +131,7 @@ export class QueueView {
         node._grip = grip;
         node._disposeReorder = this.reorder.bind(grip, node, row.request.id);
       }
-      setUiAttribute(node._grip, 'aria-label', uiMessageText('Reorder {name}', { name: shown.name }));
+      setUiAttribute(node._grip, 'aria-label', uiMessageText('Reorder {name}', { name }));
     } else if (node._grip) { node._disposeReorder(); node._grip.remove(); node._grip = null; }
   }
 

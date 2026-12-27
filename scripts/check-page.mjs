@@ -284,8 +284,14 @@ const source = fs.readFileSync('web/src/app.js', 'utf8')
     () => `const { RecentSearchHistory } = (() => { ${fs.readFileSync('web/src/recent-searches.js', 'utf8').replace(/^import .*$/gm, '').replace(/^export /gm, '')}; return { RecentSearchHistory }; })();`)
   .replace("import { SearchSuggestions } from './search-suggestions.js';",
     () => `const { SearchSuggestions } = (() => { ${fs.readFileSync('web/src/search-suggestions.js', 'utf8').replace(/^import .*$/gm, '').replace(/^export /gm, '')}; return { SearchSuggestions }; })();`)
-  .replace("import { learnedDisplay, learnedSourceLine } from './learned-titles.js';",
-    'const { learnedDisplay, learnedSourceLine } = window.__learnedTitleModules;')
+  .replace("import { learnedDisplay } from './learned-titles.js';",
+    'const { learnedDisplay } = window.__learnedTitleModules;')
+  .replace("import { rowLines, needFileName, titleFrom, labelFor, listTotal } from './track-row-text.js';",
+    () => `const { rowLines, needFileName, titleFrom, labelFor, listTotal } = (() => { ${fs.readFileSync('web/src/track-row-text.js', 'utf8').replace(/^import .*$/gm, '').replace(/^export /gm, '')}; return { rowLines, needFileName, titleFrom, labelFor, listTotal }; })();`)
+  .replace("import { morphTitle } from './title-morph.js';",
+    () => `const { morphTitle } = (() => { ${fs.readFileSync('web/src/title-morph.js', 'utf8').replace(/^export /gm, '')}; return { morphTitle }; })();`)
+  .replace("import { TrackLengths } from './track-lengths.js';",
+    () => `const { TrackLengths } = (() => { ${fs.readFileSync('web/src/track-lengths.js', 'utf8').replace(/^export /gm, '')}; return { TrackLengths }; })();`)
   .replace("import { SavedPlaces, saveablePlace, savedPlaceId } from './saved-places.js';",
     `const { SavedPlaces, saveablePlace } = (() => { ${savedPlacesSource}; return { SavedPlaces, saveablePlace }; })();`)
   .replace("import { SavedPlacesView } from './saved-places-view.js';",
@@ -356,7 +362,7 @@ const systemPcmOnly = process.env.PROTRACKTOR_SYSTEM_PCM === '1';
 const loudnessBridge = process.env.PROTRACKTOR_LOUDNESS_BRIDGE === '1';
 if (loudnessBridge || systemPcmOnly) await (await import('./check-page-loudness-bridge.mjs')).prepare({ window });
 
-const pageCapture = "globalThis.__exportWorker = () => exportWorker; globalThis.__bookmarks = bookmarks; globalThis.__savedPlaces = savedPlaces; globalThis.__played = played; globalThis.__archive = archive; globalThis.__i18n = { t, tn, useLanguage, resolveLanguage, translateStatic, staticTexts, hasPolish, language }; globalThis.__api = { downloadsNow: () => libraryDownloads, aheadNow: () => readAhead, folderAheadNow: () => folderPrefetch, musicNow: () => remoteMusic, musicStore: musicCache, asmaNow: () => offlineAsma, asmaStore: asmaArchive, bytesOf, browseSelectionNow: () => ({ owner: browseSelection.owner, count: browseSelection.count, urls: browseSelection.capture().map((track) => track.url) }), dropImportedHeld: () => retainedPlaylistTracks.clear(), searchNow: () => searchBrowser.state, searchLibraryNow: librarySearch, searchAvailabilityNow: () => searchAvailability, historyNow: () => historyBrowser.state, openHistory, recentReady: recentSearches.ready, recentQueriesNow: () => recentSearches.queries, submittedSearchNow: () => submittedSearchQuery, settingsNow: settings, pair, setQueue, entryFor, informAbout, shareAsAudio, render, receive, showPanel, onWorklet, orderLength: () => order.length, playAt, playFromBrowse, renderBrowse, switchTo, runSearch, browseTo: (p) => { browsePath = p; return p[0] === 'history' ? openHistory() : renderBrowse(); }, openRandom, rerollRandom, setRandomScope, randomScopeNow: () => randomScope, refreshRandomAvailability, randomFilterStateNow: () => randomFiltersState.state, rememberedRandomNow: () => rememberedRandom, visibleTracksNow: visibleTracks, visibleIndexNow: visibleIndex, endRandom, removeRandomAt, openAway, endSession, awayState: () => away, choosePlaylist, saveEdits, discardEdits, dirtyNow: () => workspace.editor.dirty, enqueueTrack, playManualRequest, playSourceOccurrence, clearPlaybackQueue, undoPlaybackQueue, removeQueueOccurrence, scheduleNow: () => schedule, planNow: playbackPlan, actualNow: currentTrack, editorNow: () => workspace.editor, editorShown: () => editorShown, sourceNow: () => captureTransport().source, storeNow: playlists, randomState: () => random, queueNow: () => queue.map((e) => e.url), indexNow: () => index, useRandomSource: (fn) => { randomSource = fn; }, releaseYear, describeFields, sendToWeb, canSendToWeb, inflateFragment, downloadAsmaArchive, archiveMeta: (s) => archive.meta(s), catalogueStore: catalogue, searchTitlesNow: (q) => archive.searchTitles(q), randomTable: () => archive.buildRandomTable(), lastSentLink: () => lastSentLink, contextNow: () => context, afterOf: (i) => { const context = i === index ? workspace.context : workspace.context.jump(i); adoptPlan(new PlaybackPlan(context, schedule.contextSelected(context, 'append'))); return afterCurrent(); }, finishedNow: () => finished, endedByClockNow: () => endedByClock, beforeOf: (i) => { const context = i === index ? workspace.context : workspace.context.jump(i); adoptPlan(new PlaybackPlan(context, schedule.contextSelected(context, 'append'))); return beforeCurrent(); } };";
+const pageCapture = "globalThis.__exportWorker = () => exportWorker; globalThis.__bookmarks = bookmarks; globalThis.__savedPlaces = savedPlaces; globalThis.__played = played; globalThis.__archive = archive; globalThis.__i18n = { t, tn, useLanguage, resolveLanguage, translateStatic, staticTexts, hasPolish, language }; globalThis.__api = { downloadsNow: () => libraryDownloads, aheadNow: () => readAhead, folderAheadNow: () => folderPrefetch, musicNow: () => remoteMusic, musicStore: musicCache, asmaNow: () => offlineAsma, asmaStore: asmaArchive, bytesOf, browseSelectionNow: () => ({ owner: browseSelection.owner, count: browseSelection.count, urls: browseSelection.capture().map((track) => track.url) }), dropImportedHeld: () => retainedPlaylistTracks.clear(), searchNow: () => searchBrowser.state, searchLibraryNow: librarySearch, searchAvailabilityNow: () => searchAvailability, historyNow: () => historyBrowser.state, openHistory, recentReady: recentSearches.ready, recentQueriesNow: () => recentSearches.queries, submittedSearchNow: () => submittedSearchQuery, settingsNow: settings, pair, setQueue, entryFor, informAbout, shareAsAudio, render, receive, showPanel, onWorklet, orderLength: () => order.length, playAt, playFromBrowse, renderBrowse, switchTo, runSearch, browseTo: (p) => { browsePath = p; return p[0] === 'history' ? openHistory() : renderBrowse(); }, openRandom, rerollRandom, setRandomScope, randomScopeNow: () => randomScope, refreshRandomAvailability, randomFilterStateNow: () => randomFiltersState.state, rememberedRandomNow: () => rememberedRandom, visibleTracksNow: visibleTracks, visibleIndexNow: visibleIndex, endRandom, removeRandomAt, openAway, endSession, awayState: () => away, choosePlaylist, saveEdits, discardEdits, dirtyNow: () => workspace.editor.dirty, enqueueTrack, playManualRequest, playSourceOccurrence, clearPlaybackQueue, undoPlaybackQueue, removeQueueOccurrence, scheduleNow: () => schedule, planNow: playbackPlan, actualNow: currentTrack, editorNow: () => workspace.editor, editorShown: () => editorShown, sourceNow: () => captureTransport().source, storeNow: playlists, randomState: () => random, queueNow: () => queue.map((e) => e.url), indexNow: () => index, useRandomSource: (fn) => { randomSource = fn; }, releaseYear, describeFields, sendToWeb, canSendToWeb, inflateFragment, downloadAsmaArchive, archiveMeta: (s) => archive.meta(s), catalogueStore: catalogue, searchTitlesNow: (q) => archive.searchTitles(q), randomTable: () => archive.buildRandomTable(), lastSentLink: () => lastSentLink, showUndoNow: showUndo, showProblemNow: showProblem, hideUndoNow: hideUndo, contextNow: () => context, afterOf: (i) => { const context = i === index ? workspace.context : workspace.context.jump(i); adoptPlan(new PlaybackPlan(context, schedule.contextSelected(context, 'append'))); return afterCurrent(); }, finishedNow: () => finished, endedByClockNow: () => endedByClock, beforeOf: (i) => { const context = i === index ? workspace.context : workspace.context.jump(i); adoptPlan(new PlaybackPlan(context, schedule.contextSelected(context, 'append'))); return beforeCurrent(); } };";
 
 console.log('page:');
 try {
@@ -415,7 +421,7 @@ check($('status').textContent.length > 0, 'the status line says something');
 // tall slabs and squeezed the playlist's name to "Se…".
 {
   const grows = (id) => Number(window.getComputedStyle($(id)).flexGrow || 0) > 0;
-  const stretched = ['tab-browse', 'tab-pair', 'tab-paste', 'random-leave', 'sel-add'].filter(grows);
+  const stretched = ['playlist-search-open', 'tab-save', 'browsefilter-open', 'random-filter', 'sel-add'].filter(grows);
   check(stretched.length === 0, `the top bar's and the headings' buttons keep their own size${stretched.length ? ` (growing: ${stretched.join(', ')})` : ''}`);
   check(grows('np-show'), 'while Now Playing\'s squares share their row');
   check(window.getComputedStyle(window.document.querySelector('#settings .sheet')).overflowY === 'auto',
@@ -436,6 +442,7 @@ if (startupCase) {
 }
 if (process.env.PROTRACKTOR_NAVIGATION === '1') {
   await (await import('./check-page-navigation.mjs')).verify({ window, check });
+  await (await import('./check-page-app-shell.mjs')).verify({ window, check });
   window.close(); process.exit(failures.length ? 1 : 0);
 }
 if (process.env.PROTRACKTOR_PLAYLIST_EDIT === '1') {
@@ -474,8 +481,8 @@ if (window.__api) {
   check($('pair').hidden === true, 'and the code steps aside once a queue arrives');
   check(rows.length === 2, 'two tracks arrive as two rows');
   check(rows[0]?.querySelector('.title')?.textContent === 'hi there', 'the phone\'s title is used, not the filename');
-  check(rows[0]?.querySelector('.meta')?.textContent === 'Modland/Protracker/4-Mat',
-    'the subtitle says where the track came from');
+  check(rows[0]?.querySelector('.meta')?.textContent === '4-Mat · MOD · Modland',
+    'the line under it says who, on what and from where');
   check(rows[1]?.querySelector('.title')?.textContent === 'L3_CD6',
     'a Mod Archive row is named by its title rather than downloads.php');
   check($('count').textContent === '2 tracks', 'the header counts them');
@@ -1261,9 +1268,9 @@ if (window.__api) {
   await window.__api.runSearch('mat');
   check(rows().length === 2 && rows().every((li) => li.classList.contains('btrack') && li.dataset.url),
     'a search answers with tunes, never with a folder');
-  check(rows().map((li) => li.querySelector('.bname').textContent).sort().join() === 'another.mod,elysium.mod',
+  check(rows().map((li) => li.querySelector('.bname').textContent).sort().join() === 'another,elysium',
     'and an author found by name brings their tunes, the ones whose titles do not match included');
-  check(rows().every((li) => li.querySelector('.bmeta')?.textContent === 'Protracker/4-Mat'),
+  check(rows().every((li) => li.querySelector('.bmeta')?.textContent === 'Modland/Protracker/4-Mat'),
     'each saying where it lives');
   check(rows().every((li) => button(li, 'badd')?.querySelector('svg') && button(li, 'badd').textContent === 'Add'
                              && button(li, 'bmore')?.querySelector('svg')),
@@ -2149,8 +2156,8 @@ if (window.__api) {
   check(copied.at(-1) === link && !$('snackbar').hidden && $('snacktext').textContent === 'Link copied'
         && $('snackundo').hidden,
     'the link is copied, and a snackbar says so, with nothing to press');
-  await after(2600);
-  check($('snackbar').hidden, 'and goes by itself after two and a half seconds');
+  await after(3200);
+  check($('snackbar').hidden, 'and goes by itself after three seconds');
   check(link?.startsWith('https://przunk.github.io/Protracktor/src/#play:'),
     'the link points at the public page, wherever this one is served from, marked as one tune to play');
   const line = 'Protracker/Jogeir Liljedahl/zoolook.mod\tzoolook';
@@ -2326,7 +2333,7 @@ if (window.__api) {
   await api.browseTo(['asma', 'Composers', 'Aki']);
   const rows = [...$('browselist').children];
   check(rows.length === 2 && rows.every((li) => li.classList.contains('btrack')), 'an author\'s tunes are tunes, with Add and the menu');
-  const robots = rows.find((li) => li.querySelector('.bname').textContent === 'Robots.sap');
+  const robots = rows.find((li) => li.querySelector('.bname').textContent === 'Robots');
   check(robots?.dataset.url === 'https://asma.atari.org/asma/Composers/Aki/Robots.sap',
     'and each plays from its own address on asma.atari.org');
 
@@ -2482,7 +2489,7 @@ if (window.__api) {
       'merely opening an author leaves Random as the playback owner');
     check(api.queueNow().join() === record.join() && api.indexNow() === cursor, 'the Random record and cursor are untouched');
     check(window.__toWorklet.length === before, 'author navigation sends no playback command');
-    check(!$('browseclose').hidden && $('browsesearch').hidden, 'the folder can be closed without a resume action');
+    check(!$('nav-playlist').hidden && $('browsesearch').hidden, 'the folder can be closed without a resume action');
     $('browseback').click();
     await settle();
     check($('browse').hidden && api.randomState() != null, 'Back closes the author jump without replacing Random');
@@ -2493,7 +2500,7 @@ if (window.__api) {
     await settle();
     check(api.sourceNow().kind === 'collection' && api.queueNow().join() === folder.join(),
       'only an explicit author-track tap transfers the source to that folder');
-    check($('random-leave').textContent.includes('Playlist'), 'the view exit returns to the playlist without a Resume Random control');
+    check($('nav-playlist').textContent.includes('Playlist'), 'the view exit returns to the playlist without a Resume Random control');
     const authorQueue = api.queueNow().join();
     const authorIndex = api.indexNow();
     const commands = window.__toWorklet.length;
@@ -2522,10 +2529,9 @@ if (window.__api) {
 if (window.__api) {
   console.log('\nthe page\'s settings:');
   const gear = $('tab-settings');
-  const transportButtons = $('shuffle').parentElement;
-  check(gear && gear.parentElement === transportButtons.previousElementSibling
-    && gear.querySelector('svg') && gear.title === 'Settings',
-    'a gear stands left of shuffle, with its icon');
+  $('nav-more').click();
+  check(!$('more').hidden && gear.closest('#more') && gear.querySelector('svg') && gear.textContent.trim() === 'Settings',
+    "the bar's More opens a sheet with Settings, icon and name");
   check(!gear.disabled, 'and answers whether or not anything is playing');
   gear.click();
   await after(40);
@@ -3445,7 +3451,8 @@ if (window.__api) {
       await api.playAt(0);
       const opened = window.__toWorklet.find((message) => message.type === 'open');
       check(opened?.name === expected, `playback uses ${expected} instead of the display title`);
-      check($('title').textContent === entry.name, `the display title stays visible for ${expected}`);
+      // One address, two names: the title it was first heard under is the one every list shows.
+      check($('title').textContent && $('title').textContent !== expected && entry.name.startsWith($('title').textContent), `the display title stays visible for ${expected}`);
       api.onWorklet({ type: 'opened', describe: `title\t${entry.name}`, duration: 30,
         subsongs: 1, current: 0, preferredRate: 44100, rate: 44100, canSeek: true });
       await after(20);
@@ -3619,7 +3626,7 @@ if (window.__api?.editorNow) {
   opened('History source');
   const collection = api.queueNow().join();
   const beforeLeaving = window.__toWorklet.filter((message) => message.type === 'close').length;
-  $('random-leave').click();
+  $('nav-playlist').click();
   await settle();
   check(api.editorShown() && editorUrls() === b[0].url, 'returning to the playlist reveals its selected draft');
   check(api.awayState()?.kind === 'history' && api.queueNow().join() === collection,
@@ -3775,7 +3782,7 @@ if (window.__api?.editorNow) {
     const commands = window.__toWorklet.filter((message) => message.type === 'open').slice(beforeOpen);
     check(commands.length === 1 && commands[0].name === 'load2.mod' && api.indexNow() === 1,
       'an obsolete download cannot open its decoder after a newer row was selected');
-    check($('title').textContent === 'load2.mod', 'an obsolete download leaves the new title intact');
+    check($('title').textContent === 'load2', 'an obsolete download leaves the new title intact');
     const currentRequest = commands.at(-1)?.requestId;
     api.onWorklet({ type: 'opened', requestId: currentRequest, describe: 'title\tCurrent source',
       duration: 90, subsongs: 1, current: 0, canSeek: true, rate: 44100 });

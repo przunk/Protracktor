@@ -1,0 +1,18 @@
+# SPDX-FileCopyrightText: 2026 Przunk
+# SPDX-License-Identifier: GPL-3.0-or-later
+#
+# What a tune is called when its file has no title, and the label of its format (B83, B86). Read by the app
+# (`TrackNameCasesTest`) and by the page (`scripts/check-track-row.mjs`).
+#
+# file name	called	label
+time.xm	time	XM
+mdat.turrican 3 intro	turrican 3 intro	MDAT
+MED.negative ions.mmd2	negative ions	MMD2
+mod.boss final.mod	boss final	MOD
+forget.it.it	forget.it	IT
+ice.98k.mod	ice.98k	MOD
+Robots.sap	Robots	SAP
+README	README	
+notes.txt	notes.txt	TXT
+.mod	.mod	MOD
+a.b.c.sid	a.b.c	SID

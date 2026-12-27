@@ -210,6 +210,7 @@ run_check "Listening qualification" listening-session node scripts/check-listeni
 run_check "History write/read ownership" history-state node scripts/check-history-state.mjs
 run_check "Saved places" saved-places node scripts/check-saved-places.mjs
 run_check "Learned titles" learned-titles node scripts/check-learned-titles.mjs
+run_check "Rows of the page" track-row node scripts/check-track-row.mjs
 run_check "Recent searches" recent-searches node scripts/check-recent-searches.mjs
 run_check "History filtering" history-filter node scripts/check-history-filter.mjs
 run_check "Library search" library-search node scripts/check-library-search.mjs

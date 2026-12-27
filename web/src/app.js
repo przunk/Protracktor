@@ -38,7 +38,10 @@ import { HistoryPresentationReads } from './history-presentation.js';
 import { SavedPlaces, saveablePlace, savedPlaceId } from './saved-places.js';
 import { SavedPlacesView } from './saved-places-view.js';
 import * as savedCatalogue from './saved-places-catalogue.js';
-import { learnedDisplay, learnedSourceLine } from './learned-titles.js';
+import { learnedDisplay } from './learned-titles.js';
+import { rowLines, needFileName, titleFrom, labelFor, listTotal } from './track-row-text.js';
+import { TrackLengths } from './track-lengths.js';
+import { morphTitle } from './title-morph.js';
 import { RecentSearchHistory } from './recent-searches.js';
 import { SearchSuggestions } from './search-suggestions.js';
 import { HistoryBrowser } from './history-browser.js';
@@ -239,7 +242,7 @@ async function clearHistory() {
   listeningTrack = null;
   sourceBrowseRoute = null;
   await historyBrowser.clear(() => played.clear(),
-    (error) => showNote(uiMessageText('Could not clear History: {reason}', { reason: error.message })));
+    (error) => showProblem(uiMessageText('Could not clear History: {reason}', { reason: error.message })));
 }
 
 function requestHistoryPresentation() {
@@ -278,13 +281,86 @@ function browseLeading(url) {
 
 const displayTrack = (track) => learnedDisplay(track, learnedTitles, fileOf(track));
 const mainDisplay = (track) => editorShown ? track : displayTrack(track);
-const displaySourceLine = (track) => learnedSourceLine({ ...track, meta: whereOf(track), file: fileOf(track) });
+
+// --- what a row says, by the app's rules (`track-row-text.js`) ---
+const trackLengths = new TrackLengths((() => { try { return localStorage; } catch { return null; } })());
+const lengthOf = (track) => track?.url ? trackLengths.of(track.url) : 0;
+/** What a tune is called on screen: its title, or its file's name without the format (B86). */
+function titleOf(track) {
+  if (!track?.url || track.local) return track?.name ?? '';
+  const file = fileOf(track);
+  return track.name && track.name !== file ? track.name : titleFrom(formatTable, file);
+}
+/** The words of one tune's row; the author as learned by playing it, or whose folder it is in. */
+function rowOf(track) {
+  const path = whereOf(track), file = fileOf(track);
+  return { id: track.url ?? track, title: titleOf(track), file, path, format: track.url && !track.url.startsWith('content://') ? labelFor(formatTable, file) : '',
+    author: historyPresentation.get(track.url)?.author || authorOf(track, {}), place: path.split('/')[0].trim() };
+}
+/** The second line of each of [tracks], which are together one mixed list. */
+const linesOf = (tracks) => { const lines = rowLines(tracks.map(rowOf)); return new Map(tracks.map((track, i) => [track, lines[i]])); };
+// Titles read during this visit: History's are asked for only for the rows on screen.
+const heardTitles = new Map();
+const knownTitle = (track) => track ? learnedTitles.get(track.url) || heardTitles.get(track.url) || titleOf(track) : '';
+
+/** The title just read out of a file that was only a name until now, and what stood in its place (B80). */
+let justLearned = null;
+function learnTitle(track, title) {
+  const node = $('title'), before = knownTitle(track), known = track?.url && (learnedTitles.has(track.url) || heardTitles.has(track.url) || track.name !== fileOf(track));
+  justLearned = track?.url && !known && before !== title ? { url: track.url, to: title, until: performance.now() + 3000 } : null;
+  if (track?.url) heardTitles.set(track.url, title);
+  node.textContent = title;
+  if (justLearned) morphTitle(node, before, title, { view: window, reduced: reducedMotion?.matches });
+}
+/** Writes a row's title; the one just learned turns into it before one's eyes, any other is simply there. */
+function writeTitle(node, track, title) {
+  const before = node.textContent;
+  if (before === title) return;
+  node.textContent = title;
+  if (before && justLearned?.url === track.url && justLearned.to === title && performance.now() < justLearned.until) {
+    morphTitle(node, before, title, { view: window, reduced: reducedMotion?.matches });
+  }
+}
+let shownLines = new Map(), queueLines = new Map();
+/** A row's length, before its menu; empty where nobody has timed the tune (B77). */
+function lengthNode(track) {
+  const node = document.createElement('span'); node.className = 'length';
+  node.repaint = (entry = track) => {
+    const seconds = lengthOf(entry); node.hidden = !(seconds > 0);
+    if (seconds > 0) { node.textContent = clock(seconds); setUiAttribute(node, 'aria-label', uiMessageText('Length {time}', { time: clock(seconds) })); }
+  };
+  node.repaint(); return node;
+}
+/** ` · 56 min (2 without length)`, or nothing where no row is timed: a zero would be wrong, not empty. */
+function totalText(tracks) {
+  const total = listTotal(tracks.map(lengthOf));
+  if (!total.shown) return '';
+  const long = total.underAMinute ? uiMessageText('{n} s', { n: total.seconds }) : total.hours
+    ? uiMessageText('{h} h {m} min', { h: total.hours, m: total.minutes }) : uiMessageText('{n} min', { n: total.minutes });
+  return joinUiText(' · ', long, total.untimed ? joinUiText(' ', uiMessageText('({n} without length)', { n: total.untimed })) : '');
+}
+/** When a tune in History was played, as short as the app says it: `21:14`, yesterday, `19 Dec`. */
+function playedWhen(at, now = Date.now()) {
+  if (!at) return '';
+  const played = new Date(at), today = new Date(now), yesterday = new Date(now); yesterday.setDate(today.getDate() - 1);
+  const locale = document.documentElement.lang || undefined;
+  if (played.toDateString() === today.toDateString()) return played.toLocaleTimeString(locale, { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
+  if (played.toDateString() === yesterday.toDateString()) return t('Yesterday');
+  return played.toLocaleDateString(locale, played.getFullYear() === today.getFullYear() ? { day: 'numeric', month: 'short' } : undefined);
+}
 
 function paintPlayedBadge(badge) {
   badge.hidden = played.revision.clearing || historyPresentation.get(badge.dataset.playedUrl)?.listened !== true;
 }
 
+/** The playlist's or Random's lines, worked out together, since rows that look alike say more. */
+function refreshShownLines(tracks = visibleTracks()) {
+  const shown = tracks.map((entry) => editorShown ? entry : displayTrack(entry)), lines = linesOf(shown);
+  shownLines = new Map(tracks.map((entry, i) => [entry, lines.get(shown[i])]));
+}
+
 function repaintHistoryPresentation() {
+  refreshShownLines();
   const clearing = played.revision.clearing;
   for (const badge of document.querySelectorAll('[data-played-url]')) {
     paintPlayedBadge(badge);
@@ -293,7 +369,7 @@ function repaintHistoryPresentation() {
   note.hidden = clearing || !infoPresentation || historyPresentation.get(infoPresentation.url)?.listened !== true;
   if (!note.hidden) setUiText(note, uiMessageText('Listened to for at least 5 seconds or through to the end without seeking, or present in History before this feature was added. Clearing History removes this mark.'));
   for (const row of [...$('queue').children, ...$('browselist').children]) row.repaintTitle?.();
-  if (queueView && !$('playback-panel').hidden) queueView.render(playbackPlan());
+  if (queueView && !$('playback-panel').hidden) renderQueue();
   browseSelectionView?.render();
 }
 /**
@@ -934,6 +1010,7 @@ function onWorklet(message) {
       endedByClock = false;
       subsongCount = message.subsongs ?? 1;
       currentSubsong = message.current ?? 0;
+      if (trackLengths.learn(currentTrack()?.url, duration)) render();
       const fields = withSongDb(describeFields(message.describe));
       endsAt = Number(fields.ends_at) || 0;
       allowSeeking();
@@ -949,7 +1026,7 @@ function onWorklet(message) {
         listening.begin(listeningTrack.url, openingHistoryTicket, 0, false);
       } else { listening.forget(); listeningTrack = null; }
       if (random) random.failures = 0;
-      if (fields.title) $('title').textContent = fields.title;
+      if (fields.title) learnTitle(currentTrack(), fields.title);
       renderCurrentNowPlaying();
       // A backend that wants a rate this context cannot give would play sharp and say nothing.
       // Today they all want 44,100; if one ever does not, this says so instead of transposing it.
@@ -1085,7 +1162,7 @@ function onWorklet(message) {
       allowSeeking();
       const fields = withSongDb(describeFields(message.describe));
       dockFields = fields;
-      $('title').textContent = fields.title || currentTrack()?.name || 'Protracktor';
+      $('title').textContent = fields.title || knownTitle(currentTrack()) || 'Protracktor';
       $('sub').textContent = describeLine(fields);
       renderCurrentNowPlaying();
       $('remaining').textContent = barTotal();
@@ -1342,7 +1419,7 @@ function formatsReady() {
       if (!response.ok) throw new Error(`HTTP ${response.status}`);
       return response.text();
     })
-    .then((text) => { formatTable = archive.parseFormats(text); publishToSystem(); return formatTable; })
+    .then((text) => { formatTable = archive.parseFormats(text); publishToSystem(); repaintHistoryPresentation(); return formatTable; })
     // Forgotten on failure, so the next caller asks again instead of inheriting a rejection for ever.
     .catch((error) => { formatTableLoading = null; throw error; });
   return formatTableLoading;
@@ -1403,7 +1480,9 @@ function renderCurrentNowPlaying() {
 function renderNowPlaying(fields, subsongs, current, entry = currentTrack(), { playedBefore = false } = {}) {
   infoPresentation = playedBefore ? entry : null;
   requestHistoryPresentation();
-  setUiText($('np-title'), fields.title || entry?.name || uiMessageText('Nothing playing'));
+  setUiText($('np-title'), fields.title || titleOf(entry) || uiMessageText('Nothing playing'));
+  $('np-sub').textContent = entry ? describeLine(fields, entry) : '';
+  setUiText($('np-tune'), subsongs > 1 && current >= 0 ? uiMessageText('Tune {n} of {count}', { n: current + 1, count: subsongs }) : '');
   const list = $('fields');
   list.replaceChildren();
   const rows = [];
@@ -1490,7 +1569,7 @@ async function openActualTrack(entry, { autoPlay = true } = {}) {
     currentSubsong = 0;
     dockFields = {};
     renderNothingPlaying();
-    $('title').textContent = entry.name;
+    $('title').textContent = knownTitle(entry);
     setUiText($('sub'), uiMessageText('press play'));
     $('seek').value = 0;
     $('elapsed').textContent = clock(0);
@@ -1547,7 +1626,7 @@ async function openActualTrack(entry, { autoPlay = true } = {}) {
   $('elapsed').textContent = clock(0);
   $('remaining').textContent = clockTotal(0);
   nameTheTab(entry);
-  $('title').textContent = entry.name;
+  $('title').textContent = knownTitle(entry);
   setUiText($('sub'), uiMessageText('fetching…'));
   $('error').textContent = '';
 
@@ -1697,6 +1776,18 @@ function playingUrl() {
  * never scrolls it, which on the phone was a decision rather than a default: every return to a list
  * would otherwise throw you back to the playing row and lose the place you were reading.
  */
+/**
+ * Browse's rows say where a tune is, and its file only where the row says too little without it (B83): two that
+ * would look the same, or one the words typed found by its file's name.
+ */
+function nameFilesIn(list) {
+  if (list !== $('browselist') || browsePath[0] === 'history') return;
+  const rows = [...list.children].filter((row) => row._selectionRow);
+  const said = rows.map((row) => rowOf(row._selectionRow.shown()));
+  const named = needFileName(said, browsePath[0] === 'search' ? submittedSearchQuery : browseFilters.queryAt(browseFilterLevel()) ?? '');
+  rows.forEach((row, i) => { row.line = named.has(said[i].id) ? `${said[i].file} · ${said[i].path}` : null; row.repaintTitle(); });
+}
+
 function markPlayingIn(list, url = playingUrl()) {
   let found = null;
   const fetching = rowState === 'loading';
@@ -1719,7 +1810,7 @@ function setPlaying(on) {
   playing = on;
   // Offered for anything playing that is not the playlist: a dice pick, a Browse result, a tune
   // sent by link. Deciding to keep it is what you do after hearing it.
-  $('nowkeep').hidden = (!manualCurrent() && editorOwnsPlayback()) || !currentTrack() || workspace.editor.id === PHONE;
+  paintHeart();
   const tune = $('dock-tune');
   tune.hidden = !currentTrack() || $('seek').dataset.opened !== '1' || subsongCount <= 1;
   setUiText(tune, tune.hidden ? '' : uiMessageText('Tune {n} of {count}', { n: currentSubsong + 1, count: subsongCount }));
@@ -1744,6 +1835,7 @@ function setPlaying(on) {
   const entry = currentTrack();
   $('np-show').disabled = !entry;
   $('np-folder').disabled = !authorFolderOf(entry);
+  $('np-add').disabled = !entry || !!entry.local;
   // Dead only when nothing behind it can be done or explained -- a tune that stayed on the phone.
   $('np-share').disabled = !entry || shareItems(entry).every(([, , enabled, , refusal]) => !enabled && !refusal?.());
   publishToSystem();
@@ -1789,6 +1881,7 @@ function render() {
   const tracks = visibleTracks();
   const shownIndex = visibleIndex();
   const list = $('queue');
+  refreshShownLines(tracks);
   // Browse's Add buttons say whether a tune is in this list, and this is where the list changed.
   for (const row of $('browselist').children) row.repaintAdd?.();
   // And its rows follow what is playing and what is being fetched, since the list on screen during
@@ -1832,7 +1925,8 @@ function render() {
 
     const n = document.createElement('span');
     n.className = 'n';
-    n.textContent = String(i + 1);
+    n.innerHTML = `<span class="num"></span>${iconSvg(ICON.play)}`;
+    n.firstElementChild.textContent = String(i + 1);
     // **While ticking, the box stands where the number was** -- the same slot, so the row does not
     // move when selection starts under the finger that started it (the phone's reason too).
     if (selected.size && !entry.local) {
@@ -1846,7 +1940,7 @@ function render() {
     if (randomView && !selected.size) {
       n.classList.add('track-leading');
       const primary = document.createElement('span');
-      primary.className = 'leading-primary'; primary.textContent = String(i + 1);
+      primary.className = 'leading-primary'; primary.innerHTML = `<span class="num">${i + 1}</span>${iconSvg(ICON.play)}`;
       const badge = playedBadge(); badge.dataset.playedUrl = entry.url;
       n.replaceChildren(primary, badge);
     }
@@ -1856,11 +1950,11 @@ function render() {
     text.className = 'text';
     const title = document.createElement('div');
     title.className = 'title';
-    title.textContent = entry.name;
+    title.textContent = titleOf(entry);
     const meta = document.createElement('div');
     meta.className = 'meta';
-    meta.textContent = entry.meta ?? sourceOf(entry.url);
     text.append(title, meta);
+    const length = lengthNode(entry);
 
     const menu = document.createElement('button');
     menu.className = 'rowmenu';
@@ -1873,15 +1967,16 @@ function render() {
     const transient = !editorShown;
     li.repaintTitle = () => {
       const entry = descriptor.entry;
-      const shown = transient ? displayTrack(entry) : entry;
-      if (title.textContent !== shown.name) title.textContent = shown.name;
-      const source = transient ? displaySourceLine(shown) : whereOf(entry);
-      if (meta.textContent !== source) meta.textContent = source;
-      setUiAttribute(menu, 'aria-label', uiMessageText('More for {name}', { name: shown.name }));
+      const shown = transient ? displayTrack(entry) : entry, name = titleOf(shown);
+      writeTitle(title, entry, name);
+      const line = entry.local ? entry.meta ?? '' : shownLines.get(entry) ?? '';
+      if (meta.textContent !== line) meta.textContent = line;
+      length.repaint(entry);
+      setUiAttribute(menu, 'aria-label', uiMessageText('More for {name}', { name }));
     };
     li.repaintTitle();
 
-    li.append(n, text, menu);
+    li.append(n, text, length, menu);
     if (!entry.local) {
       text.tabIndex = 0;
       text.setAttribute('role', 'button');
@@ -1927,7 +2022,7 @@ function render() {
     return li;
   }));
   } else for (const [i, row] of playlistRows.entries()) {
-    row.node.querySelector('.n').textContent = String(i + 1);
+    row.node.querySelector('.n .num').textContent = String(i + 1);
     for (const state of ['playing', 'paused', 'selected', 'loading', 'failed']) row.node.classList.toggle(state, i === shownIndex && rowState === state);
     row.node.repaintTitle();
   }
@@ -1935,7 +2030,7 @@ function render() {
   playlistSearch?.apply(playlistRows);
   updateSelectBar();
   setUiText($('count'), tracks.length
-    ? uiPluralText(tracks.length, '{n} track', '{n} tracks')
+    ? joinUiText(uiPluralText(tracks.length, '{n} track', '{n} tracks'), totalText(tracks))
     : uiMessageText('nothing yet'));
   if (randomView) setUiText($('count'), uiPluralText(tracks.length, '{n} played at random', '{n} played at random'));
   // What the session is, not always History's words: a tune sent here said "1 from your history".
@@ -1947,7 +2042,8 @@ function render() {
     }[away.kind] ?? String(queue.length));
   }
   if (randomView) renderRandomHeading();
-  queueView?.render(playbackPlan());
+  paintQueueCount(); paintHeart();
+  if (queueView) renderQueue();
   if (queueView) renderQueueSourceAction();
   if (randomFiltersView) requestRandomFilterRefresh();
   if (focusedRow != null && !document.querySelector('main').hidden)
@@ -2072,7 +2168,7 @@ async function copyLink(entry) {
   } catch {
     // A browser that refuses the clipboard without a gesture it recognises, or an insecure context.
     // Showing the address is worse than copying it and much better than silence.
-    showNote(uiMessageText('The browser would not copy it — the address is in Now Playing'));
+    showProblem(uiMessageText('The browser would not copy it — the address is in Now Playing'));
     status(entry.url);
   }
 }
@@ -2102,7 +2198,7 @@ async function informAbout(entry, { playedBefore = true } = {}) {
   requestHistoryPresentation();
   repaintHistoryPresentation();
   showPanel('nowplaying');
-  $('np-title').textContent = entry.name;
+  $('np-title').textContent = titleOf(entry); $('np-sub').textContent = '';
   $('fields').replaceChildren();
   status(uiMessageText('reading it…'));
   try {
@@ -2127,7 +2223,7 @@ async function informAbout(entry, { playedBefore = true } = {}) {
     if (!described) { status(uiMessageText('the decoder took the file and never answered')); return; }
     if (!described.ok) { status(explainFailure(described.reason, entry)); return; }
     renderNowPlaying(describeFields(described.describe), described.subsongs, -1, entry, { playedBefore });
-    $('np-title').textContent = describeFields(described.describe).title || entry.name;
+    $('np-title').textContent = describeFields(described.describe).title || titleOf(entry);
     status(uiMessageText('{name} — not playing, just described', { name: entry.name }));
   } catch (e) {
     if (owns()) status(e instanceof UsfLibraryTooLarge
@@ -2295,7 +2391,7 @@ async function saveQueue({ explicit = false } = {}) {
   });
   try { return await operation; }
   catch (error) {
-    showNote(uiMessageText('could not save the playlist: {reason}', { reason: error.message }));
+    showProblem(uiMessageText('could not save the playlist: {reason}', { reason: error.message }));
     return false;
   }
 }
@@ -2364,7 +2460,7 @@ function setRandomScope(value) {
   if (randomView) renderRandomHeading();
   renderRandomFilters();
   randomScopeWrites = randomScopeWrites.catch(() => {}).then(() => settings.set('randomScope', next))
-    .catch((error) => { if (asked === randomScopeAsked) showNote(uiMessageText('Could not save the Random filter: {reason}', { reason: error.message })); });
+    .catch((error) => { if (asked === randomScopeAsked) showProblem(uiMessageText('Could not save the Random filter: {reason}', { reason: error.message })); });
 }
 async function downloadRandomFavourites() { return runIndividualDownloads('favourites', ['favourites']); }
 
@@ -2416,6 +2512,7 @@ function showSessionView(kind) {
   // Selecting a playlist changes the editor; transport keeps its current source.
   setUiText($('playlistname'), kind ? (digressing ? uiMessageText('Browsing') : SESSION[kind].chip) : playlistCaption(workspace.editor.id, workspace.editor.name));
   setDirty(workspace.editor.dirty);
+  paintNavigation();
 }
 
 function showRandomView(on) { showSessionView(on ? 'random' : null); }
@@ -2575,7 +2672,7 @@ async function rollRandom({ intent = ++scheduleIntent, placement = 'append', aut
     return activateContext(context.withOrder(order), placement, autoPlay);
   } catch (error) {
     if (random === r && scheduleIntent === intent && error.name !== 'AbortError')
-      showNote(uiMessageText('could not read it: {reason}', { reason: error.message }));
+      showProblem(uiMessageText('could not read it: {reason}', { reason: error.message }));
   } finally {
     // An old session must not dismiss a newer foreground draw's busy state.
     if (random === r && (scheduleIntent === intent || !drawing)) {
@@ -2630,7 +2727,7 @@ async function discardEdits() {
     status(uiMessageText('Changes discarded'));
     return true;
   } catch (error) {
-    if (asked === editorAsked) showNote(uiMessageText('could not read it: {reason}', { reason: error.message }));
+    if (asked === editorAsked) showProblem(uiMessageText('could not read it: {reason}', { reason: error.message }));
     return false;
   }
 }
@@ -2826,6 +2923,7 @@ function applyBrowseFilter() {
     if (!node.hidden) shown++;
   }
   levelFilterCounts = { filtering, rows, shown };
+  if (rows) nameFilesIn($('browselist'));
   refreshTunesBelow(level, filtering ? query : null);
   paintFilterEmpty();
 }
@@ -2880,7 +2978,7 @@ function refreshTunesBelow(level, query) {
     } catch (error) {
       if (asked !== tunesBelow.asked || error?.name === 'AbortError') return;
       tunesBelow.waiting = null;
-      showNote(uiMessageText('could not search: {reason}', { reason: error.message }));
+      showProblem(uiMessageText('could not search: {reason}', { reason: error.message }));
     } finally {
       if (asked === tunesBelow.asked) paintFilterEmpty();
     }
@@ -2913,10 +3011,10 @@ function renderTunesBelow() {
   list.append(heading);
   const route = captureBrowseRoute(rows);
   rows.forEach((track, at) => {
-    trackRow(list, track, track.meta.replace('Modland/', ''), () => playFromBrowse(rows, at, 'browse', route));
+    trackRow(list, track, track.meta, () => playFromBrowse(rows, at, 'browse', route));
     list.lastElementChild.dataset.below = 'track';
   });
-  markPlayingIn(list);
+  nameFilesIn(list); markPlayingIn(list);
 }
 
 function closeBrowseFilter() {
@@ -2962,6 +3060,8 @@ function updateSelectBar() {
   const browsing = !$('browse').hidden;
   const count = browsing ? browseSelection.count : selected.size;
   $('selectbar').hidden = !count || !browsing && document.querySelector('main').hidden;
+  // As in the app: the selection's actions stand where the bar was.
+  $('bottomnav').hidden = !$('selectbar').hidden;
   setUiText($('selectcount'), uiPluralText(count, '{n} selected', '{n} selected'));
   const direct = $('sel-add-current');
   direct.hidden = !browsing || workspace.editor.id === PHONE;
@@ -2999,7 +3099,7 @@ async function openAddTo(tracks = visibleTracks().filter((entry) => selected.has
   } catch (error) {
     if (pendingAdd === snapshot) pendingAdd = null;
     if (asked === addAsked && panel === panelVisit && (!browse || owner === browseSelectionOwner())) {
-      showNote(uiMessageText('Could not read playlists: {reason}', { reason: error.message }));
+      showProblem(uiMessageText('Could not read playlists: {reason}', { reason: error.message }));
     }
     return;
   }
@@ -3056,7 +3156,7 @@ async function addTracksTo(id, newName = null) {
     }
     if (asked === addAsked && pendingAdd === tracks) { closeAddTo(); if (!fromBrowse) clearSelection(); }
   } catch (error) {
-    if (asked === addAsked) showNote(uiMessageText('Could not add tracks: {reason}', { reason: error.message }));
+    if (asked === addAsked) showProblem(uiMessageText('Could not add tracks: {reason}', { reason: error.message }));
   } finally {
     if (asked === addAsked && addingRequest === tracks) {
       addingRequest = null; setAddBusy(false);
@@ -3274,7 +3374,7 @@ async function renderSettings() {
     },
     notice: (event) => {
       if (noticeTicket !== noticeId) return;
-      if (event.kind === 'failed') { showNote(uiMessageText('This browser could not update downloaded music: {reason}', { reason: event.error.message })); return; }
+      if (event.kind === 'failed') { showProblem(uiMessageText('This browser could not update downloaded music: {reason}', { reason: event.error.message })); return; }
       const freed = freedCacheBytes(event.bytes);
       switch (freed.kind) {
         case 'nothing': showNote(uiMessageText('There is no downloaded music to clear.')); break;
@@ -3338,7 +3438,7 @@ async function renderSettings() {
           await set.remove();
           showNote(uiMessageText('{what} deleted', { what: set.label }));
         } catch (error) {
-          showNote(uiMessageText('Could not delete {what}: {reason}', { what: set.label, reason: error.message }));
+          showProblem(uiMessageText('Could not delete {what}: {reason}', { what: set.label, reason: error.message }));
         } finally {
           deletingCatalogues.delete(set.key);
           refreshRandomAvailability();
@@ -3359,55 +3459,96 @@ async function renderSettings() {
     : uiMessageText('nothing yet'));
 }
 
-/** Six seconds, the length of a Material snackbar with an action. */
+// What the page has to say stands in the dock, in the tune's own place, so it covers nothing one is
+// using (B79). The app's times: three seconds, and five where there is something to press, to put right,
+// or simply to read (`player/NoticeTime.kt`). It ends with a sideways push and on leaving the place.
+const NOTICE_MS = 3000, LONG_NOTICE_MS = 5000, LONG_NOTICE_TEXT = 70;
+
+function showNotice(text, { undo = false, send = false, problem = false, ms } = {}) {
+  const bar = $('snackbar');
+  setUiText($('snacktext'), text);
+  $('snackundo').hidden = !undo; $('snacksend').hidden = !send;
+  bar.classList.toggle('problem', problem); bar.classList.remove('whole'); bar.style.transform = '';
+  bar.hidden = false; $('nowcard').classList.add('noticed');
+  clearTimeout(undoTimer);
+  undoTimer = setTimeout(hideUndo, ms
+    ?? (undo || problem || $('snacktext').textContent.length > LONG_NOTICE_TEXT ? LONG_NOTICE_MS : NOTICE_MS));
+}
+
 function showUndo(text, action = undoRemoval) {
   const id = ++noticeId;
   undoAction = () => { if (id === noticeId) action(); };
-  setUiText($('snacktext'), text);
-  $('snackundo').hidden = false;
-  $('snacksend').hidden = true;
-  $('snackbar').hidden = false;
-  clearTimeout(undoTimer);
-  undoTimer = setTimeout(hideUndo, 6000);
+  showNotice(text, { undo: true });
 }
 
-/**
- * A snackbar with nothing to press, for a moment's confirmation -- "Link copied". **The status
- * line cannot carry these**: it lives in Now Playing, which is usually folded, so what it says
- * about a copy is said to nobody. Two and a half seconds: long enough to read three words, short
- * enough not to sit over the dock.
- */
-function showNote(text) {
-  hideUndo();
-  setUiText($('snacktext'), text);
-  $('snackundo').hidden = true;
-  $('snacksend').hidden = true;
-  $('snackbar').hidden = false;
-  clearTimeout(undoTimer);
-  undoTimer = setTimeout(hideUndo, 2500);
-}
+/** Something that happened, with nothing to press -- "Link copied". */
+function showNote(text) { hideUndo(); showNotice(text); }
+
+/** Something that did not work: in the error colour, with its sign, and for longer. */
+function showProblem(text) { hideUndo(); showNotice(text, { problem: true }); }
 
 /**
  * A made audio file, and the press that sends it (A62). Longer than an undo: the file took a
  * while, and it is the thing the person came for.
  */
-function showSend(text) {
-  hideUndo();
-  setUiText($('snacktext'), text);
-  $('snackundo').hidden = true;
-  $('snacksend').hidden = false;
-  $('snackbar').hidden = false;
-  clearTimeout(undoTimer);
-  undoTimer = setTimeout(hideUndo, 30_000);
-}
+function showSend(text) { hideUndo(); showNotice(text, { send: true, ms: 30_000 }); }
 
 function hideUndo() {
   ++noticeId;
   undoAction = null;
   clearTimeout(undoTimer);
   lastRemoval = null;
-  $('snackbar').hidden = true;
+  $('snackbar').hidden = true; $('nowcard').classList.remove('noticed');
   setUiText($('snacktext'), '');
+}
+
+/** A press on a notice opens the rest of one cut short, and is otherwise the dock's own press. */
+function pressNotice() {
+  const bar = $('snackbar'), text = $('snacktext');
+  if (!bar.classList.contains('whole') && text.scrollHeight > text.clientHeight + 1) { bar.classList.add('whole'); clearTimeout(undoTimer); return; }
+  if (bar.classList.contains('whole')) { hideUndo(); return; }
+  $('nowcard').click();
+}
+
+{ // Pushed sideways past a quarter of its width, or with a flick, it goes; short of that it comes back.
+  const bar = $('snackbar'); let from = null, pushed = false;
+  bar.addEventListener('pointerdown', (event) => {
+    pushed = false;
+    if (!event.target.closest('button')) from = { id: event.pointerId, x: event.clientX, at: event.timeStamp };
+  });
+  bar.addEventListener('pointermove', (event) => {
+    if (event.pointerId !== from?.id) return;
+    const x = event.clientX - from.x;
+    if (!pushed && Math.abs(x) < 8) return;
+    if (!pushed) { pushed = true; try { bar.setPointerCapture?.(event.pointerId); } catch { /* the pointer is gone already */ } }
+    bar.style.transform = `translateX(${x}px)`;
+  });
+  const done = (event) => {
+    if (event.pointerId !== from?.id) return;
+    const x = event.clientX - from.x, speed = Math.abs(x) / Math.max(1, event.timeStamp - from.at); from = null;
+    if (!pushed) return;
+    if (event.type === 'pointerup' && (Math.abs(x) > bar.offsetWidth / 4 || speed > .6)) hideUndo(); else bar.style.transform = '';
+  };
+  bar.addEventListener('pointerup', done); bar.addEventListener('pointercancel', done);
+  bar.addEventListener('click', (event) => { if (!event.target.closest('button') && !pushed) pressNotice(); });
+}
+$('bottomnav').addEventListener('click', (event) => { if (event.target.closest('button') && !event.target.closest('#nav-more')) hideUndo(); }, true);
+document.addEventListener('visibilitychange', () => { if (document.hidden) hideUndo(); });
+
+// --- the dock's heart (B78): offered while the tune that plays is not on the playlist ---
+let heartBurst = null;
+function paintHeart() {
+  const track = currentTrack();
+  $('nowkeep').hidden = !heartBurst && (!track || workspace.editor.id === PHONE || showingHas(track.url));
+}
+/** The heart is blown to pieces, a tick stays for a moment, and the button goes: that says it was added. */
+function burstHeart() {
+  clearTimeout(heartBurst);
+  $('nowkeep').classList.add('burst'); setUiAttribute($('nowkeep'), 'aria-label', uiMessageText('Added'));
+  heartBurst = setTimeout(() => {
+    heartBurst = null; $('nowkeep').classList.remove('burst');
+    setUiAttribute($('nowkeep'), 'aria-label', uiMessageText('Add this tune to the playlist')); paintHeart();
+  }, 1500);
 }
 
 /**
@@ -3615,12 +3756,12 @@ function setQueue(urls, at = 0, { persist = true } = {}) {
   adoptPlan(new PlaybackPlan(context, schedule.contextSelected(context)));
   setDirty(wasDirty);
   showSessionView(null);
-  if (persist) rememberEditorSelection(workspace.editor.id).catch((error) => showNote(uiMessageText('could not save the playlist: {reason}', { reason: error.message })));
+  if (persist) rememberEditorSelection(workspace.editor.id).catch((error) => showProblem(uiMessageText('could not save the playlist: {reason}', { reason: error.message })));
   render();
   setPlaying(false);
   if (persist) remember();
   const entry = currentTrack();
-  setUiText($('title'), entry?.name ?? uiMessageText('Nothing playing'));
+  setUiText($('title'), knownTitle(entry) || uiMessageText('Nothing playing'));
   setUiText($('sub'), entry ? uiMessageText('press play') : '—');
   nameTheTab(entry);
 }
@@ -3650,7 +3791,6 @@ function showPanel(which, { preserveBrowse = false } = {}) {
   $('browse').hidden = which !== 'browse';
   // Browse stands where the list stands, with the dock still under it.
   document.querySelector('main').hidden = which === 'browse';
-  $('tab-browse').setAttribute('aria-pressed', String(which === 'browse'));
   $('pair').hidden = which !== 'pair';
   $('paste').hidden = which !== 'paste';
   $('playlists').hidden = which !== 'playlists';
@@ -3663,14 +3803,40 @@ function showPanel(which, { preserveBrowse = false } = {}) {
   if (which === 'nowplaying') subsongStripView?.show();
   $('nowcard').setAttribute('aria-expanded', String(which === 'nowplaying'));
   if (which === 'browse') browseScrollView?.reveal(browseSelectionOwner());
-  $('tab-pair').setAttribute('aria-pressed', String(which === 'pair'));
-  $('tab-paste').setAttribute('aria-pressed', String(which === 'paste'));
+  $('more').hidden = which !== 'more';
   if (which === 'paste') $('urls').focus();
   // Back to the list: a download made meanwhile may have changed what the empty list offers.
   if (!which) renderEmpty();
   if (randomFiltersView) requestRandomFilterRefresh();
   updateSelectBar();
+  paintNavigation();
   refreshFolderPrefetch(preserveBrowse);
+}
+
+/** Which place of the bar is on screen; a sheet or the queue over it changes nothing, as in the app. */
+function paintNavigation() {
+  const browsing = !$('browse').hidden || queueUnderlying === 'browse';
+  const at = browsing ? browsePath[0] === 'search' ? 'nav-search' : 'tab-browse' : randomView ? 'nav-random' : 'nav-playlist';
+  for (const id of ['nav-playlist', 'tab-browse', 'nav-random', 'nav-search']) {
+    if (id === at) $(id).setAttribute('aria-current', 'page'); else $(id).removeAttribute('aria-current');
+  }
+}
+
+function renderQueue() {
+  const plan = playbackPlan(), shown = plan.schedule.rows(plan.context).map((row) => displayTrack(row.track)), lines = linesOf(shown);
+  queueLines = new Map(shown.map((track) => [track.url, lines.get(track)]));
+  queueView.render(plan);
+  const byHand = schedule.pending.length;
+  setUiText($('queue-total'), !shown.length ? '' : joinUiText(uiPluralText(shown.length, '{n} track', '{n} tracks'),
+    byHand ? joinUiText(' · ', uiPluralText(byHand, '{n} added by hand', '{n} added by hand')) : ''));
+}
+
+/** How many tunes wait that were added by hand, on the dock's Queue button, as in the app. */
+function paintQueueCount() {
+  const waiting = schedule.pending.length, badge = $('queue-count');
+  badge.hidden = !waiting; badge.textContent = waiting > 99 ? '99+' : String(waiting);
+  if (waiting) setUiAttribute($('showqueue'), 'aria-description', uiPluralText(waiting, '{n} waiting', '{n} waiting'));
+  else $('showqueue').removeAttribute('aria-description');
 }
 
 function openPlaybackQueue() {
@@ -3682,7 +3848,7 @@ function openPlaybackQueue() {
   $('browse').hidden = true;
   document.querySelector('main').hidden = true;
   $('showqueue').setAttribute('aria-pressed', 'true');
-  queueView.render(playbackPlan());
+  renderQueue();
   renderQueueSourceAction();
   requestRandomFilterRefresh();
   updateSelectBar();
@@ -3697,7 +3863,6 @@ function closePlaybackQueue({ focus = false } = {}) {
   $('playback-panel').hidden = true;
   $('browse').hidden = queueUnderlying !== 'browse';
   document.querySelector('main').hidden = queueUnderlying === 'browse';
-  $('tab-browse').setAttribute('aria-pressed', String(queueUnderlying === 'browse'));
   $('showqueue').setAttribute('aria-pressed', 'false');
   queueUnderlying = null;
   if (!$('browse').hidden) browseScrollView?.reveal(browseSelectionOwner());
@@ -3724,7 +3889,7 @@ function renderHistoryRows(list, note, rows, total, row, savedRoute = null) {
   const phrase = trimQuery(historyBrowser.state.query);
   if (!total && !rows.length) setUiText(note, phrase ? uiMessageText('No History entries match this phrase.')
     : uiMessageText('Nothing played yet. What the page plays is kept here, one row a tune.'));
-  else setUiText(note, uiPluralText(total, '{n} tune, most recent first.', '{n} tunes, most recent first.'));
+  else setUiText(note, '');
   if (historyPageCount(total) > 1) {
     const { first, last } = historyPageRange(historyBrowser.state.page, total);
     $('historypager').hidden = false;
@@ -3734,10 +3899,10 @@ function renderHistoryRows(list, note, rows, total, row, savedRoute = null) {
   }
   const tracks = rows.filter((entry) => entry.replayable).map(({ url, name, meta, file }) => ({ url, name, meta, file }));
   const route = savedRoute ?? captureBrowseRoute(tracks, { historyRows: rows, historyTotal: total });
+  const lines = linesOf(tracks);
   for (const entry of rows) {
     const at = tracks.findIndex((track) => track.url === entry.url);
-    if (at >= 0) trackRow(list, tracks[at], [entry.meta?.replace('Modland/', ''),
-      entry.playCount > 1 ? uiPluralText(entry.playCount, 'played {n} time', 'played {n} times') : ''].filter(Boolean).reduce((text, part, at) => joinUiText(text, at ? ' · ' : '', part), ''),
+    if (at >= 0) trackRow(list, tracks[at], [playedWhen(entry.playedAt), lines.get(tracks[at])].filter(Boolean).join(' · '),
       () => playFromBrowse(tracks, at, 'history', route));
     else {
       row(entry.name, entry.playCount > 1 ? `×${entry.playCount}` : '', null);
@@ -3746,7 +3911,7 @@ function renderHistoryRows(list, note, rows, total, row, savedRoute = null) {
       setUiAttribute(node, 'title', uiMessageText("Played from the phone's copy — the page does not keep those"));
     }
   }
-  markPlayingIn(list);
+  nameFilesIn(list); markPlayingIn(list);
   requestHistoryPresentation();
   if (total || phrase) row(uiMessageText('Clear the history'), null, clearHistory, ICON.remove);
 }
@@ -3765,11 +3930,11 @@ async function openQueueSource() {
   const request = ++sourceNavigationAsked;
   const current = () => request === sourceNavigationAsked && !$('playback-panel').hidden
     && sameSourceView(workspace.context.source, expected);
-  const unavailable = () => { if (current()) showNote(uiMessageText('The playback source is no longer available.')); };
+  const unavailable = () => { if (current()) showProblem(uiMessageText('The playback source is no longer available.')); };
   if (expected.kind === 'playlist') {
     let known;
     try { known = await playlists.get(expected.id); }
-    catch (error) { if (current()) showNote(uiMessageText('could not read it: {reason}', { reason: error.message })); return; }
+    catch (error) { if (current()) showProblem(uiMessageText('could not read it: {reason}', { reason: error.message })); return; }
     if (!current()) return;
     const ids = known ? [known.id] : expected.id === PHONE ? [PHONE] : [];
     if (sourceDestination(expected, { playlistIds: ids }) !== 'playlist') { unavailable(); return; }
@@ -3906,7 +4071,7 @@ async function exportPlaylist(id, label) {
     const result = await playlistTransfer.export(id, label);
     if (result.kind === 'empty') { showNote(uiMessageText('There is nothing in this playlist.')); return; }
     downloadFile(new File([result.text], result.filename, { type: 'audio/x-mpegurl;charset=utf-8' }));
-  } catch (error) { showNote(uiMessageText('Could not export the playlist: {reason}', { reason: error.message })); }
+  } catch (error) { showProblem(uiMessageText('Could not export the playlist: {reason}', { reason: error.message })); }
 }
 
 function readPlaylistInput(file) {
@@ -3927,7 +4092,7 @@ $('playlist-file').onchange = async () => {
   if (!file) return;
   try {
     const result = await playlistTransfer.import(await readPlaylistInput(file), file.name);
-    if (result.kind === 'unreadable') { showNote(uiMessageText('Could not read the playlist file.')); return; }
+    if (result.kind === 'unreadable') { showProblem(uiMessageText('Could not read the playlist file.')); return; }
     if (result.kind === 'no-tracks') { showNote(uiMessageText('The file contains no tracks.')); return; }
     retainPlaylistTracks(result.tracks);
     let refreshFailure = null;
@@ -3936,8 +4101,8 @@ $('playlist-file').onchange = async () => {
     const message = result.found < result.offered
       ? uiMessageText('Imported {found} of {offered} into “{name}”; the rest are not available in this browser.', result)
       : uiPluralText(result.found, 'Imported {n} track into “{name}”.', 'Imported {n} tracks into “{name}”.', result);
-    showNote(refreshFailure ? joinUiText(message, ' ', uiMessageText('Could not refresh playlists: {reason}', { reason: refreshFailure.message })) : message);
-  } catch (error) { showNote(uiMessageText('Could not import the playlist: {reason}', { reason: error.message })); }
+    (refreshFailure ? showProblem : showNote)(refreshFailure ? joinUiText(message, ' ', uiMessageText('Could not refresh playlists: {reason}', { reason: refreshFailure.message })) : message);
+  } catch (error) { showProblem(uiMessageText('Could not import the playlist: {reason}', { reason: error.message })); }
 };
 
 async function renamePlaylist(playlist) {
@@ -3952,7 +4117,7 @@ async function renamePlaylist(playlist) {
     });
     if (!renamed) return;
   } catch (error) {
-    showNote(uiMessageText('could not save the playlist: {reason}', { reason: error.message }));
+    showProblem(uiMessageText('could not save the playlist: {reason}', { reason: error.message }));
     return;
   }
   if (sourcePlaylistId === playlist.id) sourcePlaylistName = name;
@@ -3976,7 +4141,7 @@ async function deletePlaylist(playlist) {
   try { await writePlaylist(playlist.id, () => playlists.remove(playlist.id)); }
   catch (error) {
     deletedPlaylists.delete(playlist.id);
-    showNote(uiMessageText('could not save the playlist: {reason}', { reason: error.message }));
+    showProblem(uiMessageText('could not save the playlist: {reason}', { reason: error.message }));
     return;
   }
   // Its unsaved edits went with it; there is nothing left to ask about.
@@ -3999,7 +4164,7 @@ async function switchTo(id, { preservePlayback = false, requireExisting = false,
   let playlist;
   try { playlist = await playlists.get(id); }
   catch (error) {
-    if (asked === editorAsked) showNote(uiMessageText('could not read it: {reason}', { reason: error.message }));
+    if (asked === editorAsked) showProblem(uiMessageText('could not read it: {reason}', { reason: error.message }));
     return false;
   }
   if (asked !== editorAsked || !canActivate()) return false;
@@ -4013,7 +4178,7 @@ async function switchTo(id, { preservePlayback = false, requireExisting = false,
   refreshStashes();
   showEditor();
   try { await rememberEditorSelection(id); }
-  catch (error) { showNote(uiMessageText('could not save the playlist: {reason}', { reason: error.message })); }
+  catch (error) { showProblem(uiMessageText('could not save the playlist: {reason}', { reason: error.message })); }
   return asked === editorAsked;
 }
 
@@ -4048,9 +4213,9 @@ const searchBrowser = new SearchBrowser({
   run: (request, signal) => librarySearch.run(request, signal),
   changed: () => {
     if (browsePath[0] === 'search') void renderBrowse().catch((error) =>
-      showNote(uiMessageText('could not search: {reason}', { reason: error.message })));
+      showProblem(uiMessageText('could not search: {reason}', { reason: error.message })));
   },
-  failed: (error) => showNote(uiMessageText('could not search: {reason}', { reason: error.message })),
+  failed: (error) => showProblem(uiMessageText('could not search: {reason}', { reason: error.message })),
 });
 function retireSearchAvailability() {
   ++searchAvailabilityAsked; searchAvailabilityController?.abort(); searchAvailabilityController = null;
@@ -4086,9 +4251,9 @@ const historyBrowser = new HistoryBrowser({
   read: (query, page, signal) => played.read(query, page, signal),
   changed: () => {
     if (browsePath[0] === 'history') void renderBrowse().catch((error) =>
-      showNote(uiMessageText('Could not read History: {reason}', { reason: error.message })));
+      showProblem(uiMessageText('Could not read History: {reason}', { reason: error.message })));
   },
-  failed: (error) => showNote(uiMessageText('Could not read History: {reason}', { reason: error.message })),
+  failed: (error) => showProblem(uiMessageText('Could not read History: {reason}', { reason: error.message })),
 });
 $('historysearch').oninput = () => {
   if (browsePath[0] !== 'history') return;
@@ -4117,7 +4282,7 @@ searchSuggestions = new SearchSuggestions({
   onSubmit: submitSearch,
   onFocus: () => recentSearches.ready.then(() => {
     if (recentSearches.readError && !$('browsequery').hidden && document.activeElement === $('browsesearch')) {
-      showNote(uiMessageText('could not read recent searches: {reason}', { reason: recentSearches.readError.message }));
+      showProblem(uiMessageText('could not read recent searches: {reason}', { reason: recentSearches.readError.message }));
     }
   }),
 });
@@ -4129,7 +4294,7 @@ function searchInputLabel() {
 }
 
 function submitSearch(query) {
-  recentSearches.record(query).catch((error) => showNote(uiMessageText('could not save recent searches: {reason}', { reason: error.message })));
+  recentSearches.record(query).catch((error) => showProblem(uiMessageText('could not save recent searches: {reason}', { reason: error.message })));
   const task = runSearch(query);
   const asked = searchAsked;
   return task.catch((error) => {
@@ -4205,7 +4370,7 @@ async function renderBrowse(resolved = null) {
     setUiAttribute($('browsesearch'), 'aria-label', searchInputLabel);
     setUiAttribute($('browsesearch'), 'placeholder', searchInputLabel); renderSearchScopes();
   }
-  $('browseclose').hidden = false;
+  paintNavigation();
   $('historypager').hidden = true;
   $('historyquery').hidden = browsePath[0] !== 'history';
   if (browsePath[0] === 'history') {
@@ -4281,7 +4446,7 @@ async function renderBrowse(resolved = null) {
       note.textContent = route.note;
       route.results.forEach((track, at) => trackRow(list, track, track.meta ?? sourceOf(track.url),
         () => playFromBrowse(route.results, at, 'browse', route), { folder: browsePath[0] === 'search' }));
-      markPlayingIn(list);
+      nameFilesIn(list); markPlayingIn(list);
     }
     return;
   }
@@ -4374,9 +4539,9 @@ async function renderBrowse(resolved = null) {
   tracks.forEach((track, i) => {
     // **The whole author is what next and previous walk**, which is what the phone does: a person
     // who opened a folder and pressed a tune meant that folder, not that one file.
-    trackRow(list, track, `${Math.round(track.size / 1024).toLocaleString()} KB`, () => playFromBrowse(tracks, i, 'browse', route), { folder: false });
+    trackRow(list, track, whereOf(track), () => playFromBrowse(tracks, i, 'browse', route), { folder: false });
   });
-  markPlayingIn(list);
+  nameFilesIn(list); markPlayingIn(list);
   } finally {
     if (visit === searchAsked) {
       applyBrowseFilter();
@@ -4405,7 +4570,8 @@ function trackRow(list, track, meta, onplay, { folder = true } = {}) {
   text.className = 'btext'; text.tabIndex = 0; text.setAttribute('role', 'button');
   const name = document.createElement('div');
   name.className = 'bname';
-  name.textContent = track.name;
+  name.textContent = titleOf(track);
+  const length = lengthNode(track);
   text.append(name);
   const where = document.createElement('div');
   where.className = 'bmeta';
@@ -4440,15 +4606,16 @@ function trackRow(list, track, meta, onplay, { folder = true } = {}) {
     openBrowseMenu(track, more, folder, shown, owner);
   };
   li.repaintTitle = () => {
-    const display = shown();
-    if (name.textContent !== display.name) name.textContent = display.name;
-    const source = !historyOrigin && learnedTitles.has(track.url) ? displaySourceLine(display) : meta ?? '';
+    const display = shown(), title = titleOf(display);
+    writeTitle(name, track, title);
+    const source = li.line ?? meta ?? '';
     setUiText(where, source);
     where.hidden = !String(source);
-    setUiAttribute(more, 'aria-label', uiMessageText('More for {name}', { name: display.name }));
+    length.repaint();
+    setUiAttribute(more, 'aria-label', uiMessageText('More for {name}', { name: title }));
   };
   li.repaintTitle();
-  li.append(browseLeading(track.url), text, add, more);
+  li.append(browseLeading(track.url), text, length, add, more);
   li.onclick = () => {
     if (!browseSelection.accepts(owner, track.url)) return;
     if (browseSelection.active) browseSelection.toggle(owner, track.url);
@@ -4620,7 +4787,7 @@ async function openDownloadPicker(opener) {
     downloadPickerReturn = { view: $('browse').hidden ? null : 'browse', opener };
     showPanel('downloads');
     $('downloads').querySelector('input:not(:disabled),button:not(:disabled)')?.focus();
-  } catch (error) { showNote(uiMessageText('Could not read downloaded data: {reason}', { reason: error.message })); }
+  } catch (error) { showProblem(uiMessageText('Could not read downloaded data: {reason}', { reason: error.message })); }
 }
 
 async function dismissDownloadPicker() {
@@ -4816,7 +4983,7 @@ function renderSearchRows(list, note, savedRoute = null) {
       held: result.held, fallbackNote: result.fallbackNote });
     const route = savedRoute ?? captureBrowseRoute(result.tracks, { query: result.query, searchScope: result.scope, searchSummary: summary });
     for (const track of result.tracks) {
-      if (!track.local) trackRow(list, track, (track.meta ?? sourceOf(track.url)).replace('Modland/', ''),
+      if (!track.local) trackRow(list, track, track.meta ?? sourceOf(track.url),
         () => playFromBrowse(tracks, tracks.indexOf(track), 'browse', route));
       else {
         const row = document.createElement('li'); row.className = 'gone'; row.dataset.url = track.url;
@@ -4829,7 +4996,7 @@ function renderSearchRows(list, note, savedRoute = null) {
     renderedSearchResult = result;
   }
   for (const row of list.children) { row.repaintAdd?.(); row.repaintTitle?.(); }
-  markPlayingIn(list); requestHistoryPresentation();
+  nameFilesIn(list); markPlayingIn(list); requestHistoryPresentation();
   let description = result.fallbackNote ?? (result.tracks.length
     ? uiPluralText(result.tracks.length, '{n} matching track.', '{n} matching tracks.') : uiMessageText('No tracks match this search.'));
   const sources = [...(searchesPlaylists(result.scope) ? [uiMessageText('Saved playlists')] : []), ...result.held.map(({ source }) => archive.sourceName(source))];
@@ -4842,15 +5009,34 @@ function renderSearchRows(list, note, savedRoute = null) {
   setUiText(note, description);
 }
 
-$('tab-browse').onclick = async () => {
-  if (!$('browse').hidden) { showPanel(null); return; }
+/** Browse from the bar opens at its top, wherever it was left. */
+async function openBrowseAt(path) {
   browseScrollView?.reset();
-  browsePath = [];
+  browsePath = path;
   browseFromSource = false; sourceBrowseRoute = null;
-  jumpedTo = null;
+  jumpedTo = null; savedParentKey = null;
   showPanel('browse');
   await renderBrowse();
+}
+$('tab-browse').onclick = () => openBrowseAt([]);
+$('nav-search').onclick = async () => { await openBrowseAt(['search']); $('browsesearch').focus({ preventScroll: true }); };
+$('nav-random').onclick = () => { if (randomView && $('browse').hidden && $('playback-panel').hidden) showPanel(null); else enterRandomFromBrowse(); };
+$('nav-playlist').onclick = returnToPlaylist;
+/** The sheet lies over whatever is on screen and changes nothing under it. */
+$('nav-more').onclick = () => {
+  playlistSearch?.close({ restoreFocus: false }); closeRowMenu();
+  $('more').hidden = false; $('tab-pair').focus({ preventScroll: true });
 };
+/** Settings, Pair and Paste are opened over a place and are left for it, Browse included. */
+let sheetOverBrowse = false;
+function openOverPlace(which) {
+  sheetOverBrowse = !$('browse').hidden || queueUnderlying === 'browse';
+  showPanel(which, { preserveBrowse: sheetOverBrowse });
+}
+function leaveSheet() {
+  const back = sheetOverBrowse; sheetOverBrowse = false;
+  if (back) showPanel('browse'); else showPanel(null);
+}
 $('browseback').onclick = async () => {
   if (browseSelection.active) { browseSelection.clear(); return; }
   // Search before the level, as the phone's Back does.
@@ -4894,7 +5080,6 @@ $('browseback').onclick = async () => {
   jumpedTo = null;
   await renderBrowse();
 };
-$('browseclose').onclick = returnToPlaylist;
 $('browsefilter-open').onclick = () => {
   const level = browseFilterLevel();
   if (level == null) return;
@@ -4951,7 +5136,7 @@ async function newPlaylist() {
   const id = `p${Date.now().toString(36)}`;
   try { await playlists.save({ id, name, tracks: [], index: 0 }); }
   catch (error) {
-    showNote(uiMessageText('could not save the playlist: {reason}', { reason: error.message }));
+    showProblem(uiMessageText('could not save the playlist: {reason}', { reason: error.message }));
     return false;
   }
   if (asked !== editorAsked) return false;
@@ -4974,7 +5159,7 @@ $('saveas').onclick = async () => {
   const id = `p${Date.now().toString(36)}`;
   try { await playlists.save({ id, name, tracks, index: at }); }
   catch (error) {
-    showNote(uiMessageText('could not save the playlist: {reason}', { reason: error.message }));
+    showProblem(uiMessageText('could not save the playlist: {reason}', { reason: error.message }));
     return;
   }
   retainPlaylistTracks(runtimeTracks);
@@ -4998,19 +5183,21 @@ $('nowcard').onkeydown = (event) => {
 $('nowkeep').onclick = (event) => {
   event.stopPropagation();
   const entry = currentTrack();
-  if (entry) addToShowing([plain(entry)]);
+  if (entry && !heartBurst && addToShowing([plain(entry)])) burstHeart();
+  paintHeart();
 };
 $('tab-settings').onclick = async () => {
   const opening = $('settings').hidden;
-  if (opening) { await renderSettings(); await pointSourceAtBuild(); }
-  showPanel(opening ? 'settings' : null);
+  if (!opening) { leaveSheet(); return; }
+  await renderSettings(); await pointSourceAtBuild();
+  openOverPlace('settings');
 };
 $('open-sources').onclick = () => renderSources().then(() => showPanel('legal'));
 $('open-notices').onclick = () => renderLicences().then(() => showPanel('legal'));
 $('open-privacy').onclick = () => renderPrivacy().then(() => showPanel('legal'));
 $('pair-privacy').onclick = () => renderPrivacy().then(() => showPanel('legal'));
-$('tab-pair').onclick = () => showPanel($('pair').hidden ? 'pair' : null);
-$('tab-paste').onclick = () => showPanel($('paste').hidden ? 'paste' : null);
+$('tab-pair').onclick = () => openOverPlace('pair');
+$('tab-paste').onclick = () => openOverPlace('paste');
 
 // A dialog closes on its own button, on the scrim behind it, and on Escape. All three, because
 // people reach for all three and a dialog that only answers one of them feels stuck.
@@ -5019,16 +5206,18 @@ for (const overlay of document.querySelectorAll('.overlay')) {
     if (event.target === overlay || event.target.closest?.('[data-close]')) {
       if (overlay.id === 'unsaved') answerUnsaved(false);
       else if (overlay.id === 'downloads') void dismissDownloadPicker();
-      else if (overlay.id === 'addto') closeAddTo(); else showPanel(null);
+      else if (overlay.id === 'more') $('more').hidden = true;
+      else if (overlay.id === 'addto') closeAddTo(); else leaveSheet();
     }
   });
 }
 addEventListener('keydown', (event) => {
   if (event.key !== 'Escape') return;
   if (!$('unsaved').hidden) { answerUnsaved(false); return; }
+  if (!$('more').hidden) { $('more').hidden = true; $('nav-more').focus({ preventScroll: true }); return; }
   if (!$('downloads').hidden) { void dismissDownloadPicker(); return; }
   if (!$('playback-panel').hidden) { closePlaybackQueue({ focus: true }); return; }
-  if (!$('addto').hidden) closeAddTo(); else showPanel(null);
+  if (!$('addto').hidden) closeAddTo(); else leaveSheet();
 });
 
 $('load').onclick = () => {
@@ -5222,7 +5411,6 @@ addEventListener('beforeunload', (event) => {
   event.preventDefault();
   event.returnValue = '';
 });
-$('random-leave').onclick = returnToPlaylist;
 $('random-back').onclick = async () => {
   if (randomView) {
     showEditor(); browsePath = []; browseFromSource = false; sourceBrowseRoute = null;
@@ -5297,7 +5485,7 @@ for (const input of document.querySelectorAll('input[name="language"]')) {
     try { localStorage.setItem('protracktor.language', choice); } catch (error) { failure = error; }
     refreshLanguage();
     for (const radio of document.querySelectorAll('input[name="language"]')) radio.checked = radio.value === choice;
-    if (failure) showNote(uiMessageText('Could not save language choice: {reason}', { reason: failure.message }));
+    if (failure) showProblem(uiMessageText('Could not save language choice: {reason}', { reason: failure.message }));
   };
 }
 function refreshLanguage() {
@@ -5349,7 +5537,7 @@ function setStereoMix(value) {
   const failure = stereoMixPreferences.write(mode);
   playbackNormalization.setWidth(stereoWidth(mode));
   renderStereoMix();
-  if (failure) showNote(uiMessageText('Could not save playback settings: {reason}', { reason: failure.message }));
+  if (failure) showProblem(uiMessageText('Could not save playback settings: {reason}', { reason: failure.message }));
 }
 for (const radio of document.querySelectorAll('input[name="stereomix"]')) radio.onchange = () => setStereoMix(radio.value);
 renderStereoMix();
@@ -5359,7 +5547,7 @@ $('settings-normalization').onchange = () => {
   const enabled = $('settings-normalization').checked;
   playbackNormalization.setEnabled(enabled);
   const failure = normalizationPreferences.write(enabled);
-  if (failure) showNote(uiMessageText('Could not save playback settings: {reason}', { reason: failure.message }));
+  if (failure) showProblem(uiMessageText('Could not save playback settings: {reason}', { reason: failure.message }));
 };
 
 function repeatCaption(mode) {
@@ -5380,7 +5568,7 @@ function renderPlaybackModes() {
 
 function savePlaybackPreference(name, value) {
   const failure = playbackPreferences.write(name, value);
-  if (failure) showNote(uiMessageText('Could not save playback settings: {reason}', { reason: failure.message }));
+  if (failure) showProblem(uiMessageText('Could not save playback settings: {reason}', { reason: failure.message }));
 }
 
 function setPlayAllSubsongs(on) {
@@ -5472,6 +5660,7 @@ applyVolume();
 // The panel's actions act on whatever is playing, which is the one thing the panel is about.
 $('np-show').onclick = () => { if (index >= 0) showInPlaylist(index); };
 $('np-folder').onclick = () => showAuthorFolder(currentTrack());
+$('np-add').onclick = () => { const entry = currentTrack(); if (entry && !entry.local) openAddTo([plain(mainDisplay(entry))]); };
 $('np-share').onclick = (event) => {
   // Kept from the page's click-away, which would otherwise close the menu this opens.
   event.stopPropagation();
@@ -5756,7 +5945,7 @@ async function sendToWeb(entries) {
     await navigator.clipboard.writeText(link);
     showNote(uiMessageText('Link copied'));
   } catch {
-    showNote(uiMessageText('The browser would not copy it — the link is in Now Playing'));
+    showProblem(uiMessageText('The browser would not copy it — the link is in Now Playing'));
     status(link);
   }
 }
@@ -5851,7 +6040,7 @@ async function copyLinks(entries) {
     await navigator.clipboard.writeText(text);
     showNote(said);
   } catch {
-    showNote(uiMessageText('The browser would not copy it — the address is in Now Playing'));
+    showProblem(uiMessageText('The browser would not copy it — the address is in Now Playing'));
     status(text);
   }
 }
@@ -5904,7 +6093,7 @@ async function shareAsAudio(entry) {
         [bytes, ...companions.map(([, data]) => data)]);
     });
     if (!answer.ok) {
-      showNote(uiMessageText('Could not turn {name} into audio.', { name }));
+      showProblem(uiMessageText('Could not turn {name} into audio.', { name }));
       status(answer.reason);
       return;
     }
@@ -5921,7 +6110,7 @@ async function shareAsAudio(entry) {
       showNote(uiMessageText('Saved {name}', { name: fileName }));
     }
   } catch (error) {
-    showNote(uiMessageText('Could not turn {name} into audio.', { name }));
+    showProblem(uiMessageText('Could not turn {name} into audio.', { name }));
     status(String(error?.message ?? error));
   } finally {
     exporting = false;
@@ -6162,7 +6351,8 @@ playlistReorder = new RowReorder({ list: document.querySelector('main'), rows: (
 queueView = new QueueView({ root: $('playback-panel'), list: $('playback-list'), source: $('playback-source'),
   empty: $('queue-empty'), repeatNote: $('queue-repeat-note'),
   icon: (kind) => iconSvg(ICON[kind === 'source' ? 'playlist' : kind]),
-  sourceLabel: playbackSourceLabel, displayTrack, subtitle: displaySourceLine,
+  sourceLabel: (source) => source.kind === 'playlist' && source.id !== PHONE
+    ? t('Playlist: {name}', { name: playbackSourceLabel(source) }) : playbackSourceLabel(source), displayTrack, subtitle: (track) => queueLines.get(track.url) ?? '', titleOf, lengthOf, clock,
   onPlaySource: playSourceOccurrence, onPlayManual: playManualRequest, onAdd: enqueueTrack,
   onRemove: removeQueueOccurrence, onInfo: informAbout,
   onMove: (id, target) => { const before = schedule; schedule = schedule.moveRequest(id, target);
@@ -6217,8 +6407,8 @@ savedPlaces = new SavedPlaces({ store: bookmarks, availability: savedCatalogue.s
       case 'saved': showNote(uiMessageText('Place saved for later.')); break;
       case 'already-saved': showNote(uiMessageText('This place is already saved.')); break;
       case 'removed': showNote(uiMessageText('Bookmark removed. Music and playlists are unchanged.')); break;
-      case 'unavailable': showNote(uiMessageText('This saved place is unavailable. Its bookmark has been kept.')); break;
-      case 'failed': showNote(uiMessageText('Could not update saved places. Please try again.')); break;
+      case 'unavailable': showProblem(uiMessageText('This saved place is unavailable. Its bookmark has been kept.')); break;
+      case 'failed': showProblem(uiMessageText('Could not update saved places. Please try again.')); break;
       default: throw new TypeError(`SavedPlaces.notice(${notice})`);
     }
   },
@@ -6246,7 +6436,7 @@ $('queue-help').onclick = () => {
 };
 
 played.subscribe(() => {
-  if (played.revision.clearing) { historyPresentation = new Map(); learnedTitles = new Map(); }
+  if (played.revision.clearing) { historyPresentation = new Map(); learnedTitles = new Map(); heardTitles.clear(); }
   repaintHistoryPresentation();
   requestHistoryPresentation();
 });
@@ -6292,7 +6482,7 @@ for (const radio of document.querySelectorAll('input[name="cacheahead"]')) radio
   folderPrefetch.setMode(radio.value);
   const failure = cacheAheadPreferences.write(folderPrefetch.mode);
   renderCacheAhead();
-  if (failure) showNote(uiMessageText('Could not save folder download settings: {reason}', { reason: failure.message }));
+  if (failure) showProblem(uiMessageText('Could not save folder download settings: {reason}', { reason: failure.message }));
 };
 renderCacheAhead();
 remoteMusic.subscribe(() => {
@@ -6309,10 +6499,10 @@ document.fonts?.ready.then(holdBarLabels);
 if (!location.hash.slice(1)) showPanel('pair');
 
 status(uiMessageText('ready — press Play or load some URLs'));
-if (restoredStereoMix.failure) showNote(uiMessageText('Could not restore playback settings: {reason}', { reason: restoredStereoMix.failure.message }));
-if (restoredNormalization.failure) showNote(uiMessageText('Could not restore playback settings: {reason}', { reason: restoredNormalization.failure.message }));
-if (restoredPlaybackPreferences.failure) showNote(uiMessageText('Could not restore playback settings: {reason}', { reason: restoredPlaybackPreferences.failure.message }));
-if (restoredCacheAhead.failure) showNote(uiMessageText('Could not restore folder download settings: {reason}', { reason: restoredCacheAhead.failure.message }));
+if (restoredStereoMix.failure) showProblem(uiMessageText('Could not restore playback settings: {reason}', { reason: restoredStereoMix.failure.message }));
+if (restoredNormalization.failure) showProblem(uiMessageText('Could not restore playback settings: {reason}', { reason: restoredNormalization.failure.message }));
+if (restoredPlaybackPreferences.failure) showProblem(uiMessageText('Could not restore playback settings: {reason}', { reason: restoredPlaybackPreferences.failure.message }));
+if (restoredCacheAhead.failure) showProblem(uiMessageText('Could not restore folder download settings: {reason}', { reason: restoredCacheAhead.failure.message }));
 pair();
 
 /**

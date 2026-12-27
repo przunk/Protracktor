@@ -166,8 +166,8 @@ async function captureProfile(browser, base, output, profile, report) {
   };
   const browse = async title => {
     if (await page.locator('#playback-panel').isVisible()) await click('#queue-close');
-    if (await page.locator('#browse').isVisible()) await click('#browseclose');
-    if (await page.locator('#randomhead').isVisible()) await click('#random-leave');
+    if (await page.locator('#browse').isVisible()) await click('#nav-playlist');
+    if (await page.locator('#randomhead').isVisible()) await click('#nav-playlist');
     await click('#tab-browse');
     await page.locator('#browse').waitFor({ state: 'visible' });
     if (title) await page.locator('#browselist .bname', { hasText: title }).click();
@@ -239,6 +239,11 @@ async function captureProfile(browser, base, output, profile, report) {
     await click('#nowcard');
     await page.locator('#nowplaying').waitFor({ state: 'visible' });
     await take('now-playing');
+    await verify('Now Playing leaves the dock and the bar on the screen, and its actions whole', async () => {
+      const seen = await page.evaluate(() => ({ bar: document.querySelector('#bottomnav').getBoundingClientRect().bottom, height: innerHeight,
+        cut: [...document.querySelectorAll('.npactions .action span')].filter((node) => node.scrollWidth > node.clientWidth).map((node) => node.textContent) }));
+      assert.ok(seen.bar <= seen.height + 1, `the bar ends at ${seen.bar} of ${seen.height}`); assert.deepEqual(seen.cut, []);
+    });
     await click('#nowcard');
     for (let n = 1; n <= 2; n++) {
       await page.locator('#queue .track').nth(n).locator('.rowmenu').click();
@@ -281,14 +286,14 @@ async function captureProfile(browser, base, output, profile, report) {
     await page.locator('#browselist .bname').first().waitFor();
     await take('search-results');
     const scopeAppearance = () => page.evaluate(() => {
-      const root = document.querySelector('#search-scopes'), model = getComputedStyle(document.querySelector('#browseclose'));
+      const root = document.querySelector('#search-scopes'), model = getComputedStyle(document.querySelector('#nowcard'));
       const visible = node => !node.closest('[hidden]') && node.getBoundingClientRect().width > 0;
       const tiles = [...root.querySelectorAll('.search-scope-tiles .chip')];
       const buttons = [...root.querySelectorAll('.chip')].filter(visible);
       const iconTops = tiles.map(button => button.querySelector('svg').getBoundingClientRect().top);
       return tiles.length === 3 && tiles.every(button => {
         const style = getComputedStyle(button);
-        return style.backgroundColor === model.backgroundColor && style.color === model.color;
+        return button.classList.contains('on') || style.backgroundColor === model.backgroundColor;
       }) && iconTops.every(top => Math.abs(top - iconTops[0]) <= 1) && buttons.every(button => {
         const svg = button.querySelector('svg'), rect = svg.getBoundingClientRect(), style = getComputedStyle(button);
         return rect.width > 0 && rect.width <= 24 && rect.height <= 24
@@ -322,6 +327,7 @@ async function captureProfile(browser, base, output, profile, report) {
       }));
     });
     await click('#random-filter'); await take('random-filter');
+    await click('#nav-more'); await page.locator('#more').waitFor({ state: 'visible' }); await take('more');
     await click('#tab-settings');
     await page.locator('#settings').waitFor({ state: 'visible' });
     await take('settings-top');
@@ -395,7 +401,9 @@ const report = { at: new Date().toISOString(), source, dirty, inputHashes: await
 let running, browser, failed = false;
 try {
   running = await server(output);
-  browser = await chromium.launch({ headless: true, env: browserEnv(root) });
+  browser = await chromium.launch({ headless: true, env: browserEnv(root),
+    // Subpixel text comes and goes with a layer's opacity, and two pictures of one row then differ.
+    args: ['--disable-lcd-text'] });
   report.browser = `Chromium ${browser.version()}`;
   report.base = running.base;
   for (const profile of profiles.filter(profile => !selected.profiles.length || selected.profiles.includes(profile.name))) {

@@ -169,7 +169,7 @@ export default async function checkPlaylistTransfer({ window, check }) {
       && Array.from(new Uint8Array(api.planNow().context.current.data)).join() === raw.join(),
       'playing an imported local reference retains bytes across the real worklet transfer');
     api.playFromBrowse([tracks[2]], 0, 'browse'); await settle(80);
-    $('nowkeep').click(); $('random-leave').click();
+    $('nowkeep').click(); $('nav-playlist').click();
     check(api.dirtyNow() && api.editorNow().order.tracks.length === 2,
       'adding a remote tune edits the hydrated imported draft without losing its local reference');
     $('tab-save').click(); await until(() => !api.dirtyNow());

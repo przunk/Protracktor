@@ -84,14 +84,14 @@ export default async function checkBrowseFilter({ window, check }) {
 
   // Below the authors, the tunes further down that match (2026-11-09).
   $('browsefilter-open').click(); await type('funky');
-  check(await until(() => below().length === 1) && below()[0] === 'savethefunky.mod' && shown().length === 0
+  check(await until(() => below().length === 1) && below()[0] === 'savethefunky' && shown().length === 0
     && heading()?.textContent === window.__i18n.t('In folders below') && $('browsefilter-empty').hidden,
     'no author is called funky, and below them the tune that is, under its heading');
   await type('nor');
   check(await until(() => below().length === 3), 'three tunes below for "nor"');
   await type('nork');
   check(below().length === 3, 'while newer words wait, the older answer stays rather than the section blinking out');
-  check(await until(() => below().length === 3) && shown().join() === 'Nork' && !below().includes('xm.xm'),
+  check(await until(() => below().length === 3) && shown().join() === 'Nork' && !below().includes('xm'),
     'an author\'s name finds the author and, below, the tunes in this format filed under it');
   const tunesFound = [...$('browselist').querySelectorAll('[data-below="track"]')];
   tunesFound[2].querySelector('.btext').click(); await settle(50);
@@ -114,7 +114,7 @@ export default async function checkBrowseFilter({ window, check }) {
   await api.browseTo(['modland']);
   check(await until(() => shown().length === 2), 'the formats');
   $('browsefilter-open').click(); await type('nork');
-  check(await until(() => below().length === 4) && below().includes('xm.xm') && shown().length === 0,
+  check(await until(() => below().length === 4) && below().includes('xm') && shown().length === 0,
     'below the formats, the tunes of every format');
   // An author's tunes are the bottom: nothing is below them.
   await api.browseTo(['modland', 'Protracker', 'Nork']);

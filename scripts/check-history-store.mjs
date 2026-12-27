@@ -71,7 +71,7 @@ await test('presentation reads only requested IDs in batches of at most 500', as
   let shown;
   try { shown = await store.played.presentationAmong(['a', 'filename', ...Array.from({ length: 1000 }, (_, i) => `missing${i}`)]); }
   finally { IDBObjectStore.prototype.get = get; }
-  assert.deepEqual(shown.get('a'), { name: 'Actual title', listened: false }); assert.deepEqual(shown.get('filename'), { name: '', listened: false });
+  assert.deepEqual(shown.get('a'), { name: 'Actual title', listened: false, author: '' }); assert.deepEqual(shown.get('filename'), { name: '', listened: false, author: '' });
   assert.equal(shown.size, 2); assert.equal(reads, 1002); assert.equal(Math.max(...perTransaction.values()), 500);
   const abort = new AbortController(); abort.abort(); await assert.rejects(store.played.presentationAmong(['a'], abort.signal), { name: 'AbortError' }); store.forget();
 });
@@ -127,7 +127,7 @@ await test('learned titles persist before qualification across reopen and clear 
   const before = await store.played.recent(); store.forget();
   const reopened = await import(`../web/src/store.js?history-test=${++moduleId}`);
   assert.deepEqual(await reopened.played.presentationAmong(['decoded', 'fallback', 'blank', 'absent']),
-    new Map([['decoded', { name: 'Decoded', listened: false }], ['fallback', { name: '', listened: false }], ['blank', { name: '', listened: false }]]));
+    new Map([['decoded', { name: 'Decoded', listened: false, author: '' }], ['fallback', { name: '', listened: false, author: '' }], ['blank', { name: '', listened: false, author: '' }]]));
   assert.deepEqual(await reopened.played.recent(), before);
   await reopened.played.clear(); assert.equal((await reopened.played.presentationAmong(['decoded', 'fallback', 'blank'])).size, 0); reopened.forget();
 });

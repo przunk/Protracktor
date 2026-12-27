@@ -25,6 +25,17 @@ B55's checked Android/WEB application source is `c884b4c`; local Chromium captur
 across five profiles. Positive phone appearance feedback does not establish a physical browser
 result. [Accepted B55 contract and evidence](PLAYLIST_SEARCH.md).
 
+## The app's layout — 2026-12-27 (B87)
+
+Built on `feature/web-as-the-app`; nothing here has been tried in a phone's browser. To look at there:
+
+1. **The bar:** each place opens and is marked; More opens Pair, Paste and Settings, and closing one returns where it was opened.
+2. **A notice:** remove a row; the dock says so with Undo. Push it sideways: it goes. The browser's own back gesture must not start.
+3. **The heart:** play from Random a tune that is not on the playlist, press the heart: it bursts, a tick stays, the button goes.
+4. **A title:** play from Browse a tune never played here. Its title comes out of the file's name; played again, it is there at once.
+5. **Now Playing** open: the dock and the bar stay on the screen, with the browser's address bar shown and hidden.
+6. **Installed page:** the bar stands clear of the system's gesture area.
+
 ## Environments to record
 
 | Environment | State |
