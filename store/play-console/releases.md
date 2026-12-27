@@ -6,6 +6,26 @@ obligation in `gpl-and-notices.md` rests on.
 
 Record a build here **before** uploading it, and never edit a section afterwards.
 
+## 1.17.0 — versionCode 1860
+
+Closed testing. Notes as uploaded: `store/listing/*/release-notes/default.txt` at `v1.17.0`.
+
+| | |
+| --- | --- |
+| Artifact | `dist/protracktor-1.17.0-1860.aab` |
+| Size | 24170970 bytes |
+| SHA-256 | `211bc3ff82816dbec23ddb26ed4ccaaffd789483ab1496cdaf3715967c5ff433` |
+| versionCode | 1860 — `git rev-list --count HEAD`, not written by hand |
+| versionName | 1.17.0 |
+| Commit | `f8bafff7` |
+| Tag | `v1.17.0` |
+| Built | 2026-12-27 |
+
+**Signer**, read from the bundle by `release.sh`: `E2:02:EF:AD:A7:48:70:F0:8D:A3:63:28:D4:E0:74:00:04:93:EC:9E:FF:AA:43:39:95:84:13:60:D9:CC:A9:9D`.
+
+**What changed since v1.16.1**: `git log --oneline v1.16.1..v1.17.0`, and
+`docs/STATUS.md` for the defects by number.
+
 ## 1.16.1 — versionCode 1837
 
 Uploaded to Google Play, as I reported on 2026-12-26; and published that day; the track is not recorded. Notes:
