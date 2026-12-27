@@ -31,7 +31,8 @@ a queued tune is not marked in its list (B82). The floating controls and the ala
 **Checked on the computer:** the page's checks, among them `check-page-app-shell.mjs` and `check-track-row.mjs`, and pictures
 from Chromium in five sizes, light and dark, in English and Polish. The whole run on `411c0cce`: 2,042 app tests, lint and
 90 checks. Of 15 deliberate breakages 14 were caught; the last is harmless, a second guard stops the same case. Packaged from
-that commit, not published. **Not checked:** a phone's browser, touch, the installed page.
+that commit. Published from `2ee489e0`: the agent found the new layout and this build's engine at the public address on
+2026-12-28. I have looked the page over roughly. **Not checked:** a phone's browser, touch, the installed page.
 
 ## B86. A tune whose file has no title is called by its file's name without the format — merged into develop 2026-12-25, checked on the phone, raised 2026-12-25
 
