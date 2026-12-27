@@ -83,6 +83,7 @@ export default async function checkDock({ window, check }) {
   opened(1); check(tune.hidden, 'a single-tune file keeps the ordinary footer without an old count');
   await api.saveEdits(); await api.choosePlaylist('dock-editor'); api.showPanel(null);
   await decoderOpenAfter(window, () => $('queue').querySelector('.track .text').click()); opened(5);
+  await settle(1600); // the heart's burst has its time first
   check($('nowkeep').hidden && slot.contains($('nowkeep')) && style(slot).width === '48px'
     && style(upper).gridTemplateColumns === titlePolicy,
     'an owned source hides Add while retaining its upper-row slot and title sizing');

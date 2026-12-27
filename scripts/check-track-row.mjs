@@ -4,6 +4,7 @@
 import fs from 'node:fs';
 import { parseFormats } from '../web/src/catalogue.js';
 import { titleFrom, labelFor, rowLines, needFileName, listTotal } from '../web/src/track-row-text.js';
+import { morphFrame } from '../web/src/title-morph.js';
 import { TrackLengths } from '../web/src/track-lengths.js';
 
 let failed = 0, passed = 0;
@@ -40,6 +41,11 @@ check(lengths.of('u') === 0 && lengths.of('n4099') === 4100 && JSON.parse(kept.g
 kept.set('protracktor.lengths', '{broken'); check(new TrackLengths(storage).of('n4099') === 0, 'a broken memory is an empty one');
 const refusing = new TrackLengths({ getItem() { throw Error('no'); }, setItem() { throw Error('no'); } });
 check(refusing.learn('u', 9) && refusing.of('u') === 9, 'a browser that will not store still remembers for the visit');
+
+const whole = (at) => { const { settled, rest } = morphFrame('elysium.mod', 'Elysium (remix)', at); return settled + rest; };
+check(whole(0).length === 11 && whole(1) === 'Elysium (remix)' && morphFrame('a', 'b', 1).rest === '', 'a morph starts from the file name and ends at the title');
+let last = 0, grows = true; for (let i = 0; i <= 100; i++) { const { settled } = morphFrame('elysium.mod', 'Elysium (remix)', i / 100); grows &&= settled.length >= last && 'Elysium (remix)'.startsWith(settled); last = settled.length; }
+check(grows && whole(.5) === whole(.5) && whole(.5) !== whole(.6), 'the title settles from the left and never goes back, over signs that change');
 
 console.log(failed ? `❌ ${failed} failed` : `✓ ${passed} checks of the rows' words passed`);
 process.exit(failed ? 1 : 0);

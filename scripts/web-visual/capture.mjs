@@ -239,6 +239,11 @@ async function captureProfile(browser, base, output, profile, report) {
     await click('#nowcard');
     await page.locator('#nowplaying').waitFor({ state: 'visible' });
     await take('now-playing');
+    await verify('Now Playing leaves the dock and the bar on the screen, and its actions whole', async () => {
+      const seen = await page.evaluate(() => ({ bar: document.querySelector('#bottomnav').getBoundingClientRect().bottom, height: innerHeight,
+        cut: [...document.querySelectorAll('.npactions .action span')].filter((node) => node.scrollWidth > node.clientWidth).map((node) => node.textContent) }));
+      assert.ok(seen.bar <= seen.height + 1, `the bar ends at ${seen.bar} of ${seen.height}`); assert.deepEqual(seen.cut, []);
+    });
     await click('#nowcard');
     for (let n = 1; n <= 2; n++) {
       await page.locator('#queue .track').nth(n).locator('.rowmenu').click();
@@ -396,7 +401,9 @@ const report = { at: new Date().toISOString(), source, dirty, inputHashes: await
 let running, browser, failed = false;
 try {
   running = await server(output);
-  browser = await chromium.launch({ headless: true, env: browserEnv(root) });
+  browser = await chromium.launch({ headless: true, env: browserEnv(root),
+    // Subpixel text comes and goes with a layer's opacity, and two pictures of one row then differ.
+    args: ['--disable-lcd-text'] });
   report.browser = `Chromium ${browser.version()}`;
   report.base = running.base;
   for (const profile of profiles.filter(profile => !selected.profiles.length || selected.profiles.includes(profile.name))) {

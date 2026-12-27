@@ -58,7 +58,7 @@
     --outline: #8E4B92;
     --dock: #260E33;
     --navbar: #1F082B;
-    --error: #FF9B9B;
+    --error: #FF9B9B; --error-container: #8C1D18; --on-error-container: #F9DEDC;
 
     /* Material's own shapes, which is most of why a Material screen reads as one. */
     --shape-s: 8px;
@@ -94,7 +94,7 @@
       --outline: light-dark(#79747E, #8E4B92);
       --dock: light-dark(#F7F2FA, #260E33);
       --navbar: light-dark(#F3EDF7, #1F082B);
-      --error: light-dark(#B3261E, #FF9B9B);
+      --error: light-dark(#B3261E, #FF9B9B); --error-container: light-dark(#F9DEDC, #8C1D18); --on-error-container: light-dark(#410E0B, #F9DEDC);
     }
     :root[data-theme="light"] { color-scheme: light; }
     :root[data-theme="dark"] { color-scheme: dark; }
@@ -1023,6 +1023,73 @@
   .moreitem:hover { background: color-mix(in srgb, var(--on-surface) 8%, transparent); }
   .moreitem svg { width: 24px; height: 24px; fill: var(--on-surface-variant); flex: none; }
 
+  /* --- what the dock says, its heart and its count (B78, B79) -------------------------------- */
+  .dock-summary { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) auto; }
+  .nowcard, .dock-summary > .snackbar { grid-column: 1; grid-row: 1; }
+  .nowcard.noticed > * { visibility: hidden; }
+  .dock-summary > .snackbar { align-self: end; min-height: 100%; margin: 0; z-index: 2; gap: 8px; padding: 4px 6px 4px 14px; border: 0;
+    border-radius: var(--shape-l); background: var(--surface-container); cursor: pointer; touch-action: pan-y; animation: notice 180ms ease-out; }
+  .dock-summary > .snackbar span { white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; line-height: 1.4; overflow-wrap: anywhere; }
+  .dock-summary > .snackbar.whole span { -webkit-line-clamp: unset; display: block; }
+  .problem-sign { display: none; width: 22px; height: 22px; fill: currentColor; flex: none; }
+  .dock-summary > .snackbar.problem { background: var(--error-container); color: var(--on-error-container); }
+  .problem > .problem-sign { display: block; }
+  @keyframes notice { from { opacity: 0; translate: 0 20px; } }
+  #showqueue { position: relative; }
+  #queue-count { position: absolute; top: -4px; right: -4px; min-width: 18px; padding: 0 5px; border-radius: 9px; background: var(--primary);
+    color: var(--on-primary); font-size: 11px; font-weight: 600; line-height: 18px; text-align: center; letter-spacing: 0; }
+  .nowkeep { overflow: visible; } .nowkeep svg.heart { fill: var(--primary); }
+  .heart-burst { display: none; overflow: visible; }
+  .nowkeep.burst .heart { display: none; } .nowkeep.burst .heart-burst { display: block; fill: var(--primary); }
+  .whole-heart { transform-origin: 12px 12px; animation: heart-swell 1.5s linear both; }
+  .piece { animation: heart-piece 1.5s linear both; }
+  .ray, .tick { fill: none; stroke: var(--primary); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 1 2; }
+  .ray { stroke-dasharray: .35 2; animation: heart-ray 1.5s linear both; }
+  .tick { stroke-width: 2.6; animation: heart-tick 1.5s linear both; }
+  @keyframes heart-swell { 0% { transform: scale(1); } 12% { transform: scale(.8); animation-timing-function: ease-out; }
+    28% { transform: scale(1.25); opacity: 1; } 28.1%, 100% { transform: scale(1.25); opacity: 0; } }
+  @keyframes heart-piece { 0%, 28% { opacity: 0; transform: scale(1.25); } 28.1% { opacity: 1; transform: scale(1.25); animation-timing-function: ease-out; }
+    54%, 100% { opacity: 0; transform: translate(var(--x), var(--y)) rotate(var(--r)) scale(.35); } }
+  @keyframes heart-ray { 0%, 26% { stroke-dashoffset: 0; opacity: 0; } 27% { opacity: 1; animation-timing-function: ease-out; } 62%, 100% { stroke-dashoffset: -.65; opacity: 0; } }
+  @keyframes heart-tick { 0%, 38% { stroke-dashoffset: 1; opacity: 0; } 39% { opacity: 1; animation-timing-function: ease-out; } 60%, 88% { stroke-dashoffset: 0; opacity: 1; } 100% { stroke-dashoffset: 0; opacity: 0; } }
+  /* With motion turned off the tick stands alone for as long. */
+  @media (prefers-reduced-motion: reduce) {
+    .dock-summary > .snackbar, .heart-burst * { animation: none; }
+    .whole-heart, .piece, .ray { display: none; }
+  }
+
+  /* --- Now Playing, Queue and Settings as the app lays them out (B66, B69) -------------------- */
+  #nowplaying { margin: 0; border-radius: var(--shape-xl) var(--shape-xl) 0 0; padding: 6px 24px 12px;
+    /* Never so tall that the dock and the bar under it leave the screen. */
+    max-height: max(160px, min(60vh, calc(100vh - 345px))); max-height: max(160px, min(60dvh, calc(100dvh - 345px))); }
+  .np-head { margin: 8px 0 12px; } .np-title { font-weight: 400; }
+  .np-sub { margin-top: 8px; font-size: var(--body-large); color: var(--on-surface-variant); letter-spacing: .3px; } .np-sub:empty { display: none; }
+  .subsongbar { display: flex; align-items: center; justify-content: space-between; margin-top: 4px; font-size: var(--label-large); font-weight: 500; }
+  #allsubsongs { background: transparent; color: var(--on-surface-variant); }
+  #allsubsongs[aria-checked="true"] { background: var(--secondary-container); color: var(--on-secondary-container); }
+  .subsongs { margin: 8px 0 14px; }
+  .subsongbar[hidden] { display: none; }
+  .npactions { justify-content: center; flex-wrap: nowrap; padding-bottom: 14px; margin: 14px 0; border-bottom: 1px solid var(--outline); }
+  .npactions .action { flex: 1 1 auto; max-width: 104px; letter-spacing: 0; border-radius: var(--shape-m); padding: 8px 3px; font-size: 11px; gap: 4px; }
+  .npactions .action span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  #fields { gap: 8px 24px; font-size: var(--body-medium); }
+  .playbackview > .browsehead { margin-inline: 4px 12px; }
+  .playbackview > .browsehead > .plain { width: 48px; height: 48px; padding: 0; justify-content: center; font-size: 0; color: var(--on-surface); border-radius: 50%; flex: none; }
+  .playbackview > .browsehead > .plain svg { width: 24px; height: 24px; }
+  .queue-source { gap: 8px; color: var(--on-surface); font-size: var(--body-medium); }
+  .queue-source .queue-arrow { width: 20px; height: 20px; fill: var(--primary); }
+  .queue-head #queue-total { font-size: var(--body-small); margin: 2px 0 0 28px; }
+  .section { margin: 22px 0 0; padding-top: 18px; border-top: 1px solid var(--surface-variant); font-size: var(--title-small, 14px); font-weight: 500; color: var(--primary); }
+  .section:first-of-type { border: 0; padding-top: 0; margin-top: 8px; }
+  #playlistlist { display: grid; gap: 8px; }
+  #playlistlist li { border-radius: var(--shape-m); min-height: 60px; background: var(--bg); }
+
+  /* A file's name turning into the tune's title (B80): the text itself is the title already. */
+  .morphing { font-size: 0 !important; }
+  .morphing::before { content: attr(data-settled); font-size: var(--morph-size); white-space: pre; }
+  .morphing::after { content: attr(data-rest); font-size: var(--morph-size); white-space: pre; color: var(--primary); }
+  :is(.playing, .paused, .selected) .morphing::after { color: var(--on-secondary-container); }
+
   /* --- the app's look since its redesign (docs/UI_REDESIGN.md) ------------------------------- */
   .playlist-chooser .playlist-search-open { background: var(--secondary-container); color: var(--on-secondary-container);
     justify-content: center; min-width: 58px; font-size: 11px; }
@@ -1066,6 +1133,7 @@
   .browsehead, .queue-head { min-height: 64px; margin: 0; padding: 8px 0; gap: 4px; }
   .browseview > .browsehead, #sessionbar { margin-inline: 4px 12px; }
   .queue-head { padding-inline: 16px 12px; gap: 8px; }
+  .queue-track > .swipe-surface { padding-right: 16px; } .queue-track.inserted > .swipe-surface { padding-right: 4px; }
   .browsehead h2, .queue-head h2 { font-size: 24px; font-weight: 400; letter-spacing: 0; }
   :is(.app > main, .browseview) > .browsehead > .plain { width: 48px; height: 48px; padding: 0; justify-content: center; font-size: 0; gap: 0;
     color: var(--on-surface); border-radius: 50%; flex: none; }
@@ -1208,11 +1276,14 @@
   </section>
 
   <section id="playback-panel" class="playbackview" aria-labelledby="queue-title" hidden>
+    <div class="browsehead">
+      <button class="plain" id="queue-close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11H7.83l5.59-5.59L12 4l-8 8 8 8 1.41-1.41L7.83 13H20v-2z"/></svg>Back</button>
+      <h2 id="queue-title" tabindex="-1">Queue</h2>
+    </div>
     <div class="queue-head">
-      <div class="text"><h2 id="queue-title" tabindex="-1">Queue</h2><div class="meta"><button id="queue-source" class="queue-source"><span id="playback-source"></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5-1.4 1.4L13.2 12l-5.6 5.6L9 19l7-7-7-7z"/></svg></button><span id="queue-source-plain" hidden></span></div></div>
+      <div class="text"><div class="meta"><button id="queue-source" class="queue-source"><svg class="queue-arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l-1.41 1.41L16.17 11H4v2h12.17l-5.58 5.59L12 20l8-8z"/></svg><span id="playback-source"></span></button><span id="queue-source-plain" hidden></span></div><div class="meta" id="queue-total"></div></div>
       <button class="action" id="queue-clear"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18v2H3V6zm2 4h14v2H5v-2zm2 4h10v2H7v-2zm2 4h6v2H9v-2z"/></svg>Clear queue</button>
       <button class="action" id="queue-help" aria-expanded="false" aria-controls="queue-instructions"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm1 15h-2v-2h2v2zm1.2-6.2-1.1 1c-.8.7-1.1 1.2-1.1 2.2h-2c0-1.5.5-2.3 1.5-3.2l1.4-1.2c.5-.4.7-.8.7-1.3a1.6 1.6 0 0 0-3.2 0h-2a3.6 3.6 0 0 1 7.2 0c0 1-.5 1.8-1.4 2.5z"/></svg>Help</button>
-      <button class="action" id="queue-close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11H7.83l5.59-5.59L12 4l-8 8 8 8 1.41-1.41L7.83 13H20v-2z"/></svg>Back</button>
     </div>
     <p id="queue-instructions" class="note" hidden>Tap to play. Hold for Information. Swipe right to add, left to remove. Drag a Reorder handle, or focus it and use the arrow keys. Right-click a row for all actions.</p>
     <p id="queue-repeat-note" class="note" hidden>Repeat one is on. Next still plays the next queued track.</p>
@@ -1227,28 +1298,23 @@
       which is the opposite of "what is playing right now".
     -->
     <section id="nowplaying" hidden>
+      <div class="grabber" aria-hidden="true"></div>
       <div class="np-head">
         <div class="np-title" id="np-title">Nothing playing</div>
+        <div class="np-sub" id="np-sub"></div>
       </div>
-      <!--
-        The phone's row of labelled squares, in the same place and the same order — with the one
-        that has nothing to point at here left out. `Add to playlist…` needs playlists, and the page
-        deliberately has none (`docs/PLAN_HANDOFF.md` §5a).
-      -->
+      <!-- The tunes of one file, and whether they all play: hidden for a file that holds one. -->
+      <div id="subsongbar" class="subsongbar" hidden>
+        <span id="np-tune"></span>
+        <button id="allsubsongs" class="action" role="switch" aria-checked="false" aria-label="Play every tune in this file" title="Play every tune in this file"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2L2 8l10 6 10-6-10-6zm0 13.5L4.2 10.7 2 12l10 6 10-6-2.2-1.3L12 15.5z"/></svg><span>All tunes</span></button>
+      </div>
+      <div id="subsongs" class="subsongs"></div>
+      <!-- One row of small actions, as in the app (B69); what each does in full is its spoken name. -->
       <div class="npactions">
-        <button class="action" id="np-show">
-          <svg viewBox="0 0 24 24"><path d="M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8zm8.94 3a8 8 0 0 0-7.94-7.94V1h-2v2.06A8 8 0 0 0 3.06 11H1v2h2.06A8 8 0 0 0 11 20.94V23h2v-2.06A8 8 0 0 0 20.94 13H23v-2h-2.06zM12 19a7 7 0 1 1 0-14 7 7 0 0 1 0 14z"/></svg>
-          <span>Show in playlist</span>
-        </button>
-        <button class="action" id="np-folder">
-          <svg viewBox="0 0 24 24"><path d="M10 4H4c-1.1 0-1.99.9-1.99 2L2 18c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V8c0-1.1-.9-2-2-2h-8l-2-2z"/></svg>
-          <span>More from this author</span>
-        </button>
-        <!-- One Share with the ways to share behind it, as on the phone (the owner, 2026-09-24). -->
-        <button class="action" id="np-share">
-          <svg viewBox="0 0 24 24"><path d="M18 16.08c-.76 0-1.44.3-1.96.77L8.91 12.7c.05-.23.09-.46.09-.7s-.04-.47-.09-.7l7.05-4.11c.54.5 1.25.81 2.04.81 1.66 0 3-1.34 3-3s-1.34-3-3-3-3 1.34-3 3c0 .24.04.47.09.7L8.04 9.81C7.5 9.31 6.79 9 6 9c-1.66 0-3 1.34-3 3s1.34 3 3 3c.79 0 1.5-.31 2.04-.81l7.12 4.16c-.05.21-.08.43-.08.65 0 1.61 1.31 2.92 2.92 2.92s2.92-1.31 2.92-2.92-1.31-2.92-2.92-2.92z"/></svg>
-          <span>Share</span>
-        </button>
+        <button class="action" id="np-show" aria-label="Show in playlist" title="Show in playlist"><svg viewBox="0 0 24 24"><path d="M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8zm8.94 3a8 8 0 0 0-7.94-7.94V1h-2v2.06A8 8 0 0 0 3.06 11H1v2h2.06A8 8 0 0 0 11 20.94V23h2v-2.06A8 8 0 0 0 20.94 13H23v-2h-2.06zM12 19a7 7 0 1 1 0-14 7 7 0 0 1 0 14z"/></svg><span>In playlist</span></button>
+        <button class="action" id="np-folder" aria-label="More from this author" title="More from this author"><svg viewBox="0 0 24 24"><path d="M10 4H4c-1.1 0-1.99.9-1.99 2L2 18c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V8c0-1.1-.9-2-2-2h-8l-2-2z"/></svg><span>Author</span></button>
+        <button class="action" id="np-add" aria-label="Add to playlist" title="Add to playlist"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 10H2v2h12v-2zm0-4H2v2h12V6zm4 8v-4h-2v4h-4v2h4v4h2v-4h4v-2h-4zM2 16h8v-2H2v2z"/></svg><span>Add</span></button>
+        <button class="action" id="np-share"><svg viewBox="0 0 24 24"><path d="M18 16.08c-.76 0-1.44.3-1.96.77L8.91 12.7c.05-.23.09-.46.09-.7s-.04-.47-.09-.7l7.05-4.11c.54.5 1.25.81 2.04.81 1.66 0 3-1.34 3-3s-1.34-3-3-3-3 1.34-3 3c0 .24.04.47.09.7L8.04 9.81C7.5 9.31 6.79 9 6 9c-1.66 0-3 1.34-3 3s1.34 3 3 3c.79 0 1.5-.31 2.04-.81l7.12 4.16c-.05.21-.08.43-.08.65 0 1.61 1.31 2.92 2.92 2.92s2.92-1.31 2.92-2.92-1.31-2.92-2.92-2.92z"/></svg><span>Share</span></button>
       </div>
       <p id="np-played" hidden></p>
       <dl id="fields"></dl>
@@ -1259,28 +1325,10 @@
       </div>
       <!-- Instrument and sample names, folded: where a MOD's author wrote (docs/PLAN_INSTRUMENT_NAMES.md). -->
       <div id="np-names" class="np-names"></div>
-      <!--
-        The phone's "play all subsongs" setting, in the one place it means something here. Hidden
-        for a file that holds one tune, because a switch that governs nothing is a question the
-        listener has to answer for no reason.
-      -->
-      <div id="subsongbar" class="subsongbar" hidden>
-        <button id="allsubsongs" class="toggle" role="switch" aria-checked="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2L2 8l10 6 10-6-10-6zm0 13.5L4.2 10.7 2 12l10 6 10-6-2.2-1.3L12 15.5z"/></svg>Play every tune in this file</button>
-      </div>
-      <div id="subsongs" class="subsongs"></div>
-      <!--
-        The machine's own talk, at the bottom of the one panel somebody opens on purpose. It is
-        useful when something is wrong and noise when nothing is, and the dock is where the music
-        is named -- so it lives here rather than over the transport.
-      -->
+      <!-- The machine's own talk, at the bottom of the one panel somebody opens on purpose. -->
       <div class="statusline" id="status">starting…</div>
     </section>
 
-    <!--
-      What was just removed, and the way back -- the phone's snackbar. Removal asks nothing first,
-      as on the phone: undo costs nothing when it was meant, and a question on every delete is a
-      toll paid by the people who meant it.
-    -->
     <!-- What you can do with what you ticked -- the phone's selection bar, icon and name each. -->
     <div id="selectbar" class="selectbar" hidden>
       <span id="selectcount"></span>
@@ -1290,18 +1338,6 @@
       <button class="action" id="sel-share"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 16.08c-.76 0-1.44.3-1.96.77L8.91 12.7c.05-.23.09-.46.09-.7s-.04-.47-.09-.7l7.05-4.11c.54.5 1.25.81 2.04.81 1.66 0 3-1.34 3-3s-1.34-3-3-3-3 1.34-3 3c0 .24.04.47.09.7L8.04 9.81C7.5 9.31 6.79 9 6 9c-1.66 0-3 1.34-3 3s1.34 3 3 3c.79 0 1.5-.31 2.04-.81l7.12 4.16c-.05.21-.08.43-.08.65 0 1.61 1.31 2.92 2.92 2.92s2.92-1.31 2.92-2.92-1.31-2.92-2.92-2.92z"/></svg>Share</button>
       <button class="action" id="sel-delete"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>Delete</button>
       <button class="action" id="sel-cancel"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>Cancel</button>
-    </div>
-
-    <div id="snackbar" class="snackbar" hidden>
-      <span id="snacktext"></span>
-      <button class="snackaction" id="snackundo">
-        <svg viewBox="0 0 24 24"><path d="M12.5 8c-2.65 0-5.05.99-6.9 2.6L2 7v9h9l-3.62-3.62c1.39-1.16 3.16-1.88 5.12-1.88 3.54 0 6.55 2.31 7.6 5.5l2.37-.78C21.08 11.03 17.15 8 12.5 8z"/></svg>
-        Undo
-      </button>
-      <button class="snackaction" id="snacksend" hidden>
-        <svg viewBox="0 0 24 24"><path d="M18 16.08c-.76 0-1.44.3-1.96.77L8.91 12.7c.05-.23.09-.46.09-.7s-.04-.47-.09-.7l7.05-4.11c.54.5 1.25.81 2.04.81 1.66 0 3-1.34 3-3s-1.34-3-3-3-3 1.34-3 3c0 .24.04.47.09.7L8.04 9.81C7.5 9.31 6.79 9 6 9c-1.66 0-3 1.34-3 3s1.34 3 3 3c.79 0 1.5-.31 2.04-.81l7.12 4.16c-.05.21-.08.43-.08.65 0 1.61 1.31 2.92 2.92 2.92s2.92-1.31 2.92-2.92-1.31-2.92-2.92-2.92z"/></svg>
-        Send
-      </button>
     </div>
 
     <div class="statusline error" id="error"></div>
@@ -1317,8 +1353,10 @@
       <div class="nowhead">
         <div class="title" id="title">Nothing playing</div>
         <div class="nowkeep-slot">
-          <button class="nowkeep" id="nowkeep" title="Add this tune to the playlist" hidden>
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z"/></svg>
+          <button class="nowkeep" id="nowkeep" title="Add this tune to the playlist" aria-label="Add this tune to the playlist" hidden>
+            <!-- heart_plus from Google's Material Symbols, Apache-2.0, as in the app. -->
+            <svg class="heart" viewBox="0 -960 960 960" aria-hidden="true"><path d="M440-501Zm0 381L313-234q-72-65-123.5-116t-85-96q-33.5-45-49-87T40-621q0-94 63-156.5T260-840q52 0 99 22t81 62q34-40 81-62t99-22q81 0 136 45.5T831-680h-85q-18-40-53-60t-73-20q-51 0-88 27.5T463-660h-46q-31-45-70.5-72.5T260-760q-57 0-98.5 39.5T120-621q0 33 14 67t50 78.5q36 44.5 98 104T440-228q26-23 61-53t56-50l9 9 19.5 19.5L605-283l9 9q-22 20-56 49.5T498-172l-58 52Zm280-160v-120H600v-80h120v-120h80v120h120v80H800v120h-80Z"/></svg>
+            <svg class="heart-burst" viewBox="0 0 24 24" aria-hidden="true"><defs><clipPath id="hp0"><path d="M12 12L3.58 -8.33 20.42 -8.33z"/></clipPath><clipPath id="hp1"><path d="M12 12L20.42 -8.33 32.33 3.58z"/></clipPath><clipPath id="hp2"><path d="M12 12L32.33 3.58 32.33 20.42z"/></clipPath><clipPath id="hp3"><path d="M12 12L32.33 20.42 20.42 32.33z"/></clipPath><clipPath id="hp4"><path d="M12 12L20.42 32.33 3.58 32.33z"/></clipPath><clipPath id="hp5"><path d="M12 12L3.58 32.33 -8.33 20.42z"/></clipPath><clipPath id="hp6"><path d="M12 12L-8.33 20.42 -8.33 3.58z"/></clipPath><clipPath id="hp7"><path d="M12 12L-8.33 3.58 3.58 -8.33z"/></clipPath></defs><path class="whole-heart" d="M12,21L3.7,12.7C-1.7,7.3 6.7,-1.1 12,5C17.3,-1.1 25.7,7.3 20.3,12.7Z"/><g class="piece" style="--x:0px;--y:-8px;--r:40deg;transform-origin:12px 7px"><path clip-path="url(#hp0)" d="M12,21L3.7,12.7C-1.7,7.3 6.7,-1.1 12,5C17.3,-1.1 25.7,7.3 20.3,12.7Z"/></g><g class="piece" style="--x:5.66px;--y:-5.66px;--r:-40deg;transform-origin:15.54px 8.46px"><path clip-path="url(#hp1)" d="M12,21L3.7,12.7C-1.7,7.3 6.7,-1.1 12,5C17.3,-1.1 25.7,7.3 20.3,12.7Z"/></g><g class="piece" style="--x:8px;--y:-0px;--r:40deg;transform-origin:17px 12px"><path clip-path="url(#hp2)" d="M12,21L3.7,12.7C-1.7,7.3 6.7,-1.1 12,5C17.3,-1.1 25.7,7.3 20.3,12.7Z"/></g><g class="piece" style="--x:5.66px;--y:5.66px;--r:-40deg;transform-origin:15.54px 15.54px"><path clip-path="url(#hp3)" d="M12,21L3.7,12.7C-1.7,7.3 6.7,-1.1 12,5C17.3,-1.1 25.7,7.3 20.3,12.7Z"/></g><g class="piece" style="--x:0px;--y:8px;--r:40deg;transform-origin:12px 17px"><path clip-path="url(#hp4)" d="M12,21L3.7,12.7C-1.7,7.3 6.7,-1.1 12,5C17.3,-1.1 25.7,7.3 20.3,12.7Z"/></g><g class="piece" style="--x:-5.66px;--y:5.66px;--r:-40deg;transform-origin:8.46px 15.54px"><path clip-path="url(#hp5)" d="M12,21L3.7,12.7C-1.7,7.3 6.7,-1.1 12,5C17.3,-1.1 25.7,7.3 20.3,12.7Z"/></g><g class="piece" style="--x:-8px;--y:0px;--r:40deg;transform-origin:7px 12px"><path clip-path="url(#hp6)" d="M12,21L3.7,12.7C-1.7,7.3 6.7,-1.1 12,5C17.3,-1.1 25.7,7.3 20.3,12.7Z"/></g><g class="piece" style="--x:-5.66px;--y:-5.66px;--r:-40deg;transform-origin:8.46px 8.46px"><path clip-path="url(#hp7)" d="M12,21L3.7,12.7C-1.7,7.3 6.7,-1.1 12,5C17.3,-1.1 25.7,7.3 20.3,12.7Z"/></g><path class="ray" pathLength="1" transform="rotate(22.5 12 12)" d="M12 -1V-9"/><path class="ray" pathLength="1" transform="rotate(67.5 12 12)" d="M12 -1V-9"/><path class="ray" pathLength="1" transform="rotate(112.5 12 12)" d="M12 -1V-9"/><path class="ray" pathLength="1" transform="rotate(157.5 12 12)" d="M12 -1V-9"/><path class="ray" pathLength="1" transform="rotate(202.5 12 12)" d="M12 -1V-9"/><path class="ray" pathLength="1" transform="rotate(247.5 12 12)" d="M12 -1V-9"/><path class="ray" pathLength="1" transform="rotate(292.5 12 12)" d="M12 -1V-9"/><path class="ray" pathLength="1" transform="rotate(337.5 12 12)" d="M12 -1V-9"/><path class="tick" pathLength="1" d="M5 12.5l4.5 4.5L19 7.5"/></svg>
           </button>
         </div>
       </div>
@@ -1327,7 +1365,20 @@
         <div id="dock-tune" hidden></div>
       </div>
     </div>
-    <button class="action" id="showqueue" aria-pressed="false" aria-controls="playback-panel"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h14v2H3V5zm0 4h14v2H3V9zm0 4h8v2H3v-2zm12-1v8l6-4-6-4z"/></svg>Queue</button>
+    <!-- What the page has to say, over the tune and in its place (B79). -->
+    <div id="snackbar" class="snackbar" role="status" hidden>
+      <svg class="problem-sign" viewBox="0 0 24 24" aria-hidden="true"><path d="M1 21h22L12 2 1 21zm12-3h-2v-2h2v2zm0-4h-2v-4h2v4z"/></svg>
+      <span id="snacktext"></span>
+      <button class="snackaction" id="snackundo">
+        <svg viewBox="0 0 24 24"><path d="M12.5 8c-2.65 0-5.05.99-6.9 2.6L2 7v9h9l-3.62-3.62c1.39-1.16 3.16-1.88 5.12-1.88 3.54 0 6.55 2.31 7.6 5.5l2.37-.78C21.08 11.03 17.15 8 12.5 8z"/></svg>
+        Undo
+      </button>
+      <button class="snackaction" id="snacksend" hidden>
+        <svg viewBox="0 0 24 24"><path d="M18 16.08c-.76 0-1.44.3-1.96.77L8.91 12.7c.05-.23.09-.46.09-.7s-.04-.47-.09-.7l7.05-4.11c.54.5 1.25.81 2.04.81 1.66 0 3-1.34 3-3s-1.34-3-3-3-3 1.34-3 3c0 .24.04.47.09.7L8.04 9.81C7.5 9.31 6.79 9 6 9c-1.66 0-3 1.34-3 3s1.34 3 3 3c.79 0 1.5-.31 2.04-.81l7.12 4.16c-.05.21-.08.43-.08.65 0 1.61 1.31 2.92 2.92 2.92s2.92-1.31 2.92-2.92-1.31-2.92-2.92-2.92z"/></svg>
+        Send
+      </button>
+    </div>
+    <button class="action" id="showqueue" aria-pressed="false" aria-controls="playback-panel"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h14v2H3V5zm0 4h14v2H3V9zm0 4h8v2H3v-2zm12-1v8l6-4-6-4z"/></svg>Queue<span id="queue-count" hidden></span></button>
     </div>
 
     <div class="transport">
@@ -1436,13 +1487,23 @@
         <h2>Settings</h2>
         <button class="plain" data-close><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>Close</button>
       </div>
-      <dl id="settingsfields"></dl>
-
+      <h3 class="section">Playback</h3>
+      <div class="setting">
+        <label class="setting-toggle" for="settings-normalization"><input id="settings-normalization" type="checkbox" aria-describedby="normalization-help"><svg width="20" height="20" fill="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9H8V15H4Z M10 5H14V19H10Z M16 8H20V16H16Z"/></svg><span>Volume normalization</span></label>
+        <p class="storage" id="normalization-help">Reduces volume differences between tracks. First-play matching may be less precise. Does not affect exported audio.</p>
+      </div>
       <div class="setting">
         <label class="setting-toggle" for="settings-allsubsongs"><input id="settings-allsubsongs" type="checkbox"> Play every tune in a file</label>
         <p class="storage">Some files hold dozens of tunes. Off, only the selected tune plays before the playlist moves on.</p>
       </div>
-
+      <div class="setting">
+        <label for="fallback">When nothing knows the length</label>
+        <p class="storage">A SID or an unlisted SNDH carries no length of its own. Without this, one
+          would play until you skipped it.</p>
+        <output id="fallbackvalue" for="fallback">3 minutes</output>
+        <input type="range" id="fallback" min="3" max="10" step="1" value="3"
+               aria-describedby="fallbackvalue">
+      </div>
       <fieldset class="setting choice" aria-describedby="stereo-help">
         <legend>Stereo mix</legend>
         <p class="storage" id="stereo-help">Original keeps the source stereo. Narrow brings the channels closer (50% width). Mono plays the same channel mix in both ears. Applies immediately to playback, not shared audio.</p>
@@ -1453,51 +1514,7 @@
         </div>
         <p class="storage" id="stereo-current" aria-live="polite"></p>
       </fieldset>
-
-      <div class="setting">
-        <label class="setting-toggle" for="settings-normalization"><input id="settings-normalization" type="checkbox" aria-describedby="normalization-help"><svg width="20" height="20" fill="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9H8V15H4Z M10 5H14V19H10Z M16 8H20V16H16Z"/></svg><span>Volume normalization</span></label>
-        <p class="storage" id="normalization-help">Reduces volume differences between tracks. First-play matching may be less precise. Does not affect exported audio.</p>
-      </div>
-
-      <fieldset class="setting choice">
-        <legend>Cache folders ahead</legend>
-        <p class="storage">When you open a Modland author's folder, its tracks are downloaded in the background, three at a time and up to 100 MB per folder, so they play without waiting.</p>
-        <label><input type="radio" name="cacheahead" value="wifi"> Wi-Fi only</label>
-        <label><input type="radio" name="cacheahead" value="always"> Always</label>
-        <label><input type="radio" name="cacheahead" value="off"> Off</label>
-        <p class="storage">This browser cannot check network data limits. Wi-Fi only pauses folder downloads; choose Always to enable them. The next tracks in your playback list are still prepared automatically.</p>
-      </fieldset>
-
-      <!-- Language and theme retain the live player. -->
-      <fieldset class="setting choice">
-        <legend>Language</legend>
-        <p class="storage">Interface text changes without interrupting playback.</p>
-        <label><input type="radio" name="language" value="system"> System</label>
-        <label><input type="radio" name="language" value="en"> English</label>
-        <label><input type="radio" name="language" value="pl"> Polski</label>
-      </fieldset>
-      <fieldset class="setting choice">
-        <legend>Theme</legend>
-        <label><input type="radio" name="theme" value="system"> System</label>
-        <label><input type="radio" name="theme" value="light"> Light</label>
-        <label><input type="radio" name="theme" value="dark"> Dark</label>
-      </fieldset>
-
-      <!--
-        The one setting the page can actually change, and the phone has the same one
-        (`docs/STATUS.md` C56). A SID carries no length; without this it played until somebody
-        pressed next.
-      -->
-      <div class="setting">
-        <label for="fallback">When nothing knows the length</label>
-        <p class="storage">A SID or an unlisted SNDH carries no length of its own. Without this, one
-          would play until you skipped it.</p>
-        <output id="fallbackvalue" for="fallback">3 minutes</output>
-        <input type="range" id="fallback" min="3" max="10" step="1" value="3"
-               aria-describedby="fallbackvalue">
-      </div>
-
-      <!-- The phone's "Length when shared as audio" (docs/BACKLOG.md A62). -->
+      <h3 class="section">Sharing</h3>
       <fieldset class="setting choice">
         <legend>Length when shared as audio</legend>
         <p class="storage">The longest a tune shared as audio runs. A shorter tune is sent whole; a longer one, or one that does not say how long it is, is cut here and fades out.</p>
@@ -1506,9 +1523,31 @@
         <label><input type="radio" name="shareaudio" value="5"> 5 min</label>
         <label><input type="radio" name="shareaudio" value="10"> 10 min</label>
       </fieldset>
-
-      <p class="storage" id="settingsnote">More will live here; for now it is what the page knows about itself.</p>
-
+      <h3 class="section">Appearance and language</h3>
+      <fieldset class="setting choice">
+        <legend>Theme</legend>
+        <label><input type="radio" name="theme" value="system"> System</label>
+        <label><input type="radio" name="theme" value="light"> Light</label>
+        <label><input type="radio" name="theme" value="dark"> Dark</label>
+      </fieldset>
+      <fieldset class="setting choice">
+        <legend>Language</legend>
+        <p class="storage">Interface text changes without interrupting playback.</p>
+        <label><input type="radio" name="language" value="system"> System</label>
+        <label><input type="radio" name="language" value="en"> English</label>
+        <label><input type="radio" name="language" value="pl"> Polski</label>
+      </fieldset>
+      <h3 class="section">Online catalogues</h3>
+      <fieldset class="setting choice">
+        <legend>Cache folders ahead</legend>
+        <p class="storage">When you open a Modland author's folder, its tracks are downloaded in the background, three at a time and up to 100 MB per folder, so they play without waiting.</p>
+        <label><input type="radio" name="cacheahead" value="wifi"> Wi-Fi only</label>
+        <label><input type="radio" name="cacheahead" value="always"> Always</label>
+        <label><input type="radio" name="cacheahead" value="off"> Off</label>
+        <p class="storage">This browser cannot check network data limits. Wi-Fi only pauses folder downloads; choose Always to enable them. The next tracks in your playback list are still prepared automatically.</p>
+      </fieldset>
+      <h3 class="section">About</h3>
+      <dl id="settingsfields"></dl>
       <!--
         What the page carries and what it keeps (docs/PLAN_WEB_PARITY.md W4): the phone's
         "Open-source licences" and "Privacy policy" rows, with the same marks.
