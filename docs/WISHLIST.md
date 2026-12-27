@@ -29,7 +29,9 @@ not the app's three choices; a file kept in the browser gets its title when it i
 a queued tune is not marked in its list (B82, which waits for its merge). The floating controls and the alarms are the app's alone.
 
 **Checked on the computer:** the page's checks, among them `check-page-app-shell.mjs` and `check-track-row.mjs`, and pictures
-from Chromium in five sizes, light and dark, in English and Polish. **Not checked:** a phone's browser, touch, the installed page.
+from Chromium in five sizes, light and dark, in English and Polish. The whole run on `411c0cce`: 2,042 app tests, lint and
+90 checks. Of 15 deliberate breakages 14 were caught; the last is harmless, a second guard stops the same case. Packaged from
+that commit, not published. **Not checked:** a phone's browser, touch, the installed page.
 
 ## B86. A tune whose file has no title is called by its file's name without the format — merged into develop 2026-12-25, checked on the phone, raised 2026-12-25
 
