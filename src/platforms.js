@@ -236,7 +236,9 @@ const data = {
         "nsf",
         "nsfe",
         "gbs",
-        "ftm"
+        "ftm",
+        "usf",
+        "miniusf"
       ]
     },
     {
@@ -281,7 +283,8 @@ const data = {
         "soc",
         "sog",
         "hst",
-        "doda"
+        "doda",
+        "oct"
       ]
     },
     {

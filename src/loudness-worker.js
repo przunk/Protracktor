@@ -1,18 +1,20 @@
 // SPDX-FileCopyrightText: 2026 Przunk
 // SPDX-License-Identifier: GPL-3.0-or-later
 import EngineModule from '../vendor/engine.mjs';
+import { withDecoderInput } from './decoder-input.js';
 
 /** One separate decoder, through the same native analysis helper Android calls. */
-export function analyseLoudness(engine, { bytes, name, subsong, width }) {
-  const data = new Uint8Array(bytes), text = new TextEncoder().encode(`${name}\0`);
-  let buffer = 0, label = 0, output = 0;
+export function analyseLoudness(engine, input) {
+  const { subsong, width } = input;
+  const output = engine._malloc(40);
+  if (!output) return null;
   try {
-    buffer = engine._malloc(data.length); label = engine._malloc(text.length); output = engine._malloc(40);
-    engine.HEAPU8.set(data, buffer); engine.HEAPU8.set(text, label);
-    if (!engine._pt_measure_loudness(buffer, data.length, label, subsong, width, output)) return null;
-    return [...new Float64Array(engine.HEAPU8.buffer, output, 5)];
+    return withDecoderInput(engine, input, (bytes, length, name, files, fileLength) => {
+      if (!engine._pt_measure_loudness(bytes, length, name, subsong, width, output, files, fileLength)) return null;
+      return [...new Float64Array(engine.HEAPU8.buffer, output, 5)];
+    });
   } finally {
-    if (buffer) engine._free(buffer); if (label) engine._free(label); if (output) engine._free(output);
+    engine._free(output);
   }
 }
 

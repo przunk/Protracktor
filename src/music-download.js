@@ -6,6 +6,7 @@ import { legacyUnknownAuthorUrl } from './catalogue-urls.js';
 // Fetch cannot separate TCP connect from response headers: bound their combined native allowance.
 export const MUSIC_HEADERS_TIMEOUT = 15_000 + 30_000;
 export const MUSIC_READ_TIMEOUT = 30_000;
+export class MusicReadLimit extends RangeError {}
 const cancelled = () => new DOMException('Aborted', 'AbortError');
 
 function deadline(action, timeout, controller) {
@@ -27,7 +28,7 @@ function deadline(action, timeout, controller) {
 }
 
 /** Shared music owns its signal; explicit archive jobs may additionally cancel their whole transfer. */
-export async function downloadMusic(fetch, url, { signal, onProgress } = {}) {
+export async function downloadMusic(fetch, url, { signal, onProgress, maxBytes } = {}) {
   const controller = new AbortController(), abort = () => controller.abort(cancelled());
   signal?.addEventListener('abort', abort, { once: true });
   if (signal?.aborted) abort();
@@ -42,9 +43,18 @@ export async function downloadMusic(fetch, url, { signal, onProgress } = {}) {
       if (!response.ok) { discard(response); throw new Error(`HTTP ${response.status}`); }
     }
     const contentLength = Number(response.headers?.get('content-length')), total = contentLength > 0 ? contentLength : null;
+    if (maxBytes != null && total > maxBytes && !response.headers?.get('content-encoding')) {
+      discard(response);
+      throw new MusicReadLimit();
+    }
     onProgress?.({ stage: 'fetching', done: 0, total });
     // Null bodies are valid HTTP; the buffer path also supports platform response adapters.
     if (!response.body?.getReader) {
+      if (maxBytes != null) {
+        discard(response);
+        if (response.body === null) return new ArrayBuffer(0);
+        throw new Error('Bounded download requires a readable response stream');
+      }
       const bytes = await deadline(() => response.arrayBuffer(), MUSIC_READ_TIMEOUT, controller);
       onProgress?.({ stage: 'fetching', done: bytes.byteLength, total }); return bytes;
     }
@@ -53,6 +63,7 @@ export async function downloadMusic(fetch, url, { signal, onProgress } = {}) {
       for (;;) {
         const { value, done } = await deadline(() => reader.read(), MUSIC_READ_TIMEOUT, controller);
         if (done) { complete = true; break; }
+        if (maxBytes != null && value.byteLength > maxBytes - size) throw new MusicReadLimit();
         parts.push(value); size += value.byteLength;
         onProgress?.({ stage: 'fetching', done: size, total });
       }

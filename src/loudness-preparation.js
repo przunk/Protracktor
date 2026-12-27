@@ -9,12 +9,13 @@ export class LoudnessPreparation {
   constructor({ cache, analyser, revision, crypto = globalThis.crypto }) {
     Object.assign(this, { cache, analyser, revision, crypto });
   }
-  async prepare({ bytes, name, subsong, width }, { signal, analyse = true } = {}) {
+  async prepare({ bytes, name, subsong, width, companions = [] }, { signal, analyse = true } = {}) {
     active(signal);
     const owned = ArrayBuffer.isView(bytes)
       ? new Uint8Array(bytes.buffer, bytes.byteOffset, bytes.byteLength).slice().buffer : bytes.slice(0);
+    const ownedCompanions = companions.map(([name, data]) => [name, new Uint8Array(data).slice().buffer]);
     let base = null;
-    try { base = await loudnessContentKey(owned, name, [], this.revision(), this.crypto); }
+    try { base = await loudnessContentKey(owned, name, ownedCompanions, this.revision(), this.crypto); }
     catch { /* A measurement cache must never reject a playable source. */ }
     active(signal);
     if (!analyse) return { base, profile: null };
@@ -27,7 +28,7 @@ export class LoudnessPreparation {
       active(signal);
       if (known) return { base, profile: known };
       let values = null;
-      try { values = await this.analyser.analyseOwned({ bytes: owned, name, subsong, width }, { signal }); }
+      try { values = await this.analyser.analyseOwned({ bytes: owned, name, subsong, width, companions: ownedCompanions }, { signal }); }
       catch { active(signal); }
       active(signal);
       const profile = nativeLoudnessProfile(values), actual = measuredSubsong(values?.[4]);

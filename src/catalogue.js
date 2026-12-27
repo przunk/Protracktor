@@ -83,6 +83,9 @@ export function parseFormats(text) {
   const prefixes = new Map();
   const platforms = new Map();
   const directories = new Set();
+  // C148: names the phone offers only in a catalogue's rows (AMP's `XM.title`). The page carries no
+  // AMP; they are kept apart so they can never make a local file a tune or change this table's rules.
+  const cataloguePrefixes = new Map();
   for (const raw of text.split('\n')) {
     const line = raw.trim();
     if (!line || line.startsWith('#')) continue;
@@ -90,10 +93,11 @@ export function parseFormats(text) {
     // A directory whose files nothing here plays, whatever their names say (C88).
     if (kind === 'directory') { if (name) directories.add(name); continue; }
     if (!name || !decoders) continue;
+    if (kind === 'catalogue-prefix') { cataloguePrefixes.set(name, decoders.split(',')); continue; }
     (kind === 'prefix' ? prefixes : extensions).set(name, decoders.split(','));
     if (platform && platform !== '-') platforms.set(name, platform);
   }
-  return { extensions, prefixes, platforms, directories };
+  return { extensions, prefixes, platforms, directories, cataloguePrefixes };
 }
 
 /**
