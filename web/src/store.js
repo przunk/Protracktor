@@ -448,7 +448,7 @@ export const played = {
             const row = request.result;
             if (row) {
               const name = trimQuery(row.name ?? '');
-              found.set(id, Object.freeze({ name: name !== row.file ? name : '', listened: row.listened === true }));
+              found.set(id, Object.freeze({ name: name !== row.file ? name : '', listened: row.listened === true, author: row.author ?? '' }));
             }
           };
         }

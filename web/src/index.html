@@ -56,6 +56,8 @@
     --on-surface-variant: #BCA0C7;
     --surface-variant: #3F274C;
     --outline: #8E4B92;
+    --dock: #260E33;
+    --navbar: #1F082B;
     --error: #FF9B9B;
 
     /* Material's own shapes, which is most of why a Material screen reads as one. */
@@ -90,6 +92,8 @@
       --on-surface-variant: light-dark(#49454F, #BCA0C7);
       --surface-variant: light-dark(#E7E0EC, #3F274C);
       --outline: light-dark(#79747E, #8E4B92);
+      --dock: light-dark(#F7F2FA, #260E33);
+      --navbar: light-dark(#F3EDF7, #1F082B);
       --error: light-dark(#B3261E, #FF9B9B);
     }
     :root[data-theme="light"] { color-scheme: light; }
@@ -992,6 +996,89 @@
   .queue-source svg { width: 18px; height: 18px; fill: currentColor; flex: none; }
   /* Last as well as important: the host DOM cascade and browsers both hide every hidden panel. */
   [hidden] { display: none !important; }
+
+  /* --- the app's bar, and the sheet its More opens (B63) ------------------------------------ */
+  footer { background: var(--dock); padding: 0; }
+  .bottomnav { display: flex; background: var(--navbar); margin-top: 8px;
+    padding: 6px 4px calc(6px + env(safe-area-inset-bottom, 0px)); }
+  html[data-standalone="true"] .bottomnav { padding-bottom: calc(6px + max(16px, env(safe-area-inset-bottom, 0px))); }
+  @media (display-mode: standalone) { .bottomnav { padding-bottom: calc(6px + max(16px, env(safe-area-inset-bottom, 0px))); } }
+  .bottomnav[hidden] { display: none; }
+  .navitem { flex: 1 1 0; min-width: 0; min-height: 52px; border: 0; background: none; cursor: pointer; padding: 0 2px;
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px;
+    font: inherit; font-size: 12px; font-weight: 500; letter-spacing: .4px; color: var(--on-surface-variant); }
+  .navitem > span:last-child { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .navpill { width: 52px; height: 28px; border-radius: 14px; display: grid; place-items: center; transition: background 160ms; }
+  .navpill svg { width: 22px; height: 22px; fill: currentColor; }
+  .navitem:hover .navpill { background: color-mix(in srgb, var(--on-surface) 10%, transparent); }
+  .navitem[aria-current="page"] { color: var(--on-surface); }
+  .navitem[aria-current="page"] .navpill { background: var(--secondary-container); color: var(--on-secondary-container); }
+  .navitem:focus-visible { outline: 2px solid var(--primary); outline-offset: -2px; border-radius: var(--shape-m); }
+  .overlay.bottomsheet { align-items: flex-end; padding: 0; }
+  .bottomsheet .sheet { max-width: 760px; border-radius: var(--shape-xl) var(--shape-xl) 0 0; padding: 10px 12px calc(20px + env(safe-area-inset-bottom, 0px)); }
+  .grabber { width: 36px; height: 4px; border-radius: 2px; margin: 4px auto 10px; background: var(--on-surface-variant); opacity: .7; }
+  .sheet-title { margin: 0 12px 8px; font-size: 20px; font-weight: 400; }
+  .moreitem { display: flex; align-items: center; gap: 20px; width: 100%; min-height: 56px; padding: 0 12px; border: 0; background: none;
+    color: var(--on-surface); font: inherit; font-size: var(--body-large); text-align: left; cursor: pointer; border-radius: var(--shape-m); }
+  .moreitem:hover { background: color-mix(in srgb, var(--on-surface) 8%, transparent); }
+  .moreitem svg { width: 24px; height: 24px; fill: var(--on-surface-variant); flex: none; }
+
+  /* --- the app's look since its redesign (docs/UI_REDESIGN.md) ------------------------------- */
+  .playlist-chooser .playlist-search-open { background: var(--secondary-container); color: var(--on-secondary-container);
+    justify-content: center; min-width: 58px; font-size: 11px; }
+  .playlist-heading { min-height: 60px; }
+  .playlist-heading .playlist { padding-inline: 14px 10px; }
+
+  /* One row for a tune everywhere: 72 px, edge to edge, its length before the menu. */
+  main { padding: 0; }
+  .swipe-surface, #browselist .swipe-surface, li.track:not(.swipe-row), #browselist li.btrack:not(.swipe-row) {
+    min-height: 72px; padding: 8px 4px 8px 12px; gap: 8px; }
+  li.track .n { min-width: 40px; text-align: center; }
+  .track-leading, li.track .n.track-leading, #browselist .btrack .track-leading { flex: 0 0 40px; width: 40px; min-width: 40px; }
+  li.track .title, #browselist .btrack .bname { font-size: var(--body-large); font-weight: 400; letter-spacing: .3px; line-height: 1.45; }
+  li.track .meta, #browselist .btrack .bmeta { font-size: var(--body-medium); letter-spacing: .15px; margin-top: 0; }
+  .swipe-row.playing > .swipe-surface, li.track.playing:not(.swipe-row), #browselist li.btrack.playing:not(.swipe-row) { background: var(--secondary-container); }
+  .swipe-row.playing:hover > .swipe-surface { background: color-mix(in srgb, var(--on-surface) 6%, var(--secondary-container)); }
+  li.track.playing, li.track.playing:hover, #browselist li.playing, #browselist li.playing:hover { background: none; }
+  li.track.playing .title, li.track.playing .n, #browselist li.playing .bname { color: var(--primary); }
+  li.track.playing .meta, li.track.playing .length, li.track.playing .rowmenu, li.track.playing .queue-grip,
+  #browselist li.playing :is(.bmeta, .length, .bmore, .badd) { color: var(--on-secondary-container); }
+  .swipe-row:is(.paused, .selected) > .swipe-surface { background: var(--secondary-container); }
+  li.track:is(.paused, .selected) .title { color: var(--primary); }
+  li.track:is(.paused, .selected) :is(.meta, .length, .rowmenu, .queue-grip) { color: var(--on-secondary-container); }
+  .length { flex: none; font-size: var(--label-large); font-weight: 500; font-variant-numeric: tabular-nums; color: var(--on-surface); }
+  .rowmenu, #browselist .bmore { width: 40px; height: 40px; margin: 0; }
+  .rowmenu svg, #browselist .bmore svg { width: 22px; height: 22px; }
+  /* Its name is spoken, not drawn: the app's handle is the two lines alone. */
+  li.track .queue-grip { min-width: 40px; font-size: 0; }
+  /* The row that is on has the triangle where its number was. */
+  li.track .n svg { display: none; width: 20px; height: 20px; fill: var(--primary); vertical-align: middle; }
+  li.track:is(.playing, .paused, .selected) .n .num { display: none; }
+  li.track:is(.playing, .paused, .selected) .n svg { display: inline-block; }
+  /* The app adds from a row's menu; a wide window has room for the button as well. */
+  @media (max-width: 560px) { #browselist .badd { display: none; } }
+
+  /* Lists reach both edges, and what stands above them keeps the margin. */
+  .browseview { padding: 0; }
+  .browseview > :not(#browselist) { margin-inline: 16px; }
+  #browselist li { border-radius: 0; }
+  #browselist li:not(.btrack):not(.bbelow):not(.saved-place) { min-height: 64px; padding: 10px 16px; }
+  .browsehead, .queue-head { min-height: 64px; margin: 0; padding: 8px 0; gap: 4px; }
+  .browseview > .browsehead, #sessionbar { margin-inline: 4px 12px; }
+  .queue-head { padding-inline: 16px 12px; gap: 8px; }
+  .browsehead h2, .queue-head h2 { font-size: 24px; font-weight: 400; letter-spacing: 0; }
+  :is(.app > main, .browseview) > .browsehead > .plain { width: 48px; height: 48px; padding: 0; justify-content: center; font-size: 0; gap: 0;
+    color: var(--on-surface); border-radius: 50%; flex: none; }
+  :is(.app > main, .browseview) > .browsehead > .plain svg { width: 24px; height: 24px; }
+  :is(#historysearch, #browsesearch) { background: transparent; border: 1px solid var(--outline); border-radius: 4px; min-height: 54px; }
+  #search-scopes .search-scope-tiles .chip { background: var(--surface-container); color: var(--on-surface-variant); border: 0; border-radius: var(--shape-m); font-size: var(--body-medium); }
+  #search-scopes .search-scope-tiles .chip.on { background: var(--secondary-container); color: var(--on-secondary-container); }
+
+  /* The dock: the seek bar in the app's two tones, and nothing a phone has keys for. */
+  input[type=range]::-webkit-slider-runnable-track { background: linear-gradient(to right, var(--primary) var(--fill), var(--secondary-container) var(--fill)); }
+  input[type=range]::-moz-range-track { background: linear-gradient(to right, var(--primary) var(--fill), var(--secondary-container) var(--fill)); }
+  .seekrow { padding-top: 14px; }
+  @media (max-width: 560px) { .volume, .tsettings { display: none; } .transport .buttons { justify-content: space-around; } }
 </style>
 </head>
 <body>
@@ -1025,18 +1112,7 @@
     -->
     <button class="action" id="tab-discard" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5V1L7 6l5 5V7c3.31 0 6 2.69 6 6s-2.69 6-6 6-6-2.69-6-6H4c0 4.42 3.58 8 8 8s8-3.58 8-8-3.58-8-8-8z"/></svg>Discard</button>
     <button class="action" id="tab-save" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M17 3H5c-1.11 0-2 .9-2 2v14c0 1.1.89 2 2 2h14c1.1 0 2-.9 2-2V7l-4-4zm-5 16c-1.66 0-3-1.34-3-3s1.34-3 3-3 3 1.34 3 3-1.34 3-3 3zm3-10H5V5h10v4z"/></svg>Save</button>
-    <button class="action" id="tab-browse" aria-pressed="false">
-      <svg viewBox="0 0 24 24"><path d="M19.35 10.04A7.49 7.49 0 0 0 12 4a7.48 7.48 0 0 0-6.63 4.03A5.99 5.99 0 0 0 6 20h13a5 5 0 0 0 .35-9.96z"/></svg>
-      Browse
-    </button>
-    <button class="action" id="tab-pair" aria-pressed="true">
-      <svg viewBox="0 0 24 24"><path d="M3 11h8V3H3v8zm2-6h4v4H5V5zm-2 16h8v-8H3v8zm2-6h4v4H5v-4zm8-12v8h8V3h-8zm6 6h-4V5h4v4zm0 10h2v2h-2v-2zm-6-6h2v2h-2v-2zm2 2h2v2h-2v-2zm-2 2h2v2h-2v-2zm2 2h2v2h-2v-2zm2-2h2v2h-2v-2zm0-4h2v2h-2v-2zm2 2h2v2h-2v-2z"/></svg>
-      Pair
-    </button>
-    <button class="action" id="tab-paste" aria-pressed="false">
-      <svg viewBox="0 0 24 24"><path d="M19 3h-4.18C14.4 1.84 13.3 1 12 1s-2.4.84-2.82 2H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V5a2 2 0 0 0-2-2zm-7 0a1 1 0 1 1 0 2 1 1 0 0 1 0-2zm0 5 5 5h-3v4h-4v-4H7l5-5z"/></svg>
-      Paste
-    </button>
+
   </header>
 
   <main>
@@ -1048,7 +1124,6 @@
     <div id="sessionbar" class="browsehead" hidden>
       <button class="plain" id="random-back"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11H7.83l5.59-5.59L12 4l-8 8 8 8 1.41-1.41L7.83 13H20v-2z"/></svg>Back</button>
       <h2 id="session-view-title">Random</h2>
-      <button class="action" id="random-leave"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9h10v2H3V9zm0-4h10v2H3V5zm0 8h6v2H3v-2zm11-1v6l5-3-5-3z"/></svg>Playlist</button>
     </div>
     <div id="randomhead" class="randomhead" hidden>
       <button id="random-dice" aria-label="Start a new Random list" aria-describedby="randomhint" hidden>
@@ -1099,7 +1174,6 @@
         <button type="button" id="browsefilter-clear" class="search-inline" aria-label="Clear search" title="Clear search"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m18.3 5.7-1.4-1.4L12 9.2 7.1 4.3 5.7 5.7l4.9 4.9-4.9 4.9 1.4 1.4 4.9-4.9 4.9 4.9 1.4-1.4-4.9-4.9z"/></svg></button>
       </form>
       <button class="action" id="browsefilter-open" aria-controls="browsefilter-form" aria-expanded="false" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15.5 14 5 5-1.5 1.5-5-5V15l-.4-.4a6.5 6.5 0 1 1 1.5-1.5l.4.4h.5zM10 5a5 5 0 1 0 0 10 5 5 0 0 0 0-10z"/></svg>Search</button>
-      <button class="action" id="browseclose"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9h10v2H3V9zm0-4h10v2H3V5zm0 8h6v2H3v-2zm11-1v6l5-3-5-3z"/></svg>Playlist</button>
     </div>
     <!-- Whose folder this is, while the dice waits under it: the session heading, in this screen. -->
     <div id="browsedigression" class="randomhead digression" hidden></div>
@@ -1259,9 +1333,6 @@
     <div class="transport">
       <div class="tsettings">
       <!-- Settings balances volume; only transport controls belong in the central group. -->
-      <button class="tbutton" id="tab-settings" title="Settings">
-        <svg viewBox="0 0 24 24"><path d="M19.14 12.94c.04-.3.06-.61.06-.94 0-.32-.02-.64-.07-.94l2.03-1.58a.49.49 0 0 0 .12-.61l-1.92-3.32a.49.49 0 0 0-.59-.22l-2.39.96c-.5-.38-1.03-.7-1.62-.94l-.36-2.54a.48.48 0 0 0-.48-.41h-3.84c-.24 0-.43.17-.47.41l-.36 2.54c-.59.24-1.13.57-1.62.94l-2.39-.96c-.22-.08-.47 0-.59.22L2.74 8.87c-.12.21-.08.47.12.61l2.03 1.58c-.05.3-.09.63-.09.94s.02.64.07.94l-2.03 1.58a.49.49 0 0 0-.12.61l1.92 3.32c.12.22.37.29.59.22l2.39-.96c.5.38 1.03.7 1.62.94l.36 2.54c.05.24.24.41.48.41h3.84c.24 0 .44-.17.47-.41l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96c.22.08.47 0 .59-.22l1.92-3.32c.12-.22.07-.47-.12-.61l-2.01-1.58zM12 15.6A3.6 3.6 0 1 1 12 8.4a3.6 3.6 0 0 1 0 7.2z"/></svg>
-      </button>
       </div>
       <div class="buttons">
       <button class="tbutton" id="shuffle" title="Shuffle" disabled>
@@ -1294,6 +1365,14 @@
         <input type="range" id="volume" min="0" max="100" value="100" aria-label="Volume">
       </div>
     </div>
+    <!-- The app's bar (B63): where things are, under the dock on every screen. -->
+    <nav id="bottomnav" class="bottomnav" aria-label="Main">
+      <button class="navitem" id="nav-playlist" aria-current="page"><span class="navpill"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h14v2H3V5zm0 4h14v2H3V9zm0 4h8v2H3v-2zm12-1v8l6-4-6-4z"/></svg></span><span>Playlist</span></button>
+      <button class="navitem" id="tab-browse"><span class="navpill"><svg viewBox="0 0 24 24"><path d="M19.35 10.04A7.49 7.49 0 0 0 12 4a7.48 7.48 0 0 0-6.63 4.03A5.99 5.99 0 0 0 6 20h13a5 5 0 0 0 .35-9.96z"/></svg></span><span>Browse</span></button>
+      <button class="navitem" id="nav-random"><span class="navpill"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2zm0 2v14h14V5H5zm3 2a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3zm8 0a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3zm-4 3.5a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3zm-4 4a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3zm8 0a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3z"/></svg></span><span>Random</span></button>
+      <button class="navitem" id="nav-search"><span class="navpill"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15.5 14 5 5-1.5 1.5-5-5V15l-.4-.4a6.5 6.5 0 1 1 1.5-1.5l.4.4h.5zM10 5a5 5 0 1 0 0 10 5 5 0 0 0 0-10z"/></svg></span><span>Search</span></button>
+      <button class="navitem" id="nav-more" aria-haspopup="dialog"><span class="navpill"><svg viewBox="0 0 24 24"><path d="M12 8a2 2 0 1 0 0-4 2 2 0 0 0 0 4zm0 2a2 2 0 1 0 0 4 2 2 0 0 0 0-4zm0 6a2 2 0 1 0 0 4 2 2 0 0 0 0-4z"/></svg></span><span>More</span></button>
+    </nav>
   </footer>
 
   <!-- While a row's menu is open: everything but the row dimmed, and nothing but the menu pressable. -->
@@ -1318,6 +1397,17 @@
     and everything you can do *to* it behind three dots, and the two ways to end up with a new one
     side by side at the bottom.
   -->
+  <div class="overlay bottomsheet" id="more" hidden role="dialog" aria-modal="true" aria-labelledby="more-title">
+    <div class="sheet wide">
+      <div class="grabber" aria-hidden="true"></div>
+      <h2 id="more-title" class="sheet-title">More</h2>
+      <div class="morelist">
+        <button class="moreitem" id="tab-pair"><svg viewBox="0 0 24 24"><path d="M3 11h8V3H3v8zm2-6h4v4H5V5zm-2 16h8v-8H3v8zm2-6h4v4H5v-4zm8-12v8h8V3h-8zm6 6h-4V5h4v4zm0 10h2v2h-2v-2zm-6-6h2v2h-2v-2zm2 2h2v2h-2v-2zm-2 2h2v2h-2v-2zm2 2h2v2h-2v-2zm2-2h2v2h-2v-2zm0-4h2v2h-2v-2zm2 2h2v2h-2v-2z"/></svg><span>Pair with the phone</span></button>
+        <button class="moreitem" id="tab-paste"><svg viewBox="0 0 24 24"><path d="M19 3h-4.18C14.4 1.84 13.3 1 12 1s-2.4.84-2.82 2H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V5a2 2 0 0 0-2-2zm-7 0a1 1 0 1 1 0 2 1 1 0 0 1 0-2zm0 5 5 5h-3v4h-4v-4H7l5-5z"/></svg><span>Paste addresses</span></button>
+        <button class="moreitem" id="tab-settings"><svg viewBox="0 0 24 24"><path d="M19.14 12.94c.04-.3.06-.61.06-.94 0-.32-.02-.64-.07-.94l2.03-1.58a.49.49 0 0 0 .12-.61l-1.92-3.32a.49.49 0 0 0-.59-.22l-2.39.96c-.5-.38-1.03-.7-1.62-.94l-.36-2.54a.48.48 0 0 0-.48-.41h-3.84c-.24 0-.43.17-.47.41l-.36 2.54c-.59.24-1.13.57-1.62.94l-2.39-.96c-.22-.08-.47 0-.59.22L2.74 8.87c-.12.21-.08.47.12.61l2.03 1.58c-.05.3-.09.63-.09.94s.02.64.07.94l-2.03 1.58a.49.49 0 0 0-.12.61l1.92 3.32c.12.22.37.29.59.22l2.39-.96c.5.38 1.03.7 1.62.94l.36 2.54c.05.24.24.41.48.41h3.84c.24 0 .44-.17.47-.41l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96c.22.08.47 0 .59-.22l1.92-3.32c.12-.22.07-.47-.12-.61l-2.01-1.58zM12 15.6A3.6 3.6 0 1 1 12 8.4a3.6 3.6 0 0 1 0 7.2z"/></svg><span>Settings</span></button>
+      </div>
+    </div>
+  </div>
   <div class="overlay" id="playlists" hidden>
     <div class="sheet wide">
       <div class="browsehead">

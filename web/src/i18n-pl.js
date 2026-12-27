@@ -7,6 +7,17 @@
 // (`app/src/main/res/values-pl/strings.xml`). `check-page.mjs` fails on a text with no entry here.
 
 export const PL = {
+  // The app's bar and its More.
+  'Main': 'Główna nawigacja',
+  'Pair with the phone': 'Połącz z telefonem',
+  'Paste addresses': 'Wklej adresy',
+  // Rows, as the app writes them.
+  'Length {time}': 'Długość {time}',
+  'Yesterday': 'Wczoraj',
+  '{n} s': '{n} s',
+  '{n} min': '{n} min',
+  '{h} h {m} min': '{h} h {m} min',
+  '({n} without length)': '({n} bez długości)',
   'Search playlist': 'Szukaj na playliście',
   'Search playlist…': 'Szukaj na playliście…',
   'Close playlist search': 'Zamknij wyszukiwanie na playliście',
@@ -433,7 +444,6 @@ export const PL = {
   "{n} tunes": ["{n} utwór", "{n} utwory", "{n} utworów"],
   "{n} tunes in this file": ["{n} utwór w tym pliku", "{n} utwory w tym pliku", "{n} utworów w tym pliku"],
   "{n} tunes — sent to this player": ["{n} utwór — wysłany do tego odtwarzacza", "{n} utwory — wysłane do tego odtwarzacza", "{n} utworów — wysłanych do tego odtwarzacza"],
-  "{n} tunes, most recent first.": ["{n} utwór, od najnowszych.", "{n} utwory, od najnowszych.", "{n} utworów, od najnowszych."],
   "{size} KB — opening…": "{size} KB — otwieranie…",
   "{size} KB — waiting for the engine…": "{size} KB — czekam na silnik…",
   "{source} index": "Indeks {source}",

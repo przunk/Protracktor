@@ -350,6 +350,7 @@ tasks.withType<Test>().configureEach {
     inputs.file(rootProject.file("docs/rules/folder-prefetch-cases.tsv")).withPathSensitivity(PathSensitivity.RELATIVE)
     inputs.file(rootProject.file("docs/rules/download-plan-cases.tsv")).withPathSensitivity(PathSensitivity.RELATIVE)
     inputs.file(rootProject.file("docs/rules/stereo-mix-cases.tsv")).withPathSensitivity(PathSensitivity.RELATIVE)
+    inputs.file(rootProject.file("docs/rules/track-name-cases.tsv")).withPathSensitivity(PathSensitivity.RELATIVE)
     inputs.file(rootProject.file("docs/rules/loudness-profile-cases.tsv")).withPathSensitivity(PathSensitivity.RELATIVE)
     inputs.file(rootProject.file("docs/rules/loudness-encoding-cases.tsv")).withPathSensitivity(PathSensitivity.RELATIVE)
     inputs.file(rootProject.file("docs/rules/loudness-identity-cases.tsv")).withPathSensitivity(PathSensitivity.RELATIVE)

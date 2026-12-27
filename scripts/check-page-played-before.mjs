@@ -119,7 +119,7 @@ export default async function checkPlayedBefore({ window, check }) {
     const size = [beforeStyle.width, beforeStyle.minWidth, beforeStyle.height].join('/');
     await clearViaHistory(); await settle();
     check([...window.document.querySelectorAll('[data-played-url]')].every((item) => item.hidden), 'Clear immediately retires all displayed marks');
-    check(size.includes('28px') && size.endsWith('40px'), 'the leading slot has a stable 28 by 40 CSS geometry independent of the mark');
+    check(size === '40px/40px/40px', 'the leading slot has a stable 40 by 40 CSS geometry independent of the mark');
 
     // A one-track actual Random pool still includes the track even though it is qualified and saved.
     const built = archive.toRecords('1\tProtracker/Played/five.mod', 'modland', () => true);

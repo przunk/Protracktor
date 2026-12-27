@@ -32,7 +32,7 @@ export async function verify({ window, check }) {
   api.onWorklet({ type: 'opened', requestId: open?.requestId, describe: 'title\tNavigation tune', subsongs: 1,
     current: 0, duration: 90, rate: 44100, canSeek: true });
   const before = sourceState();
-  check(label($('random-leave')) === 'Playlist', 'Random has the same explicit Playlist exit as Android');
+  check(label($('nav-playlist')) === 'Playlist', 'Random has the same explicit Playlist exit as Android');
   check(visible($('random-back')) && label($('random-back')) === 'Back', 'Random separates Back from Playlist');
   check($('sessionicon').hasAttribute('hidden') && !visible($('sessionicon')),
     'the decorative SVG dice is actually hidden, not an unreflected JavaScript hidden property');
@@ -40,21 +40,21 @@ export async function verify({ window, check }) {
     && $('random-dice').getAttribute('aria-describedby') === 'randomhint', 'one accessible icon dice uses the native gesture hint without a second New list button');
   check(!visible(document.querySelector('header')), 'Random replaces playlist-only toolbar actions with its destination controls');
   if (!$('random-back')) return;
-  $('random-leave').click();
+  $('nav-playlist').click();
   check(editor() && visible(document.querySelector('header')) && unchanged(before), 'Playlist goes directly to the editor and keeps Random playback');
   check(document.activeElement === $('playlistchip'), 'Playlist return restores focus to the visible playlist chooser');
   await enterRandom(); $('random-back').click();
   check(await until(() => !$('browse').hidden && $('browsetitle').textContent === 'Browse') && unchanged(before),
     'Random Back returns to Browse root without replacing the playback source');
   check(await until(() => document.activeElement === $('browsetitle')), 'Random Back places focus on the destination heading');
-  check(visible($('browseback')) && label($('browseclose')) === 'Playlist', 'Browse root keeps separate Back and Playlist actions');
+  check(visible($('browseback')) && label($('nav-playlist')) === 'Playlist', 'Browse root keeps separate Back and Playlist actions');
   $('browseback').click();
   check(editor() && unchanged(before), 'Back at Browse root exits to the playlist in one action');
   for (const path of [['history'], ['search'], ['saved'], ['catalogues'], ['modland'], ['modland', 'Protracker'], ['modland', 'Protracker', 'Navigation']]) {
     api.showPanel('browse'); await api.browseTo(path);
-    check(visible($('browseclose')) && label($('browseclose')) === 'Playlist'
+    check(visible($('nav-playlist')) && label($('nav-playlist')) === 'Playlist'
       && !visible(document.querySelector('header')), `${path.join('/')} exposes the common Playlist exit instead of Close`);
-    $('browseclose').click();
+    $('nav-playlist').click();
     check(editor() && unchanged(before), `${path.join('/')} Playlist preserves the audible source and returns to the editor`);
   }
   await enterRandom();
@@ -67,9 +67,9 @@ export async function verify({ window, check }) {
   $('queue-close').click();
   check(!$('randomhead').hidden && api.rememberedRandomNow() === session && unchanged(before), 'Queue Back restores the Random destination without playing anything');
   document.querySelector('input[name="language"][value="pl"]').click();
-  check(label($('random-back')) === 'Wstecz' && label($('random-leave')) === 'Playlista', 'Random navigation translates in place into Polish');
+  check(label($('random-back')) === 'Wstecz' && label($('nav-playlist')) === 'Playlista', 'Random navigation translates in place into Polish');
   $('random-back').click(); await until(() => !$('browse').hidden);
-  check(label($('browseclose')) === 'Playlista' && label($('browseback')) === 'Wstecz', 'Browse uses the same Polish exit and Back captions');
+  check(label($('nav-playlist')) === 'Playlista' && label($('browseback')) === 'Wstecz', 'Browse uses the same Polish exit and Back captions');
   $('showqueue').click();
   check(label($('queue-close')) === 'Wstecz' && label($('queue-clear')) === 'Wyczyść kolejkę', 'Queue uses the Native Polish Back and Clear queue captions');
   document.querySelector('input[name="language"][value="en"]').click();

@@ -38,7 +38,9 @@ import { HistoryPresentationReads } from './history-presentation.js';
 import { SavedPlaces, saveablePlace, savedPlaceId } from './saved-places.js';
 import { SavedPlacesView } from './saved-places-view.js';
 import * as savedCatalogue from './saved-places-catalogue.js';
-import { learnedDisplay, learnedSourceLine } from './learned-titles.js';
+import { learnedDisplay } from './learned-titles.js';
+import { rowLines, needFileName, titleFrom, labelFor, listTotal } from './track-row-text.js';
+import { TrackLengths } from './track-lengths.js';
 import { RecentSearchHistory } from './recent-searches.js';
 import { SearchSuggestions } from './search-suggestions.js';
 import { HistoryBrowser } from './history-browser.js';
@@ -278,13 +280,64 @@ function browseLeading(url) {
 
 const displayTrack = (track) => learnedDisplay(track, learnedTitles, fileOf(track));
 const mainDisplay = (track) => editorShown ? track : displayTrack(track);
-const displaySourceLine = (track) => learnedSourceLine({ ...track, meta: whereOf(track), file: fileOf(track) });
+
+// --- what a row says, by the app's rules (`track-row-text.js`) ---
+const trackLengths = new TrackLengths((() => { try { return localStorage; } catch { return null; } })());
+const lengthOf = (track) => track?.url ? trackLengths.of(track.url) : 0;
+/** What a tune is called on screen: its title, or its file's name without the format (B86). */
+function titleOf(track) {
+  if (!track?.url || track.local) return track?.name ?? '';
+  const file = fileOf(track);
+  return track.name && track.name !== file ? track.name : titleFrom(formatTable, file);
+}
+/** The words of one tune's row; the author as learned by playing it, or whose folder it is in. */
+function rowOf(track) {
+  const path = whereOf(track), file = fileOf(track);
+  return { id: track.url ?? track, title: titleOf(track), file, path, format: track.url && !track.url.startsWith('content://') ? labelFor(formatTable, file) : '',
+    author: historyPresentation.get(track.url)?.author || authorOf(track, {}), place: path.split('/')[0].trim() };
+}
+/** The second line of each of [tracks], which are together one mixed list. */
+const linesOf = (tracks) => { const lines = rowLines(tracks.map(rowOf)); return new Map(tracks.map((track, i) => [track, lines[i]])); };
+let shownLines = new Map(), queueLines = new Map();
+/** A row's length, before its menu; empty where nobody has timed the tune (B77). */
+function lengthNode(track) {
+  const node = document.createElement('span'); node.className = 'length';
+  node.repaint = (entry = track) => {
+    const seconds = lengthOf(entry); node.hidden = !(seconds > 0);
+    if (seconds > 0) { node.textContent = clock(seconds); setUiAttribute(node, 'aria-label', uiMessageText('Length {time}', { time: clock(seconds) })); }
+  };
+  node.repaint(); return node;
+}
+/** ` · 56 min (2 without length)`, or nothing where no row is timed: a zero would be wrong, not empty. */
+function totalText(tracks) {
+  const total = listTotal(tracks.map(lengthOf));
+  if (!total.shown) return '';
+  const long = total.underAMinute ? uiMessageText('{n} s', { n: total.seconds }) : total.hours
+    ? uiMessageText('{h} h {m} min', { h: total.hours, m: total.minutes }) : uiMessageText('{n} min', { n: total.minutes });
+  return joinUiText(' · ', long, total.untimed ? joinUiText(' ', uiMessageText('({n} without length)', { n: total.untimed })) : '');
+}
+/** When a tune in History was played, as short as the app says it: `21:14`, yesterday, `19 Dec`. */
+function playedWhen(at, now = Date.now()) {
+  if (!at) return '';
+  const played = new Date(at), today = new Date(now), yesterday = new Date(now); yesterday.setDate(today.getDate() - 1);
+  const locale = document.documentElement.lang || undefined;
+  if (played.toDateString() === today.toDateString()) return played.toLocaleTimeString(locale, { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
+  if (played.toDateString() === yesterday.toDateString()) return t('Yesterday');
+  return played.toLocaleDateString(locale, played.getFullYear() === today.getFullYear() ? { day: 'numeric', month: 'short' } : undefined);
+}
 
 function paintPlayedBadge(badge) {
   badge.hidden = played.revision.clearing || historyPresentation.get(badge.dataset.playedUrl)?.listened !== true;
 }
 
+/** The playlist's or Random's lines, worked out together, since rows that look alike say more. */
+function refreshShownLines(tracks = visibleTracks()) {
+  const shown = tracks.map((entry) => editorShown ? entry : displayTrack(entry)), lines = linesOf(shown);
+  shownLines = new Map(tracks.map((entry, i) => [entry, lines.get(shown[i])]));
+}
+
 function repaintHistoryPresentation() {
+  refreshShownLines();
   const clearing = played.revision.clearing;
   for (const badge of document.querySelectorAll('[data-played-url]')) {
     paintPlayedBadge(badge);
@@ -293,7 +346,7 @@ function repaintHistoryPresentation() {
   note.hidden = clearing || !infoPresentation || historyPresentation.get(infoPresentation.url)?.listened !== true;
   if (!note.hidden) setUiText(note, uiMessageText('Listened to for at least 5 seconds or through to the end without seeking, or present in History before this feature was added. Clearing History removes this mark.'));
   for (const row of [...$('queue').children, ...$('browselist').children]) row.repaintTitle?.();
-  if (queueView && !$('playback-panel').hidden) queueView.render(playbackPlan());
+  if (queueView && !$('playback-panel').hidden) renderQueue();
   browseSelectionView?.render();
 }
 /**
@@ -934,6 +987,7 @@ function onWorklet(message) {
       endedByClock = false;
       subsongCount = message.subsongs ?? 1;
       currentSubsong = message.current ?? 0;
+      if (trackLengths.learn(currentTrack()?.url, duration)) render();
       const fields = withSongDb(describeFields(message.describe));
       endsAt = Number(fields.ends_at) || 0;
       allowSeeking();
@@ -1342,7 +1396,7 @@ function formatsReady() {
       if (!response.ok) throw new Error(`HTTP ${response.status}`);
       return response.text();
     })
-    .then((text) => { formatTable = archive.parseFormats(text); publishToSystem(); return formatTable; })
+    .then((text) => { formatTable = archive.parseFormats(text); publishToSystem(); repaintHistoryPresentation(); return formatTable; })
     // Forgotten on failure, so the next caller asks again instead of inheriting a rejection for ever.
     .catch((error) => { formatTableLoading = null; throw error; });
   return formatTableLoading;
@@ -1697,6 +1751,18 @@ function playingUrl() {
  * never scrolls it, which on the phone was a decision rather than a default: every return to a list
  * would otherwise throw you back to the playing row and lose the place you were reading.
  */
+/**
+ * Browse's rows say where a tune is, and its file only where the row says too little without it (B83): two that
+ * would look the same, or one the words typed found by its file's name.
+ */
+function nameFilesIn(list) {
+  if (list !== $('browselist') || browsePath[0] === 'history') return;
+  const rows = [...list.children].filter((row) => row._selectionRow);
+  const said = rows.map((row) => rowOf(row._selectionRow.shown()));
+  const named = needFileName(said, browsePath[0] === 'search' ? submittedSearchQuery : browseFilters.queryAt(browseFilterLevel()) ?? '');
+  rows.forEach((row, i) => { row.line = named.has(said[i].id) ? `${said[i].file} · ${said[i].path}` : null; row.repaintTitle(); });
+}
+
 function markPlayingIn(list, url = playingUrl()) {
   let found = null;
   const fetching = rowState === 'loading';
@@ -1789,6 +1855,7 @@ function render() {
   const tracks = visibleTracks();
   const shownIndex = visibleIndex();
   const list = $('queue');
+  refreshShownLines(tracks);
   // Browse's Add buttons say whether a tune is in this list, and this is where the list changed.
   for (const row of $('browselist').children) row.repaintAdd?.();
   // And its rows follow what is playing and what is being fetched, since the list on screen during
@@ -1832,7 +1899,8 @@ function render() {
 
     const n = document.createElement('span');
     n.className = 'n';
-    n.textContent = String(i + 1);
+    n.innerHTML = `<span class="num"></span>${iconSvg(ICON.play)}`;
+    n.firstElementChild.textContent = String(i + 1);
     // **While ticking, the box stands where the number was** -- the same slot, so the row does not
     // move when selection starts under the finger that started it (the phone's reason too).
     if (selected.size && !entry.local) {
@@ -1846,7 +1914,7 @@ function render() {
     if (randomView && !selected.size) {
       n.classList.add('track-leading');
       const primary = document.createElement('span');
-      primary.className = 'leading-primary'; primary.textContent = String(i + 1);
+      primary.className = 'leading-primary'; primary.innerHTML = `<span class="num">${i + 1}</span>${iconSvg(ICON.play)}`;
       const badge = playedBadge(); badge.dataset.playedUrl = entry.url;
       n.replaceChildren(primary, badge);
     }
@@ -1856,11 +1924,11 @@ function render() {
     text.className = 'text';
     const title = document.createElement('div');
     title.className = 'title';
-    title.textContent = entry.name;
+    title.textContent = titleOf(entry);
     const meta = document.createElement('div');
     meta.className = 'meta';
-    meta.textContent = entry.meta ?? sourceOf(entry.url);
     text.append(title, meta);
+    const length = lengthNode(entry);
 
     const menu = document.createElement('button');
     menu.className = 'rowmenu';
@@ -1873,15 +1941,16 @@ function render() {
     const transient = !editorShown;
     li.repaintTitle = () => {
       const entry = descriptor.entry;
-      const shown = transient ? displayTrack(entry) : entry;
-      if (title.textContent !== shown.name) title.textContent = shown.name;
-      const source = transient ? displaySourceLine(shown) : whereOf(entry);
-      if (meta.textContent !== source) meta.textContent = source;
-      setUiAttribute(menu, 'aria-label', uiMessageText('More for {name}', { name: shown.name }));
+      const shown = transient ? displayTrack(entry) : entry, name = titleOf(shown);
+      if (title.textContent !== name) title.textContent = name;
+      const line = entry.local ? entry.meta ?? '' : shownLines.get(entry) ?? '';
+      if (meta.textContent !== line) meta.textContent = line;
+      length.repaint(entry);
+      setUiAttribute(menu, 'aria-label', uiMessageText('More for {name}', { name }));
     };
     li.repaintTitle();
 
-    li.append(n, text, menu);
+    li.append(n, text, length, menu);
     if (!entry.local) {
       text.tabIndex = 0;
       text.setAttribute('role', 'button');
@@ -1927,7 +1996,7 @@ function render() {
     return li;
   }));
   } else for (const [i, row] of playlistRows.entries()) {
-    row.node.querySelector('.n').textContent = String(i + 1);
+    row.node.querySelector('.n .num').textContent = String(i + 1);
     for (const state of ['playing', 'paused', 'selected', 'loading', 'failed']) row.node.classList.toggle(state, i === shownIndex && rowState === state);
     row.node.repaintTitle();
   }
@@ -1935,7 +2004,7 @@ function render() {
   playlistSearch?.apply(playlistRows);
   updateSelectBar();
   setUiText($('count'), tracks.length
-    ? uiPluralText(tracks.length, '{n} track', '{n} tracks')
+    ? joinUiText(uiPluralText(tracks.length, '{n} track', '{n} tracks'), totalText(tracks))
     : uiMessageText('nothing yet'));
   if (randomView) setUiText($('count'), uiPluralText(tracks.length, '{n} played at random', '{n} played at random'));
   // What the session is, not always History's words: a tune sent here said "1 from your history".
@@ -1947,7 +2016,7 @@ function render() {
     }[away.kind] ?? String(queue.length));
   }
   if (randomView) renderRandomHeading();
-  queueView?.render(playbackPlan());
+  if (queueView) renderQueue();
   if (queueView) renderQueueSourceAction();
   if (randomFiltersView) requestRandomFilterRefresh();
   if (focusedRow != null && !document.querySelector('main').hidden)
@@ -2416,6 +2485,7 @@ function showSessionView(kind) {
   // Selecting a playlist changes the editor; transport keeps its current source.
   setUiText($('playlistname'), kind ? (digressing ? uiMessageText('Browsing') : SESSION[kind].chip) : playlistCaption(workspace.editor.id, workspace.editor.name));
   setDirty(workspace.editor.dirty);
+  paintNavigation();
 }
 
 function showRandomView(on) { showSessionView(on ? 'random' : null); }
@@ -2826,6 +2896,7 @@ function applyBrowseFilter() {
     if (!node.hidden) shown++;
   }
   levelFilterCounts = { filtering, rows, shown };
+  if (rows) nameFilesIn($('browselist'));
   refreshTunesBelow(level, filtering ? query : null);
   paintFilterEmpty();
 }
@@ -2913,10 +2984,10 @@ function renderTunesBelow() {
   list.append(heading);
   const route = captureBrowseRoute(rows);
   rows.forEach((track, at) => {
-    trackRow(list, track, track.meta.replace('Modland/', ''), () => playFromBrowse(rows, at, 'browse', route));
+    trackRow(list, track, track.meta, () => playFromBrowse(rows, at, 'browse', route));
     list.lastElementChild.dataset.below = 'track';
   });
-  markPlayingIn(list);
+  nameFilesIn(list); markPlayingIn(list);
 }
 
 function closeBrowseFilter() {
@@ -2962,6 +3033,8 @@ function updateSelectBar() {
   const browsing = !$('browse').hidden;
   const count = browsing ? browseSelection.count : selected.size;
   $('selectbar').hidden = !count || !browsing && document.querySelector('main').hidden;
+  // As in the app: the selection's actions stand where the bar was.
+  $('bottomnav').hidden = !$('selectbar').hidden;
   setUiText($('selectcount'), uiPluralText(count, '{n} selected', '{n} selected'));
   const direct = $('sel-add-current');
   direct.hidden = !browsing || workspace.editor.id === PHONE;
@@ -3650,7 +3723,6 @@ function showPanel(which, { preserveBrowse = false } = {}) {
   $('browse').hidden = which !== 'browse';
   // Browse stands where the list stands, with the dock still under it.
   document.querySelector('main').hidden = which === 'browse';
-  $('tab-browse').setAttribute('aria-pressed', String(which === 'browse'));
   $('pair').hidden = which !== 'pair';
   $('paste').hidden = which !== 'paste';
   $('playlists').hidden = which !== 'playlists';
@@ -3663,14 +3735,29 @@ function showPanel(which, { preserveBrowse = false } = {}) {
   if (which === 'nowplaying') subsongStripView?.show();
   $('nowcard').setAttribute('aria-expanded', String(which === 'nowplaying'));
   if (which === 'browse') browseScrollView?.reveal(browseSelectionOwner());
-  $('tab-pair').setAttribute('aria-pressed', String(which === 'pair'));
-  $('tab-paste').setAttribute('aria-pressed', String(which === 'paste'));
+  $('more').hidden = which !== 'more';
   if (which === 'paste') $('urls').focus();
   // Back to the list: a download made meanwhile may have changed what the empty list offers.
   if (!which) renderEmpty();
   if (randomFiltersView) requestRandomFilterRefresh();
   updateSelectBar();
+  paintNavigation();
   refreshFolderPrefetch(preserveBrowse);
+}
+
+/** Which place of the bar is on screen; a sheet or the queue over it changes nothing, as in the app. */
+function paintNavigation() {
+  const browsing = !$('browse').hidden || queueUnderlying === 'browse';
+  const at = browsing ? browsePath[0] === 'search' ? 'nav-search' : 'tab-browse' : randomView ? 'nav-random' : 'nav-playlist';
+  for (const id of ['nav-playlist', 'tab-browse', 'nav-random', 'nav-search']) {
+    if (id === at) $(id).setAttribute('aria-current', 'page'); else $(id).removeAttribute('aria-current');
+  }
+}
+
+function renderQueue() {
+  const plan = playbackPlan(), shown = plan.schedule.rows(plan.context).map((row) => displayTrack(row.track)), lines = linesOf(shown);
+  queueLines = new Map(shown.map((track) => [track.url, lines.get(track)]));
+  queueView.render(plan);
 }
 
 function openPlaybackQueue() {
@@ -3682,7 +3769,7 @@ function openPlaybackQueue() {
   $('browse').hidden = true;
   document.querySelector('main').hidden = true;
   $('showqueue').setAttribute('aria-pressed', 'true');
-  queueView.render(playbackPlan());
+  renderQueue();
   renderQueueSourceAction();
   requestRandomFilterRefresh();
   updateSelectBar();
@@ -3697,7 +3784,6 @@ function closePlaybackQueue({ focus = false } = {}) {
   $('playback-panel').hidden = true;
   $('browse').hidden = queueUnderlying !== 'browse';
   document.querySelector('main').hidden = queueUnderlying === 'browse';
-  $('tab-browse').setAttribute('aria-pressed', String(queueUnderlying === 'browse'));
   $('showqueue').setAttribute('aria-pressed', 'false');
   queueUnderlying = null;
   if (!$('browse').hidden) browseScrollView?.reveal(browseSelectionOwner());
@@ -3724,7 +3810,7 @@ function renderHistoryRows(list, note, rows, total, row, savedRoute = null) {
   const phrase = trimQuery(historyBrowser.state.query);
   if (!total && !rows.length) setUiText(note, phrase ? uiMessageText('No History entries match this phrase.')
     : uiMessageText('Nothing played yet. What the page plays is kept here, one row a tune.'));
-  else setUiText(note, uiPluralText(total, '{n} tune, most recent first.', '{n} tunes, most recent first.'));
+  else setUiText(note, '');
   if (historyPageCount(total) > 1) {
     const { first, last } = historyPageRange(historyBrowser.state.page, total);
     $('historypager').hidden = false;
@@ -3734,10 +3820,10 @@ function renderHistoryRows(list, note, rows, total, row, savedRoute = null) {
   }
   const tracks = rows.filter((entry) => entry.replayable).map(({ url, name, meta, file }) => ({ url, name, meta, file }));
   const route = savedRoute ?? captureBrowseRoute(tracks, { historyRows: rows, historyTotal: total });
+  const lines = linesOf(tracks);
   for (const entry of rows) {
     const at = tracks.findIndex((track) => track.url === entry.url);
-    if (at >= 0) trackRow(list, tracks[at], [entry.meta?.replace('Modland/', ''),
-      entry.playCount > 1 ? uiPluralText(entry.playCount, 'played {n} time', 'played {n} times') : ''].filter(Boolean).reduce((text, part, at) => joinUiText(text, at ? ' · ' : '', part), ''),
+    if (at >= 0) trackRow(list, tracks[at], [playedWhen(entry.playedAt), lines.get(tracks[at])].filter(Boolean).join(' · '),
       () => playFromBrowse(tracks, at, 'history', route));
     else {
       row(entry.name, entry.playCount > 1 ? `×${entry.playCount}` : '', null);
@@ -3746,7 +3832,7 @@ function renderHistoryRows(list, note, rows, total, row, savedRoute = null) {
       setUiAttribute(node, 'title', uiMessageText("Played from the phone's copy — the page does not keep those"));
     }
   }
-  markPlayingIn(list);
+  nameFilesIn(list); markPlayingIn(list);
   requestHistoryPresentation();
   if (total || phrase) row(uiMessageText('Clear the history'), null, clearHistory, ICON.remove);
 }
@@ -4205,7 +4291,7 @@ async function renderBrowse(resolved = null) {
     setUiAttribute($('browsesearch'), 'aria-label', searchInputLabel);
     setUiAttribute($('browsesearch'), 'placeholder', searchInputLabel); renderSearchScopes();
   }
-  $('browseclose').hidden = false;
+  paintNavigation();
   $('historypager').hidden = true;
   $('historyquery').hidden = browsePath[0] !== 'history';
   if (browsePath[0] === 'history') {
@@ -4281,7 +4367,7 @@ async function renderBrowse(resolved = null) {
       note.textContent = route.note;
       route.results.forEach((track, at) => trackRow(list, track, track.meta ?? sourceOf(track.url),
         () => playFromBrowse(route.results, at, 'browse', route), { folder: browsePath[0] === 'search' }));
-      markPlayingIn(list);
+      nameFilesIn(list); markPlayingIn(list);
     }
     return;
   }
@@ -4374,9 +4460,9 @@ async function renderBrowse(resolved = null) {
   tracks.forEach((track, i) => {
     // **The whole author is what next and previous walk**, which is what the phone does: a person
     // who opened a folder and pressed a tune meant that folder, not that one file.
-    trackRow(list, track, `${Math.round(track.size / 1024).toLocaleString()} KB`, () => playFromBrowse(tracks, i, 'browse', route), { folder: false });
+    trackRow(list, track, whereOf(track), () => playFromBrowse(tracks, i, 'browse', route), { folder: false });
   });
-  markPlayingIn(list);
+  nameFilesIn(list); markPlayingIn(list);
   } finally {
     if (visit === searchAsked) {
       applyBrowseFilter();
@@ -4405,7 +4491,8 @@ function trackRow(list, track, meta, onplay, { folder = true } = {}) {
   text.className = 'btext'; text.tabIndex = 0; text.setAttribute('role', 'button');
   const name = document.createElement('div');
   name.className = 'bname';
-  name.textContent = track.name;
+  name.textContent = titleOf(track);
+  const length = lengthNode(track);
   text.append(name);
   const where = document.createElement('div');
   where.className = 'bmeta';
@@ -4440,15 +4527,16 @@ function trackRow(list, track, meta, onplay, { folder = true } = {}) {
     openBrowseMenu(track, more, folder, shown, owner);
   };
   li.repaintTitle = () => {
-    const display = shown();
-    if (name.textContent !== display.name) name.textContent = display.name;
-    const source = !historyOrigin && learnedTitles.has(track.url) ? displaySourceLine(display) : meta ?? '';
+    const display = shown(), title = titleOf(display);
+    if (name.textContent !== title) name.textContent = title;
+    const source = li.line ?? meta ?? '';
     setUiText(where, source);
     where.hidden = !String(source);
-    setUiAttribute(more, 'aria-label', uiMessageText('More for {name}', { name: display.name }));
+    length.repaint();
+    setUiAttribute(more, 'aria-label', uiMessageText('More for {name}', { name: title }));
   };
   li.repaintTitle();
-  li.append(browseLeading(track.url), text, add, more);
+  li.append(browseLeading(track.url), text, length, add, more);
   li.onclick = () => {
     if (!browseSelection.accepts(owner, track.url)) return;
     if (browseSelection.active) browseSelection.toggle(owner, track.url);
@@ -4816,7 +4904,7 @@ function renderSearchRows(list, note, savedRoute = null) {
       held: result.held, fallbackNote: result.fallbackNote });
     const route = savedRoute ?? captureBrowseRoute(result.tracks, { query: result.query, searchScope: result.scope, searchSummary: summary });
     for (const track of result.tracks) {
-      if (!track.local) trackRow(list, track, (track.meta ?? sourceOf(track.url)).replace('Modland/', ''),
+      if (!track.local) trackRow(list, track, track.meta ?? sourceOf(track.url),
         () => playFromBrowse(tracks, tracks.indexOf(track), 'browse', route));
       else {
         const row = document.createElement('li'); row.className = 'gone'; row.dataset.url = track.url;
@@ -4829,7 +4917,7 @@ function renderSearchRows(list, note, savedRoute = null) {
     renderedSearchResult = result;
   }
   for (const row of list.children) { row.repaintAdd?.(); row.repaintTitle?.(); }
-  markPlayingIn(list); requestHistoryPresentation();
+  nameFilesIn(list); markPlayingIn(list); requestHistoryPresentation();
   let description = result.fallbackNote ?? (result.tracks.length
     ? uiPluralText(result.tracks.length, '{n} matching track.', '{n} matching tracks.') : uiMessageText('No tracks match this search.'));
   const sources = [...(searchesPlaylists(result.scope) ? [uiMessageText('Saved playlists')] : []), ...result.held.map(({ source }) => archive.sourceName(source))];
@@ -4842,15 +4930,34 @@ function renderSearchRows(list, note, savedRoute = null) {
   setUiText(note, description);
 }
 
-$('tab-browse').onclick = async () => {
-  if (!$('browse').hidden) { showPanel(null); return; }
+/** Browse from the bar opens at its top, wherever it was left. */
+async function openBrowseAt(path) {
   browseScrollView?.reset();
-  browsePath = [];
+  browsePath = path;
   browseFromSource = false; sourceBrowseRoute = null;
-  jumpedTo = null;
+  jumpedTo = null; savedParentKey = null;
   showPanel('browse');
   await renderBrowse();
+}
+$('tab-browse').onclick = () => openBrowseAt([]);
+$('nav-search').onclick = async () => { await openBrowseAt(['search']); $('browsesearch').focus({ preventScroll: true }); };
+$('nav-random').onclick = () => { if (randomView && $('browse').hidden && $('playback-panel').hidden) showPanel(null); else enterRandomFromBrowse(); };
+$('nav-playlist').onclick = returnToPlaylist;
+/** The sheet lies over whatever is on screen and changes nothing under it. */
+$('nav-more').onclick = () => {
+  playlistSearch?.close({ restoreFocus: false }); closeRowMenu();
+  $('more').hidden = false; $('tab-pair').focus({ preventScroll: true });
 };
+/** Settings, Pair and Paste are opened over a place and are left for it, Browse included. */
+let sheetOverBrowse = false;
+function openOverPlace(which) {
+  sheetOverBrowse = !$('browse').hidden || queueUnderlying === 'browse';
+  showPanel(which, { preserveBrowse: sheetOverBrowse });
+}
+function leaveSheet() {
+  const back = sheetOverBrowse; sheetOverBrowse = false;
+  if (back) showPanel('browse'); else showPanel(null);
+}
 $('browseback').onclick = async () => {
   if (browseSelection.active) { browseSelection.clear(); return; }
   // Search before the level, as the phone's Back does.
@@ -4894,7 +5001,6 @@ $('browseback').onclick = async () => {
   jumpedTo = null;
   await renderBrowse();
 };
-$('browseclose').onclick = returnToPlaylist;
 $('browsefilter-open').onclick = () => {
   const level = browseFilterLevel();
   if (level == null) return;
@@ -5002,15 +5108,16 @@ $('nowkeep').onclick = (event) => {
 };
 $('tab-settings').onclick = async () => {
   const opening = $('settings').hidden;
-  if (opening) { await renderSettings(); await pointSourceAtBuild(); }
-  showPanel(opening ? 'settings' : null);
+  if (!opening) { leaveSheet(); return; }
+  await renderSettings(); await pointSourceAtBuild();
+  openOverPlace('settings');
 };
 $('open-sources').onclick = () => renderSources().then(() => showPanel('legal'));
 $('open-notices').onclick = () => renderLicences().then(() => showPanel('legal'));
 $('open-privacy').onclick = () => renderPrivacy().then(() => showPanel('legal'));
 $('pair-privacy').onclick = () => renderPrivacy().then(() => showPanel('legal'));
-$('tab-pair').onclick = () => showPanel($('pair').hidden ? 'pair' : null);
-$('tab-paste').onclick = () => showPanel($('paste').hidden ? 'paste' : null);
+$('tab-pair').onclick = () => openOverPlace('pair');
+$('tab-paste').onclick = () => openOverPlace('paste');
 
 // A dialog closes on its own button, on the scrim behind it, and on Escape. All three, because
 // people reach for all three and a dialog that only answers one of them feels stuck.
@@ -5019,16 +5126,18 @@ for (const overlay of document.querySelectorAll('.overlay')) {
     if (event.target === overlay || event.target.closest?.('[data-close]')) {
       if (overlay.id === 'unsaved') answerUnsaved(false);
       else if (overlay.id === 'downloads') void dismissDownloadPicker();
-      else if (overlay.id === 'addto') closeAddTo(); else showPanel(null);
+      else if (overlay.id === 'more') $('more').hidden = true;
+      else if (overlay.id === 'addto') closeAddTo(); else leaveSheet();
     }
   });
 }
 addEventListener('keydown', (event) => {
   if (event.key !== 'Escape') return;
   if (!$('unsaved').hidden) { answerUnsaved(false); return; }
+  if (!$('more').hidden) { $('more').hidden = true; $('nav-more').focus({ preventScroll: true }); return; }
   if (!$('downloads').hidden) { void dismissDownloadPicker(); return; }
   if (!$('playback-panel').hidden) { closePlaybackQueue({ focus: true }); return; }
-  if (!$('addto').hidden) closeAddTo(); else showPanel(null);
+  if (!$('addto').hidden) closeAddTo(); else leaveSheet();
 });
 
 $('load').onclick = () => {
@@ -5222,7 +5331,6 @@ addEventListener('beforeunload', (event) => {
   event.preventDefault();
   event.returnValue = '';
 });
-$('random-leave').onclick = returnToPlaylist;
 $('random-back').onclick = async () => {
   if (randomView) {
     showEditor(); browsePath = []; browseFromSource = false; sourceBrowseRoute = null;
@@ -6162,7 +6270,7 @@ playlistReorder = new RowReorder({ list: document.querySelector('main'), rows: (
 queueView = new QueueView({ root: $('playback-panel'), list: $('playback-list'), source: $('playback-source'),
   empty: $('queue-empty'), repeatNote: $('queue-repeat-note'),
   icon: (kind) => iconSvg(ICON[kind === 'source' ? 'playlist' : kind]),
-  sourceLabel: playbackSourceLabel, displayTrack, subtitle: displaySourceLine,
+  sourceLabel: playbackSourceLabel, displayTrack, subtitle: (track) => queueLines.get(track.url) ?? '', titleOf, lengthOf, clock,
   onPlaySource: playSourceOccurrence, onPlayManual: playManualRequest, onAdd: enqueueTrack,
   onRemove: removeQueueOccurrence, onInfo: informAbout,
   onMove: (id, target) => { const before = schedule; schedule = schedule.moveRequest(id, target);

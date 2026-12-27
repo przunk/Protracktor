@@ -98,7 +98,7 @@ export default async function checkSourceRoutes({ window, check }) {
   check(!$('browse').hidden && $('browsetitle').textContent === 'Browse'
     && window.__toWorklet.length === beforeRandomCommands,
     'Back from a returned Random source goes to Browse root without stopping playback');
-  $('browseclose').click(); $('showqueue').click();
+  $('nav-playlist').click(); $('showqueue').click();
   api.randomState().sessionId = session + 1;
   $('queue-source').click(); await settle();
   check(!$('playback-panel').hidden && $('snacktext').textContent === 'The playback source is no longer available.'

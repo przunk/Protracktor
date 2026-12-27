@@ -284,8 +284,12 @@ const source = fs.readFileSync('web/src/app.js', 'utf8')
     () => `const { RecentSearchHistory } = (() => { ${fs.readFileSync('web/src/recent-searches.js', 'utf8').replace(/^import .*$/gm, '').replace(/^export /gm, '')}; return { RecentSearchHistory }; })();`)
   .replace("import { SearchSuggestions } from './search-suggestions.js';",
     () => `const { SearchSuggestions } = (() => { ${fs.readFileSync('web/src/search-suggestions.js', 'utf8').replace(/^import .*$/gm, '').replace(/^export /gm, '')}; return { SearchSuggestions }; })();`)
-  .replace("import { learnedDisplay, learnedSourceLine } from './learned-titles.js';",
-    'const { learnedDisplay, learnedSourceLine } = window.__learnedTitleModules;')
+  .replace("import { learnedDisplay } from './learned-titles.js';",
+    'const { learnedDisplay } = window.__learnedTitleModules;')
+  .replace("import { rowLines, needFileName, titleFrom, labelFor, listTotal } from './track-row-text.js';",
+    () => `const { rowLines, needFileName, titleFrom, labelFor, listTotal } = (() => { ${fs.readFileSync('web/src/track-row-text.js', 'utf8').replace(/^import .*$/gm, '').replace(/^export /gm, '')}; return { rowLines, needFileName, titleFrom, labelFor, listTotal }; })();`)
+  .replace("import { TrackLengths } from './track-lengths.js';",
+    () => `const { TrackLengths } = (() => { ${fs.readFileSync('web/src/track-lengths.js', 'utf8').replace(/^export /gm, '')}; return { TrackLengths }; })();`)
   .replace("import { SavedPlaces, saveablePlace, savedPlaceId } from './saved-places.js';",
     `const { SavedPlaces, saveablePlace } = (() => { ${savedPlacesSource}; return { SavedPlaces, saveablePlace }; })();`)
   .replace("import { SavedPlacesView } from './saved-places-view.js';",
@@ -415,7 +419,7 @@ check($('status').textContent.length > 0, 'the status line says something');
 // tall slabs and squeezed the playlist's name to "Se…".
 {
   const grows = (id) => Number(window.getComputedStyle($(id)).flexGrow || 0) > 0;
-  const stretched = ['tab-browse', 'tab-pair', 'tab-paste', 'random-leave', 'sel-add'].filter(grows);
+  const stretched = ['playlist-search-open', 'tab-save', 'browsefilter-open', 'random-filter', 'sel-add'].filter(grows);
   check(stretched.length === 0, `the top bar's and the headings' buttons keep their own size${stretched.length ? ` (growing: ${stretched.join(', ')})` : ''}`);
   check(grows('np-show'), 'while Now Playing\'s squares share their row');
   check(window.getComputedStyle(window.document.querySelector('#settings .sheet')).overflowY === 'auto',
@@ -474,8 +478,8 @@ if (window.__api) {
   check($('pair').hidden === true, 'and the code steps aside once a queue arrives');
   check(rows.length === 2, 'two tracks arrive as two rows');
   check(rows[0]?.querySelector('.title')?.textContent === 'hi there', 'the phone\'s title is used, not the filename');
-  check(rows[0]?.querySelector('.meta')?.textContent === 'Modland/Protracker/4-Mat',
-    'the subtitle says where the track came from');
+  check(rows[0]?.querySelector('.meta')?.textContent === '4-Mat · MOD · Modland',
+    'the line under it says who, on what and from where');
   check(rows[1]?.querySelector('.title')?.textContent === 'L3_CD6',
     'a Mod Archive row is named by its title rather than downloads.php');
   check($('count').textContent === '2 tracks', 'the header counts them');
@@ -1261,9 +1265,9 @@ if (window.__api) {
   await window.__api.runSearch('mat');
   check(rows().length === 2 && rows().every((li) => li.classList.contains('btrack') && li.dataset.url),
     'a search answers with tunes, never with a folder');
-  check(rows().map((li) => li.querySelector('.bname').textContent).sort().join() === 'another.mod,elysium.mod',
+  check(rows().map((li) => li.querySelector('.bname').textContent).sort().join() === 'another,elysium',
     'and an author found by name brings their tunes, the ones whose titles do not match included');
-  check(rows().every((li) => li.querySelector('.bmeta')?.textContent === 'Protracker/4-Mat'),
+  check(rows().every((li) => li.querySelector('.bmeta')?.textContent === 'Modland/Protracker/4-Mat'),
     'each saying where it lives');
   check(rows().every((li) => button(li, 'badd')?.querySelector('svg') && button(li, 'badd').textContent === 'Add'
                              && button(li, 'bmore')?.querySelector('svg')),
@@ -2326,7 +2330,7 @@ if (window.__api) {
   await api.browseTo(['asma', 'Composers', 'Aki']);
   const rows = [...$('browselist').children];
   check(rows.length === 2 && rows.every((li) => li.classList.contains('btrack')), 'an author\'s tunes are tunes, with Add and the menu');
-  const robots = rows.find((li) => li.querySelector('.bname').textContent === 'Robots.sap');
+  const robots = rows.find((li) => li.querySelector('.bname').textContent === 'Robots');
   check(robots?.dataset.url === 'https://asma.atari.org/asma/Composers/Aki/Robots.sap',
     'and each plays from its own address on asma.atari.org');
 
@@ -2482,7 +2486,7 @@ if (window.__api) {
       'merely opening an author leaves Random as the playback owner');
     check(api.queueNow().join() === record.join() && api.indexNow() === cursor, 'the Random record and cursor are untouched');
     check(window.__toWorklet.length === before, 'author navigation sends no playback command');
-    check(!$('browseclose').hidden && $('browsesearch').hidden, 'the folder can be closed without a resume action');
+    check(!$('nav-playlist').hidden && $('browsesearch').hidden, 'the folder can be closed without a resume action');
     $('browseback').click();
     await settle();
     check($('browse').hidden && api.randomState() != null, 'Back closes the author jump without replacing Random');
@@ -2493,7 +2497,7 @@ if (window.__api) {
     await settle();
     check(api.sourceNow().kind === 'collection' && api.queueNow().join() === folder.join(),
       'only an explicit author-track tap transfers the source to that folder');
-    check($('random-leave').textContent.includes('Playlist'), 'the view exit returns to the playlist without a Resume Random control');
+    check($('nav-playlist').textContent.includes('Playlist'), 'the view exit returns to the playlist without a Resume Random control');
     const authorQueue = api.queueNow().join();
     const authorIndex = api.indexNow();
     const commands = window.__toWorklet.length;
@@ -2522,10 +2526,9 @@ if (window.__api) {
 if (window.__api) {
   console.log('\nthe page\'s settings:');
   const gear = $('tab-settings');
-  const transportButtons = $('shuffle').parentElement;
-  check(gear && gear.parentElement === transportButtons.previousElementSibling
-    && gear.querySelector('svg') && gear.title === 'Settings',
-    'a gear stands left of shuffle, with its icon');
+  $('nav-more').click();
+  check(!$('more').hidden && gear.closest('#more') && gear.querySelector('svg') && gear.textContent.trim() === 'Settings',
+    "the bar's More opens a sheet with Settings, icon and name");
   check(!gear.disabled, 'and answers whether or not anything is playing');
   gear.click();
   await after(40);
@@ -3619,7 +3622,7 @@ if (window.__api?.editorNow) {
   opened('History source');
   const collection = api.queueNow().join();
   const beforeLeaving = window.__toWorklet.filter((message) => message.type === 'close').length;
-  $('random-leave').click();
+  $('nav-playlist').click();
   await settle();
   check(api.editorShown() && editorUrls() === b[0].url, 'returning to the playlist reveals its selected draft');
   check(api.awayState()?.kind === 'history' && api.queueNow().join() === collection,

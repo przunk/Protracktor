@@ -19,14 +19,14 @@ export default async function checkLearnedTitles({ window, check }) {
   await api.storeNow.save({ id: 'title-document', name: 'Title document', tracks: [] }); await api.switchTo('title-document');
   api.showPanel('browse'); await api.browseTo(['modland', 'Protracker', 'Titles']); await settle();
   const originalRows = rows(); $('browselist').scrollTop = 80;
-  check(originalRows.map((row) => row.querySelector('.bname').textContent).join('|') === 'a.mod|z.mod',
+  check(originalRows.map((row) => row.querySelector('.bname').textContent).join('|') === 'a|z',
     'unknown Browse tracks start with catalogue names in catalogue order');
   await played.record({ ...a, name: 'Zulu', replayable: true }); await played.record({ ...z, name: 'Alpha', replayable: true }); await settle();
   check(rows()[0] === originalRows[0] && rows()[1] === originalRows[1] && $('browselist').scrollTop === 80
     && rows().map((row) => row.querySelector('.bname').textContent).join('|') === 'Zulu|Alpha',
     'History refresh improves existing row titles without sorting rebuilding or scrolling their list');
-  check((await played.recent()).every((row) => !row.listened) && rows()[0].querySelector('.bmeta').textContent.endsWith('/a.mod'),
-    'a decoded title appears before qualification and leaves the original filename in its source line');
+  check((await played.recent()).every((row) => !row.listened) && rows()[0].querySelector('.bmeta').textContent === 'Modland/Protracker/Titles',
+    'a decoded title appears before qualification, and the line under it says where the tune is and not its file');
   check((await archive.tracksIn('Protracker', 'Titles')).map((track) => track.name).join('|') === 'a.mod|z.mod',
     'the title overlay never writes back into the catalogue sort fields');
 
@@ -74,14 +74,14 @@ export default async function checkLearnedTitles({ window, check }) {
     && api.planNow().context === context && api.scheduleNow().pending === pending && pending.at(-1).track.name === 'Zulu',
     'Queue improves all equal-URL occurrences without mutating the source or a manually added snapshot');
   const clear = played.clear();
-  check($('playback-list').querySelector(`[data-kind="source"][data-url="${a.url}"] .title`).textContent === 'a.mod',
+  check($('playback-list').querySelector(`[data-kind="source"][data-url="${a.url}"] .title`).textContent === 'a',
     'ordered History Clear removes a visible Queue source overlay synchronously');
   await clear; await settle();
   check(api.planNow().context === context && api.scheduleNow().pending === pending,
     'clearing learned presentation never changes the playing context or manual FIFO');
 
   api.showPanel('browse'); await api.browseTo(['modland', 'Protracker', 'Titles']); await settle();
-  check(rows().map((row) => row.querySelector('.bname').textContent).join('|') === 'a.mod|z.mod',
+  check(rows().map((row) => row.querySelector('.bname').textContent).join('|') === 'a|z',
     'Browse falls back to catalogue names after History Clear');
 
   // A retained Random record keeps duplicate occurrence positions even when both labels improve.

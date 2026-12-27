@@ -27,7 +27,7 @@ export default async function checkBrowseScroll({ window, check }) {
     return originalRects.call(this);
   };
   const root = async () => {
-    if (!$('browse').hidden) $('browseclose').click();
+    if (!$('browse').hidden) $('nav-playlist').click();
     $('tab-browse').click(); return until(() => $('browsetitle').textContent === 'Browse' && named('Online catalogues'));
   };
   const formats = async () => {
@@ -132,6 +132,6 @@ export default async function checkBrowseScroll({ window, check }) {
     check(await until(() => $('browsetitle').textContent === 'Saved places' && !window.__savedPlaces.state.loading
       && list.querySelectorAll('.saved-place').length === 8) && list.scrollTop === 160,
       'Saved places waits for its refreshed membership before restoring a moved departed bookmark');
-    $('browseclose').click();
+    $('nav-playlist').click();
   } finally { window.HTMLElement.prototype.getBoundingClientRect = originalRects; }
 }

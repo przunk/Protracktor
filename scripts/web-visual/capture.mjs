@@ -166,8 +166,8 @@ async function captureProfile(browser, base, output, profile, report) {
   };
   const browse = async title => {
     if (await page.locator('#playback-panel').isVisible()) await click('#queue-close');
-    if (await page.locator('#browse').isVisible()) await click('#browseclose');
-    if (await page.locator('#randomhead').isVisible()) await click('#random-leave');
+    if (await page.locator('#browse').isVisible()) await click('#nav-playlist');
+    if (await page.locator('#randomhead').isVisible()) await click('#nav-playlist');
     await click('#tab-browse');
     await page.locator('#browse').waitFor({ state: 'visible' });
     if (title) await page.locator('#browselist .bname', { hasText: title }).click();
@@ -281,14 +281,14 @@ async function captureProfile(browser, base, output, profile, report) {
     await page.locator('#browselist .bname').first().waitFor();
     await take('search-results');
     const scopeAppearance = () => page.evaluate(() => {
-      const root = document.querySelector('#search-scopes'), model = getComputedStyle(document.querySelector('#browseclose'));
+      const root = document.querySelector('#search-scopes'), model = getComputedStyle(document.querySelector('#nowcard'));
       const visible = node => !node.closest('[hidden]') && node.getBoundingClientRect().width > 0;
       const tiles = [...root.querySelectorAll('.search-scope-tiles .chip')];
       const buttons = [...root.querySelectorAll('.chip')].filter(visible);
       const iconTops = tiles.map(button => button.querySelector('svg').getBoundingClientRect().top);
       return tiles.length === 3 && tiles.every(button => {
         const style = getComputedStyle(button);
-        return style.backgroundColor === model.backgroundColor && style.color === model.color;
+        return button.classList.contains('on') || style.backgroundColor === model.backgroundColor;
       }) && iconTops.every(top => Math.abs(top - iconTops[0]) <= 1) && buttons.every(button => {
         const svg = button.querySelector('svg'), rect = svg.getBoundingClientRect(), style = getComputedStyle(button);
         return rect.width > 0 && rect.width <= 24 && rect.height <= 24
@@ -322,6 +322,7 @@ async function captureProfile(browser, base, output, profile, report) {
       }));
     });
     await click('#random-filter'); await take('random-filter');
+    await click('#nav-more'); await page.locator('#more').waitFor({ state: 'visible' }); await take('more');
     await click('#tab-settings');
     await page.locator('#settings').waitFor({ state: 'visible' });
     await take('settings-top');

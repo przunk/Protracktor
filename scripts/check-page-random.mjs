@@ -65,7 +65,7 @@ export default async function checkRememberedRandom({ window, check }) {
   check(api.visibleIndexNow() === -1 && rows().every((row) => !row.matches('.playing,.selected,.loading'))
     && $('sessiontitle').textContent === 'Random', 'an inactive Random record borrows no author highlight or Playing heading');
   $('random-back').click(); await settle();
-  check(!$('browse').hidden && $('browsetitle').textContent === 'Browse' && !$('browseclose').hidden
+  check(!$('browse').hidden && $('browsetitle').textContent === 'Browse' && !$('nav-playlist').hidden
     && $('browsedigression').hidden && window.__toWorklet.length === authorCommands,
     'Back from inactive Random reveals a normal Browse root without an active author detour leaking into navigation');
   await enter();
