@@ -11,6 +11,31 @@ set(CMAKE_CXX_STANDARD_REQUIRED ON)
 # eventually, and silently.
 option(PROTRACKTOR_BUILD_ENGINE "Build the JNI engine (needs Oboe from Gradle)" ON)
 
+# **A decoder is not built without our patches.** The sources are fetched, not kept in git, so a tree fetched
+# before a patch was added looks complete and lacks it. scripts/fetch-native-deps.sh writes down what it applied.
+file(GLOB PROTRACKTOR_PATCHED LIST_DIRECTORIES true "${CMAKE_CURRENT_SOURCE_DIR}/patches/*")
+foreach(patched ${PROTRACKTOR_PATCHED})
+    get_filename_component(name "${patched}" NAME)
+    file(GLOB patches "${patched}/*.patch")
+    list(SORT patches)
+    set(wanted "")
+    foreach(patch ${patches})
+        file(SHA256 "${patch}" sum)
+        get_filename_component(patch_name "${patch}" NAME)
+        string(APPEND wanted "${sum}  ${patch_name}\n")
+        set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${patch}")
+    endforeach()
+    set(applied "")
+    set(applied_file "${CMAKE_CURRENT_SOURCE_DIR}/vendor/${name}/.protracktor-patches")
+    if(EXISTS "${applied_file}")
+        file(READ "${applied_file}" applied)
+        set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${applied_file}")
+    endif()
+    if(NOT applied STREQUAL wanted)
+        message(FATAL_ERROR "native/vendor/${name} lacks our patches. Run ./scripts/fetch-native-deps.sh")
+    endif()
+endforeach()
+
 # lhasa first: it is not a decoder and nothing here plays an LHA file, but ZXTune's `.ym`/`.vtx`
 # path links against it and the UnExoticA catalogue will want its archive reader. Built whatever
 # `PROTRACKTOR_WITH_ZXTUNE` says, because the second use does not depend on the first.

@@ -120,26 +120,46 @@ and whether its map is newer than the one of 2026-11-22.
 **Closed 2026-12-05:** the phone was running an older build than APK 1709, as I found in Settings → About;
 with 1709 the folders are there, MTM among them.
 
-## C161 Damaged files crash six decoders, and stop UADE for good — **open, found 2026-12-26**
+## C161 Damaged files crash decoders, and stop UADE for good — **fixed on `fix/c161-damaged-files`, found 2026-12-26; waits for the phone**
 
 **Found by the agent** with `scripts/probe-damaged-files.sh`: the whole engine built for the computer with AddressSanitizer,
-given 205 tunes of the formats the app plays, each as it is and with 89 kinds of damage (bits changed, counts at their
-limits, pieces missing or doubled, the end cut off). None of the 205 as they are did anything wrong. Of 18,450 openings 222
-did, in 23 places. Evidence and every file that did it: `dist/evidence/damaged-files/`.
+given tunes of the formats the app plays, as they are and with damage in them (bits changed, counts at their limits,
+pieces missing or doubled, the end cut off). None of the files as they are did anything wrong.
 
-| Decoder | Openings | What happens | On a phone |
-| --- | --- | --- | --- |
-| HivelyTracker (AHX, HVL) | 100 | reads tables with an index straight from the file; 41 went to memory that is not there | crash |
-| libsidplayfp (SID) | 15 | **writes** past its sound buffer: when the C64's processor stops, the samples made so far are never taken away, and each further call adds to them | damages memory; a crash later, anywhere |
-| game-music-emu (VGM, GYM, SPC, GBS, HES) | 69 | reads past the end of the file, 18 times far past, and an index past a table | crash for VGM; the rest mostly unnoticed |
-| sc68's unpacker (SNDH, SC68) | 32 | reads and one jump past the packed data | crash for one SC68; the rest mostly unnoticed |
-| ZXTune | 5 | an address taken from nothing, while asking whether a file is its Fast Tracker format; two of the three files are `.ym` | crash |
-| ASAP (SAP) | 1 | copies from past the end of the file | mostly unnoticed |
-| UADE (62 Amiga files, 372 openings) | 3 | its emulator runs in a circle and the app waits for it without end; it runs in a process of its own, so it does not crash | the tune never opens, and nothing after it on that thread |
+| Decoder | What happened | On a phone |
+| --- | --- | --- |
+| HivelyTracker (AHX, HVL) | tables were read with an index straight from the file, or after a jump past the end | crash |
+| libsidplayfp (SID) | sound was **written** past its buffer: a call is counted in events, and when the C64's processor has stopped they last longer than the buffer was made for | damaged memory, a crash later |
+| game-music-emu: VGM, GYM | the stream was followed past the end of the file; a loop with no time in it went round for ever; a write to a YM2612 the header does not name went to a chip nobody had set up | crash |
+| game-music-emu: AY | a block was copied from an address that is none, texts were read past the file, the sound chip was written to at a register nobody had chosen | crash, damaged memory |
+| game-music-emu: NSF, SPC, GBS, HES | tables read past their end; an NSF lost in empty memory stood still | mostly unnoticed |
+| sc68's unpacker (SNDH, SC68) | read past the packed data; a chunk longer than the file | crash for SC68 |
+| ZXTune | the header of three trackers read from a file too short to have one | crash |
+| ASAP (SAP) | up to four bytes copied from past the file | mostly unnoticed |
+| UADE | the emulated Amiga went round in a circle, and the app waited for it without end, as did its teardown | the tune never opened |
 
-libopenmpt (MOD, XM, S3M, IT and more), minimp3 and the N64 decoder: nothing. The SID one needs no damage in principle, only a
-tune that stops the C64's processor; no undamaged one was found doing it. One of the VGM crashes is in the YM2612 emulator of
-C151; that proves no link.
+**Two of these need no damage:** the write to a YM2612 the header does not name, and an AY that writes before it has
+chosen a register. Both used memory nobody had set. The first is a possible reason for C151.
+
+**Now** each keeps inside its data. The rule for every change: only what used to leave the memory behaves differently. The
+changes are patches in `native/patches/` and substitutions in `scripts/fetch-zxtune.py` and `scripts/fetch-uade.py`; a tree
+of sources without them refuses to build. UADE's emulator is given up after 12 seconds without a word, and then ended.
+
+**Checked on the computer** (`dist/evidence/damaged-files/`):
+
+| Hunt | Files | Openings | Died | Stood still |
+| --- | --- | --- | --- | --- |
+| before | 205 | 18,450 | 222 | 0 |
+| after the first corrections, other files and damage | 830 | 21,580 | 31 | 1 |
+| after the second, other damage again | 830 | 21,580 | 0 | 1 |
+
+Each of the 281 files kept from these hunts and one before them now passes, the last one, a VGM asking its chip for a
+hundred times its speed, included. **Good files sound the same:** 827 tunes were rendered before and after for about
+half a minute each, with a change of tune and a seek, and every sample is equal (the C64's with the clock held still,
+because its emulator draws its start from it; one UADE tune differs from itself on every run, in the old engine too).
+**Not checked:** the phone. The hunts run on Intel, not ARM, and find what they happen upon; none is a proof that nothing is left.
+
+libopenmpt (MOD, XM, S3M, IT and more), minimp3 and the N64 decoder had nothing to correct.
 
 ## C160 A file that takes its decoder down, in the open playlist, ends the app at every start — **fixed on `fix/c160-playlist-crashing-file`, found 2026-12-26**
 
@@ -581,6 +601,10 @@ to make it wait, and a seek in game-music-emu renders up to the new place, throu
 fixed in 1.10.0. One frame cannot tell a seek from ordinary playback or a loudness measurement, so a
 different fault is not ruled out. No code changed. Return to it if Play shows this function on 1.10.0 or
 later, or a trace with more frames.
+
+**2026-12-27, another possible reason:** a VGM may write to a YM2612 its header does not name, and the write went to
+a chip that had never been set up, with whatever memory held as its state. It crashed on the computer in the function
+beside this one. Corrected with C161; whether it is what happened on that phone stays unknown.
 
 ## C149 A shell test can run out of time while the app starts — open, seen 2026-11-30
 

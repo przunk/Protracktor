@@ -1,0 +1,15 @@
+The last block of a cut-off SAP is not copied from up to four bytes past the file (docs/STATUS.md C161).
+
+Such a file is refused, as it was before after the copy.
+
+--- a/asap.c
++++ b/asap.c
+@@ -2616,7 +2616,7 @@
+ 	while (moduleIndex + 5 <= moduleLen) {
+ 		int startAddr = ASAPInfo_GetWord(module, moduleIndex);
+ 		int blockLen = ASAPInfo_GetWord(module, moduleIndex + 2) + 1 - startAddr;
+-		if (blockLen <= 0 || moduleIndex + blockLen > moduleLen)
++		if (blockLen <= 0 || moduleIndex + 4 + blockLen > moduleLen) /* protracktor: the block begins after its two addresses */
+ 			return false;
+ 		moduleIndex += 4;
+ 		memcpy(self->cpu.memory + startAddr, module + moduleIndex, blockLen);

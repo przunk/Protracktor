@@ -1,0 +1,76 @@
+A damaged ICE-packed file or SC68 is read no further than it goes (docs/STATUS.md C161).
+
+The unpacker noticed that it had left the packed data and read on; it stops now, with the failure it ended in anyway. A
+chunk of an SC68 is no longer than what is left of the file.
+
+--- a/unice68/unice68_unpack.c
++++ b/unice68/unice68_unpack.c
+@@ -139,7 +139,8 @@
+   r = (R->d7 & 255) << 1;
+   B_CC(r & 255, bitfound);
+ 
+-  chk_src_range(R,R->a5-1,R->a5-1);
++  if (chk_src_range(R,R->a5-1,R->a5-1))
++    return 0;                   /* protracktor: nothing is read past the packed data */
+ 
+   r = (r>>8) + (*(--R->a5) << 1);
+ bitfound:
+@@ -232,6 +233,10 @@
+ ice_00:
+   R->d6 = 3;
+ ice_01:
++  if (R->a3 - R->dstbuf < 2) {  /* protracktor: */
++    R->overflow |= 1;
++    goto not_packed;
++  }
+   R->a3 -= 2;
+   R->d4 = (R->a3[0]<<8) | R->a3[1];
+   R->d5 = 3;
+@@ -332,6 +337,9 @@
+     DBF(R->d1,lp_copy);
+ 
+  test_if_end:
++    if (R->overflow) {          /* protracktor: it has failed already, whatever follows */
++      break;
++    }
+     if (R->a6 <= R->a4) {
+       if (R->a6 < R->a4) {
+         chk_dst_range(R, R->a6, R->a6);
+@@ -370,7 +378,8 @@
+   r7 = (r7 & 255) << 1;
+   B_CC(r7 & 255, on_d0);
+ 
+-  chk_src_range(R,R->a5-1,R->a5-1);
++  if (chk_src_range(R,R->a5-1,R->a5-1))
++    return 0;                   /* protracktor: nothing is read past the packed data */
+ 
+   r7 = (*(--R->a5) << 1) + (r7>>8);
+ on_d0:
+@@ -478,9 +487,11 @@
+ depack_bytes:
+   R->a1 = R->a6 + 2 + (s16)R->d4 + (s16)R->d1;
+   chk_dst_range(R, R->a6 - DBF_COUNT(R->d4) - 1, R->a6-1);
+-  if (R->a6>R->a4) *(--R->a6) = *(--R->a1);
++  /* protracktor: what lies outside the unpacked data is read as 0 */
++#define DEPACKED(P) ((P) >= R->dstbuf && (P) < R->dstend ? *(P) : 0)
++  if (R->a6>R->a4) { --R->a1; *(--R->a6) = DEPACKED(R->a1); }
+ dep_b:
+-  if (R->a6>R->a4) *(--R->a6) = *(--R->a1);
++  if (R->a6>R->a4) { --R->a1; *(--R->a6) = DEPACKED(R->a1); }
+   DBF(R->d4,dep_b);
+ }
+ 
+--- a/file68/src/file68.c
++++ b/file68/src/file68.c
+@@ -1594,6 +1594,11 @@
+     chk_size = LPeek(b + 4);
+     b += 8;
+     len -= 8;
++    /* protracktor: a chunk is no longer than what is left */
++    if (chk_size < 0 || chk_size > len) {
++      errorstr = "chunk size";
++      goto error;
++    }
+ 
+     if (ISCHK(chk, CH68_BASE)) {
+       /* nothing to do. */

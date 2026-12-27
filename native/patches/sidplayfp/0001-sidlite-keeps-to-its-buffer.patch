@@ -1,0 +1,90 @@
+SIDLite writes no more samples than its buffer takes (docs/STATUS.md C161).
+
+Player::play counts events, and the buffer is made for as many cycles. When the C64's processor has stopped there are
+fewer events in the same time, a call lasts longer, and the sound was written past the buffer's end.
+And a file whose header puts its data past the file's end is refused before it is looked at.
+
+--- a/src/builders/sidlite-builder/sidlite/SID.h
++++ b/src/builders/sidlite-builder/sidlite/SID.h
+@@ -47,7 +47,7 @@
+     void reset();
+     void write(int addr, int value);
+     int read(int addr) const;
+-    int clock(unsigned int cycles, short* buf);
++    int clock(unsigned int cycles, short* buf, int room); // protracktor: room: how many samples buf can take
+ 
+     void setChipModel(model_t model);
+     void setRealSIDmode(bool mode);
+--- a/src/builders/sidlite-builder/sidlite/SID.cpp
++++ b/src/builders/sidlite-builder/sidlite/SID.cpp
+@@ -34,13 +34,15 @@
+ namespace SIDLite
+ {
+ 
+-int SID::clock(unsigned int cycles, short* buf)
++int SID::clock(unsigned int cycles, short* buf, int room)
+ {
+     int i = 0;
+     while (cycles > 0)
+     {
+         short output;
+-        if (generateSample(cycles, output))
++        // protracktor: the machine is run by events, not by cycles. One whose processor has stopped has fewer of
++        // them, so a call lasts longer than the buffer was made for. The sound past its end is dropped.
++        if (generateSample(cycles, output) && i < room)
+         {
+             buf[i] = output;
+             i++;
+--- a/src/builders/sidlite-builder/sidlite-emu.h
++++ b/src/builders/sidlite-builder/sidlite-emu.h
+@@ -42,6 +42,7 @@
+ {
+ private:
+     SIDLite::SID &m_sid;
++    int m_buffersize = 0; // protracktor: samples m_buffer can take
+ 
+ public:
+     static const char* getCredits();
+--- a/src/builders/sidlite-builder/sidlite-emu.cpp
++++ b/src/builders/sidlite-builder/sidlite-emu.cpp
+@@ -81,7 +81,7 @@
+ {
+     const event_clock_t cycles = eventScheduler->getTime(EVENT_CLOCK_PHI1) - m_accessClk;
+     m_accessClk += cycles;
+-    m_bufferpos += m_sid.clock(cycles, m_buffer+m_bufferpos);
++    m_bufferpos += m_sid.clock(cycles, m_buffer+m_bufferpos, m_buffersize-m_bufferpos);
+ }
+ 
+ int SIDLiteEmu::getLevel() const
+@@ -125,6 +125,8 @@
+     // 20ms buffer
+     const int buffersize = std::ceil((freq / 1000.f) * 20.f);
+     m_buffer = new short[buffersize];
++    m_buffersize = buffersize;
++    m_bufferpos = 0;
+     m_status = true;
+ }
+ 
+--- a/src/sidtune/SidTuneBase.cpp
++++ b/src/sidtune/SidTuneBase.cpp
+@@ -292,6 +292,11 @@
+         info->m_startSong = 1;
+     }
+ 
++    if (m_fileOffset >= buf.size()) // protracktor: the header may say the data begins past the end
++    {
++        throw loadError(ERR_EMPTY);
++    }
++
+     info->m_dataFileLen = buf.size();
+     info->m_c64dataLen = buf.size() - m_fileOffset;
+ 
+@@ -308,7 +313,7 @@
+          throw loadError(ERR_BAD_ADDR);
+     }
+ 
+-    if (info->m_dataFileLen >= 2)
++    if (info->m_c64dataLen >= 2) // protracktor: of the data, not of the file
+     {
+         // We only detect an offset of two. Some position independent
+         // sidtunes contain a load address of 0xE000, but are loaded

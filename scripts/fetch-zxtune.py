@@ -170,6 +170,29 @@ PATCHES = [
         "        if (err)\n            return err;\n        if (USF_STATE->SampleRate < 1000 || USF_STATE->SampleRate > 192000)\n"
         "            return \"invalid USF audio rate\";\n\n        USF_STATE->samples_in_buffer_2 = input_block;",
     ),
+    # **A file too short for a tracker's header is not that tracker's** (docs/STATUS.md C161). These three took the
+    # header's address without asking whether there was one, and read from nothing.
+    (
+        1,
+        "src/formats/chiptune/aym/fasttracker.cpp",
+        "        const auto& header = *data.As<RawHeader>();\n        const std::size_t firstPatternOffset",
+        "        if (data.Size() < sizeof(RawHeader))\n        {\n          AddArea(END, data.Size());\n          return;\n        }\n"
+        "        const auto& header = *data.As<RawHeader>();\n        const std::size_t firstPatternOffset",
+    ),
+    (
+        1,
+        "src/formats/chiptune/aym/prosoundcreator.cpp",
+        "        const auto& header = *data.As<RawHeader>();\n        const Traits traits",
+        "        if (data.Size() < sizeof(RawHeader))\n        {\n          AddArea(END, data.Size());\n          return;\n        }\n"
+        "        const auto& header = *data.As<RawHeader>();\n        const Traits traits",
+    ),
+    (
+        1,
+        "src/formats/chiptune/aym/prosoundmaker_compiled.cpp",
+        "      const auto& hdr = *data.As<RawHeader>();\n      const Areas areas(hdr, data.Size());",
+        "      if (data.Size() < sizeof(RawHeader))\n      {\n        return false;\n      }\n"
+        "      const auto& hdr = *data.As<RawHeader>();\n      const Areas areas(hdr, data.Size());",
+    ),
 ]
 
 
@@ -198,7 +221,7 @@ def apply_patches():
             return False
         path.write_text(text.replace(before, after), encoding="utf-8")
         applied += found
-    print(f"  🩹 {applied} substitutions applied for the WebAssembly build")
+    print(f"  🩹 {applied} substitutions applied")
     return True
 
 

@@ -10,6 +10,8 @@
 //
 //   damaged-files OUT ROUNDS JOBS FILE...    round 0 is the file as it is
 //   damaged-files --one FILE [COMPANION...]  one file, in this process
+//   damaged-files --sound FILE...            what each file sounds like and says, as one number a line: the same
+//                                            before and after a correction, or the correction changed good files
 //
 // Built and run by `scripts/probe-damaged-files.sh`.
 
@@ -100,6 +102,41 @@ bool drive(const Companion &file, const std::vector<Companion> &parts) {
     return true;
 }
 
+/** An exception ends a tune in the app, not the app (`guarded` in player_oboe.cpp). */
+bool opened(const Companion &file, const std::vector<Companion> &parts) {
+    try { return drive(file, parts); } catch (...) { return false; }
+}
+
+/** The sound and the words of an undamaged file, folded into a number. */
+std::uint64_t soundOf(const Companion &file, const std::vector<Companion> &parts) {
+    std::string said;
+    auto tune = protracktor::openBackend(std::vector<char>(file.bytes), file.name, said, parts);
+    std::uint64_t sum = 1469598103934665603ull;
+    auto add = [&](const void *data, std::size_t size) {
+        for (std::size_t i = 0; i < size; ++i) sum = (sum ^ static_cast<const unsigned char *>(data)[i]) * 1099511628211ull;
+    };
+    add(said.data(), said.size());
+    if (!tune) return sum;
+    constexpr std::size_t kFrames = 2048;
+    std::vector<float> out(kFrames * 2);
+    const int rate = tune->preferredSampleRate() ? tune->preferredSampleRate() : 48000;
+    auto play = [&](int blocks) {
+        for (int i = 0; i < blocks; ++i) {
+            const std::size_t got = tune->render(rate, kFrames, out.data());
+            add(out.data(), got * 2 * sizeof(float));
+            if (got < kFrames) break;
+        }
+    };
+    const std::string words = protracktor::describeOf(*tune);
+    add(words.data(), words.size());
+    const double seconds = tune->durationSeconds();
+    add(&seconds, sizeof seconds);
+    play(600);  // some 25 seconds
+    if (const int tunes = tune->subsongCount(); tunes > 1) { tune->selectSubsong(tunes - 1); play(120); }
+    if (tune->canSeek()) { tune->seek(40.0); play(60); }
+    return sum;
+}
+
 struct Desk { volatile long task; volatile double since; volatile long done, taken; };
 
 }  // namespace
@@ -111,7 +148,13 @@ int main(int argc, char **argv) {
     if (argc > 2 && std::string(argv[1]) == "--one") {
         std::vector<Companion> parts;
         for (int i = 3; i < argc; ++i) parts.push_back(load(argv[i]));
-        std::puts(drive(load(argv[2]), parts) ? "taken" : "refused");
+        std::puts(opened(load(argv[2]), parts) ? "taken" : "refused");
+        return 0;
+    }
+    if (argc > 2 && std::string(argv[1]) == "--sound") {
+        std::vector<Companion> files, parts;
+        for (int i = 2; i < argc; ++i) { auto file = load(argv[i]); (isPart(file.name) ? parts : files).push_back(std::move(file)); }
+        for (const auto &file : files) std::fprintf(stderr, "SOUND %016llx %s\n", static_cast<unsigned long long>(soundOf(file, parts)), file.name.c_str());
         return 0;
     }
     if (argc < 5) { std::fputs("damaged-files OUT ROUNDS JOBS FILE...\n", stderr); return 2; }
@@ -134,7 +177,7 @@ int main(int argc, char **argv) {
             desks[seat].task = task;
             const std::size_t f = static_cast<std::size_t>(task) % files.size();
             const Companion file{files[f].name, damaged(files[f].bytes, static_cast<std::uint32_t>(f), static_cast<int>(task / files.size()))};
-            if (drive(file, parts)) desks[seat].taken = desks[seat].taken + 1;
+            if (opened(file, parts)) desks[seat].taken = desks[seat].taken + 1;
             desks[seat].done = desks[seat].done + 1;
         }
         _exit(0);

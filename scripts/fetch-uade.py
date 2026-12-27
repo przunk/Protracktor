@@ -142,7 +142,7 @@ CLOSE_ONCE = "\tif (ipc->out_fd != ipc->in_fd)\n\t\tuade_atomic_close(ipc->out_f
 
 
 def close_socket_once(text: str) -> str:
-    """**The one change of ours to libuade** (`docs/STATUS.md` C159).
+    """**The first change of ours to libuade** (`docs/STATUS.md` C159).
 
     `uade_arch_spawn` uses one socket for both directions, and the teardown closed it twice. A file
     another thread opened between the two closes got the same number and was closed under it, for
@@ -151,6 +151,46 @@ def close_socket_once(text: str) -> str:
     if text.count(SECOND_CLOSE) != 1:
         sys.exit("  ❌ uade: the teardown in unixsupport.c is not the one this script corrects (C159)")
     return text.replace(SECOND_CLOSE, CLOSE_ONCE)
+
+
+# Two waits of this long without a word from the emulator, and it is taken to have hung. Two, so that a
+# phone that had put the app to sleep does not find the time already gone when it wakes it.
+SILENCE_SECONDS = 6
+
+
+def give_up_on_a_hung_emulator(support: str, atomic: str) -> tuple[str, str]:
+    """**The second change** (`docs/STATUS.md` C161).
+
+    A damaged tune can send the emulated Amiga round in a circle that makes no sound. libuade then waited
+    for it for ever, and so did its teardown: it closes the socket and waits for the emulator to notice,
+    which one going round in a circle never does. The app's end of the socket stops waiting now; the
+    emulator's own end still waits as long as a tune is paused. The teardown ends the process itself.
+    """
+    pairs = [
+        ("support", "#include <sys/stat.h>\n", "#include <sys/stat.h>\n#include <sys/time.h>\n"),
+        ("support", "\twhile (waitpid(*uadepid, NULL, 0) == -1 && errno == EINTR);\n",
+         "\tkill(*uadepid, SIGKILL);\n\twhile (waitpid(*uadepid, NULL, 0) == -1 && errno == EINTR);\n"),
+        ("support", "\tuade_set_peer(ipc, 1, fds[0], fds[0]);\n",
+         f"\tstruct timeval silence = {{ .tv_sec = {SILENCE_SECONDS} }};\n"
+         "\tsetsockopt(fds[0], SOL_SOCKET, SO_RCVTIMEO, &silence, sizeof silence);\n"
+         "\tuade_set_peer(ipc, 1, fds[0], fds[0]);\n"),
+        # EAGAIN comes only from the time limit above: no socket here is made non-blocking.
+        ("atomic", "#include <unistd.h>\n", "#include <unistd.h>\n#include <sys/socket.h>\n"),
+        ("atomic", "  ssize_t bytes_read = 0;\n", "  ssize_t bytes_read = 0;\n  int silences = 0;\n"),
+        ("atomic", "      if (errno == EAGAIN) {\n\tfd_set s;\n\tFD_ZERO(&s);\n\tFD_SET(fd, &s);\n"
+         "\tif (select(fd + 1, &s, NULL, NULL, NULL) == 0)\n"
+         "\t  fprintf(stderr, \"atomic_read: very strange. infinite select() returned 0. report this!\\n\");\n\tcontinue;\n",
+         "      if (errno == EAGAIN) {\n\tif (++silences >= 2) {\n\t  shutdown(fd, SHUT_RDWR); /* and whatever is asked next fails at once */\n"
+         "\t  return -1;\n\t}\n\tcontinue;\n"),
+    ]
+    texts = {"support": support, "atomic": atomic}
+    for name, before, after in pairs:
+        if after in texts[name]:
+            continue  # unixatomic.c is upstream's file changed in place, so it may have it already
+        if texts[name].count(before) != 1:
+            sys.exit(f"  ❌ uade: {name} is not the text this script corrects (C161): {before.strip()[:60]}")
+        texts[name] = texts[name].replace(before, after)
+    return texts["support"], texts["atomic"]
 
 
 def write_os_support(src: pathlib.Path) -> None:
@@ -173,9 +213,12 @@ def write_os_support(src: pathlib.Path) -> None:
     include = src / "frontends" / "include" / "uade"
     compat = src.parent / "compat"
 
+    support, atomic = give_up_on_a_hung_emulator(
+        close_socket_once((common / "unixsupport.c").read_text()), (common / "unixatomic.c").read_text())
+    write_if_changed(common / "unixatomic.c", atomic)
     write_if_changed(common / "ossupport.c",
         "#include <uade/ossupport.h>\n\n"
-        + close_socket_once((common / "unixsupport.c").read_text())
+        + support
         + (compat / "canonrep.c").read_text()
     )
     write_if_changed(include / "ossupport.h",

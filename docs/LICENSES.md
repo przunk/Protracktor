@@ -88,15 +88,15 @@ projects' terms rather than ours.
 | Component | Covers | Licence expected | Verified |
 | --- | --- | --- | --- |
 | libopenmpt 0.8.9, **patched** (two small changes in `libopenmpt_impl`, `native/patches/libopenmpt/`) | MOD, XM, S3M, IT, MPTM and many others | BSD-3-Clause, which allows modification | **yes, 2026-08-31** |
-| sc68 **3.0.0b** (SVN r713) | Atari ST SNDH, YM, `.sc68` | GPL-3.0-**or-later** | **yes, 2026-09-03** |
-| libsidplayfp 3.1.1 | C64: PSID, RSID | GPL-2.0-**or-later** | **yes, 2026-09-02** |
-| game-music-emu 0.6.5 | NSF, NSFE, GBS, SPC, VGM, VGZ, GYM, HES, AY, KSS | LGPL-2.1-**or-later** | **yes, 2026-09-01** |
-| ASAP 8.0.0 | Atari 8-bit: SAP + 13 tracker formats | GPL-2.0-**or-later** | **yes, 2026-09-01** |
-| HivelyTracker V1_9 | Amiga AHX and HVL | BSD-3-Clause | **yes, 2026-09-05** |
-| ZXTune (c93e81d) | ZX Spectrum AY trackers | LGPL-3.0 | **yes, 2026-09-07** |
+| sc68 **3.0.0b** (SVN r713), **patched** (`native/patches/sc68-3/`) | Atari ST SNDH, YM, `.sc68` | GPL-3.0-**or-later** | **yes, 2026-09-03** |
+| libsidplayfp 3.1.1, **patched** (`native/patches/sidplayfp/`) | C64: PSID, RSID | GPL-2.0-**or-later** | **yes, 2026-09-02** |
+| game-music-emu 0.6.5, **patched** (`native/patches/gme/`) | NSF, NSFE, GBS, SPC, VGM, VGZ, GYM, HES, AY, KSS | LGPL-2.1-**or-later** | **yes, 2026-09-01** |
+| ASAP 8.0.0, **patched** (`native/patches/asap/`) | Atari 8-bit: SAP + 13 tracker formats | GPL-2.0-**or-later** | **yes, 2026-09-01** |
+| HivelyTracker V1_9, **patched** (`native/patches/hively/`) | Amiga AHX and HVL | BSD-3-Clause | **yes, 2026-09-05** |
+| ZXTune (c93e81d), **patched** (`scripts/fetch-zxtune.py`) | ZX Spectrum AY trackers | LGPL-3.0 | **yes, 2026-09-07** |
 | audacious-uade-tools | metadata, downloaded not shipped | GPL-2.0-**or-later** | **yes, 2026-09-07** |
 | UADE 3.05 — `uadecore`, a separate program | Amiga custom replayers (TFMX, Hippel, FC, …) | GPL, **no version stated** in the files; `COPYING.GPL` is v2 | **read 2026-09-21; accepted by the owner the same day, see below** |
-| UADE 3.05 — libuade and `score` | identification, IPC; the 68k sound core | LGPL, no version stated; `COPYING.LGPL` is 2.1 | **read 2026-09-21** |
+| UADE 3.05 — libuade, **patched** (`scripts/fetch-uade.py`), and `score` | identification, IPC; the 68k sound core | LGPL, no version stated; `COPYING.LGPL` is 2.1 | **read 2026-09-21** |
 | bencodetools (5fa73d3) | bencode, for UADE's RMC containers | BSD-2-Clause, and BSD-3-Clause for the part from Codeville | **yes, 2026-09-21** |
 | libzakalwe (080b054) | UADE's author's support library | BSD-2-Clause-style; `tree.h` from OpenBSD | **yes, 2026-09-21** |
 | Oboe 1.10.0 | audio output | Apache-2.0 | no |
