@@ -42,6 +42,13 @@ sealed interface SessionSource {
             BrowseDomain.ROOT, BrowseDomain.SAVED -> null
         }
 
+        /**
+         * The list Browse shows, as a place to queue a tune from and to mark it in (B82). Without the words
+         * of a search: typing on does not make the results another list.
+         */
+        fun listOn(browse: BrowseState): QueueSource? =
+            (of(browse) ?: placeOf(browse)?.let { Found(it, "") })?.let { QueueSource.Collection(it).asList() }
+
         /** Where on [browse] a list is, by name: an archive's level or a folder of the phone's. */
         fun placeOf(browse: BrowseState): String? = when (browse.domain) {
             BrowseDomain.ONLINE -> browse.openCatalogue?.let { catalogue ->

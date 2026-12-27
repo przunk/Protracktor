@@ -105,7 +105,7 @@ class PlayingRowColoursTest {
     })
 
     @Test fun `the queue's playing row`() = assertEquals(0, ordinaryColourOnPlayingRow {
-        QueueScreen(state, {}, onEnqueue = { _, _ -> }, onPlayPending = {}, onRemovePending = {}, onRemoveContext = {},
+        QueueScreen(state, {}, onEnqueue = { _, _, _ -> }, onPlayPending = {}, onRemovePending = {}, onRemoveContext = {},
             onClear = {}, onMovePending = { _, _ -> })
     })
 }

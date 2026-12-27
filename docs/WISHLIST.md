@@ -136,24 +136,26 @@ once each in the app and six more in the engine, the phone's player and the page
 **On the phone** (1.15.0 build 1807, `3e3185dc`, 2026-12-24) I found Random and Browse right. I did not know how to try
 Search and took it as done.
 
-## B82. A queued tune marked in the list it came from — raised 2026-12-23, not decided
+## B82. A queued tune marked in the list it came from — built on `feature/b82-queued-tune-in-its-list`, waits for the phone; raised 2026-12-23, accepted 2026-12-26
 
 Raised by me on 2026-12-23: a playlist highlights the row that plays, and the highlight moves on with Next. When Next
 takes a tune from the queue, nothing in the playlist is highlighted any more, only the row in the queue. If the tune
 was queued from the list on the screen, its row there could be highlighted.
 
-**As it is**, on purpose since the queue was built in October 2026 (`docs/QUEUE_EXPERIMENT.md`): a highlight says two
-things at once, what plays and that playback goes on from there, so only the list that drives playback has one. While a
-queued tune plays, the playlist only marks the row it stopped at, with a small list icon and the words "Context
-position", and has no colour on any row.
+**Before**, on purpose since the queue was built in October 2026 (`docs/QUEUE_EXPERIMENT.md`): a highlight said two
+things at once, what plays and that playback goes on from there, so only the list that drives playback had one.
 
-**Proposed by the agent:**
+**Now:**
 
-- The row the tune was queued from gets the playing row's highlight and the queue's icon, which the queue's own rows
-  have already, so it does not read as the place playback goes on from. The list scrolls to it as to any next tune.
-- Only in the list it was queued from: the playlist, Browse, Search, History or Random. A list that merely holds the
-  same file stays as it is, as decided in October. A queued tune has to remember its list for that; today it does not.
-- The row the playlist stopped at keeps its mark, in plainer words than "Context position".
+- The row the tune was queued from has the playing row's colours and the queue's icon in place of the triangle, so it
+  does not read as the place playback goes on from. The list scrolls to it as to any next tune.
+- Only in the list it was queued from: the playlist, Random, or Browse at the same place. A list that merely holds the
+  same file stays as it is. The queued tune remembers its list (`ManualRequest.list`); typing on in Search does not make
+  the results another list, but a new search that finds the tune again shows it too.
+- The row the playlist or Random goes on from keeps its icon and says "Goes on from here", at the start of its line;
+  "Context position" stood at the end, where a narrow row cut it off.
+
+If Random's record holds the tune twice, the first of the two rows is marked. The web page is as it was.
 
 ## B81. AMP's next tunes fetched ahead, like the other archives' — merged into develop 2026-12-23, checked on the phone, decided 2026-12-23
 

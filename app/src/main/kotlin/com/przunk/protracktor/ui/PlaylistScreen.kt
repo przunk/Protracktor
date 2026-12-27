@@ -77,6 +77,7 @@ import com.przunk.protracktor.player.PlayerUiState
 import com.przunk.protracktor.player.QueueLink
 import com.przunk.protracktor.player.TrackRowText
 import com.przunk.protracktor.player.PlaylistSearch
+import com.przunk.protracktor.player.QueueSource
 import com.przunk.protracktor.player.TrackRef
 
 /** The selected playlist editor; its draft is independent of the active playback source. */
@@ -162,6 +163,8 @@ fun PlaylistScreen(
             listState = listState,
             currentIndex = state.sourcePlaybackIndex.takeIf { !state.awayFromPlaylist }?.let { sourceIndices.indexOf(it).takeIf { i -> i >= 0 } },
             contextIndex = state.queue.currentIndex.takeIf { state.manualCurrent && state.activePlayback.belongsTo(state.activePlaylistId) }?.let { sourceIndices.indexOf(it).takeIf { i -> i >= 0 } },
+            queuedIndex = state.schedule.queuedFrom(QueueSource.Playlist(state.activePlaylistId))
+                ?.let { id -> visibleTracks.indexOfFirst { it.id == id }.takeIf { i -> i >= 0 } },
             onEnqueue = onEnqueue,
             onUseForAlarms = onUseForAlarms,
             onPlayAt = { onPlayAt(sourceIndices[it]) },
@@ -239,7 +242,9 @@ internal fun PlaylistBody(
      * so reordering or removing rows around it does not move the list; the Random view passes its
      * cursor, because its record can hold the same tune twice.
      */
-    followKey: Any? = currentIndex?.let { tracks.getOrNull(it)?.id },
+    /** The row that plays from the queue and was put there from this list (B82). */
+    queuedIndex: Int? = null,
+    followKey: Any? = (currentIndex ?: queuedIndex)?.let { tracks.getOrNull(it)?.id },
     onEnqueue: ((TrackRef) -> Unit)? = null,
     onUseForAlarms: ((TrackRef) -> Unit)? = null,
     contextIndex: Int? = null,
@@ -299,9 +304,10 @@ internal fun PlaylistBody(
                 track = track,
                 line = lines.getOrElse(index) { "" },
                 playedBefore = listenedIds?.contains(track.id),
-                playing = index == currentIndex,
+                playing = index == currentIndex || index == queuedIndex,
+                fromQueue = index == queuedIndex,
                 contextPosition = index == contextIndex,
-                loading = loadingCurrent && index == currentIndex,
+                loading = loadingCurrent && (index == currentIndex || index == queuedIndex),
                 enabled = enabled,
                 selecting = selecting,
                 ticked = track.id in selected,
@@ -438,7 +444,7 @@ internal fun PlaylistBody(
     // working finger fights it.
     KeepRowInView(
         listState = listState,
-        index = currentIndex,
+        index = currentIndex ?: queuedIndex,
         key = followKey,
         active = enabled && !selecting && draggingId == null,
     )
@@ -532,6 +538,7 @@ private fun TrackRow(
     track: TrackRef,
     playedBefore: Boolean?,
     playing: Boolean,
+    fromQueue: Boolean,
     contextPosition: Boolean,
     loading: Boolean,
     enabled: Boolean,
@@ -568,7 +575,8 @@ private fun TrackRow(
     var sharing by remember { mutableStateOf(false) }
     val shares = ShareActions(file = onShareFile, audio = onShareAudio, link = onShareLink, protracktor = onSendToWeb)
 
-    val subtitle = listOf(line, if (contextPosition) stringResource(R.string.queue_context_position) else "")
+    // First, or the row's narrow second line cuts it off (B82).
+    val subtitle = listOf(if (contextPosition) stringResource(R.string.queue_context_position) else "", line)
         .filter { it.isNotBlank() }
         .joinToString(" · ")
 
@@ -589,7 +597,9 @@ private fun TrackRow(
                         onCheckedChange = { on -> haptics.toggle(on); onToggle() },
                     )
                 } else TrackLeadingStatus(playedBefore) {
-                    if (contextPosition) {
+                    if (fromQueue) {
+                        PlayingFromQueueIcon()
+                    } else if (contextPosition) {
                         Icon(PlayerIcons.Playlist, stringResource(R.string.queue_context_position),
                             modifier = Modifier.size(20.dp))
                     } else if (playing) {

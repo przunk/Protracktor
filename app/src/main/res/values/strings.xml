@@ -27,7 +27,8 @@
     <string name="queue_info_request">Information about %1$s</string>
     <string name="queue_no_context">Manual queue</string>
     <string name="queue_manual_current">Manual request</string>
-    <string name="queue_context_position">Context position</string>
+    <string name="queue_context_position">Goes on from here</string>
+    <string name="a11y_playing_from_queue">Now playing, from the queue</string>
     <string name="queue_pending_empty">No pending tracks. Context playback continues when available.</string>
     <string name="queue_repeat_one_wait">Repeat one is active; queued requests wait until you advance or turn it off.</string>
     <string name="queue_remove">Remove</string>

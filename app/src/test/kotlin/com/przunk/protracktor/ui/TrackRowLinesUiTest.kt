@@ -72,7 +72,7 @@ class TrackRowLinesUiTest {
 
     @Test fun `the queue's rows`() {
         activity.get().setContent { MaterialTheme {
-            QueueScreen(state, {}, onEnqueue = { _, _ -> }, onPlayPending = {}, onRemovePending = {}, onRemoveContext = {},
+            QueueScreen(state, {}, onEnqueue = { _, _, _ -> }, onPlayPending = {}, onRemovePending = {}, onRemoveContext = {},
                 onClear = {}, onMovePending = { _, _ -> })
         } }
         assertLines()
