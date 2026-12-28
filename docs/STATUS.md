@@ -620,6 +620,8 @@ passed earlier that evening only in how one caption is aligned. **Mechanism not 
 loaded and the Gradle daemon 2.5 hours old; neither is shown to be the cause. The log is kept as
 `dist/evidence/1.14/browse-root-2026-11-30.log`.
 
+**2026-12-28:** not reproduced: `BrowseRootNavigationTest` ran 24 times under load without a failure. Unchanged.
+
 ## C145 A web page check failed once: an obsolete refusal and a newer Browse visit — open, seen 2026-11-20
 
 In the full suite run after `clean` on `fix/recent-search-test-signature`, the page check "an obsolete
@@ -706,6 +708,8 @@ gate's load and passes alone. To be explained before anything is changed.
 left (the playlist on screen after the Playlist tab) and, if the field outlives the return, what it
 held and at which level Browse stood.
 
+**2026-12-28:** not reproduced in 24 runs under load. Unchanged.
+
 ## C141 A manual-queue test fails now and then in the full gate — open, found 2026-11-12
 
 `ManualQueueControllerTest`, *Play after manual-only exhaustion starts newly queued track instead of
@@ -725,6 +729,10 @@ written from a background thread (the player package writes it only on the main 
 test it changes only when the main looper is idled). Still open: which startup work has run when the
 setup's wait ends. The test now says, when it fails, which of the three things Play's "next" needs
 was missing (no source, the current finished, a pending request).
+
+**2026-12-28, on `fix/flaky-app-tests`:** not reproduced in about 100 runs of the class under load. In the first of them another
+test of the class, the heart taking a tune off the playlist (B78), failed once for want of a heart, and not again in 80; it
+now says what was missing. The mechanism of both is still unknown.
 
 ## ~~C140 The app crashes when a tune is left while it seeks~~ — fixed, merged 2026-11-12, checked on the phone 2026-11-13
 
@@ -746,7 +754,7 @@ Merged into `develop` with the redesign (B63) on 2026-11-12; the redesign's APKs
 carry it. **Checked on the phone by me on 2026-11-13** (APK 1575), with the scenario among the
 checks (a long SID or AY, the bar dragged far, Next at once): no crash.
 
-## C139 A queue-follow test fails or is skipped now and then — open, found 2026-11-10
+## C139 A queue-follow test fails or is skipped now and then — **corrected on `fix/flaky-app-tests` 2026-12-28**, found 2026-11-10
 
 `QueueFollowUiTest` ("Next inside the viewport changes selection without scrolling or fading other
 rows") was reported skipped once by the full gate on the B62 branch (2026-11-10), with nothing in
@@ -769,6 +777,17 @@ three times alone straight after; the next full suite passed. The same shape as 
 colour `-1515784` before, then `-67585` in every frame from the first -- the fade never seen, a
 settled colour at once. Log: `dist/evidence/logs/queue-presentation-occurrence-2026-11-21.log`.
 Likely the same cause as C139 under load; **not investigated**.
+
+**Explained, 2026-12-28.** Repeated under load (eleven test processes and eight busy loops on twelve cores) it failed 2 times
+in 24. Both began with a pixel that was fully transparent, which a window with a background never is: the hardware picture
+the test takes was empty, not the screen. Taken again at once, it was right three times out of three. `renderedPixel` now
+takes an empty picture again and says so if it stays empty. Afterwards 0 of 96 runs failed under the same load, and rows
+that really fade still fail the tests (two deliberate breakages, both caught). Why the picture comes out empty is inside
+Robolectric's renderer and not known; nor are the wrong pictures that followed the empty one in some failures explained,
+only that none came once the empty one was retaken. The relative in `QueuePresentationTest` did not fail in 54 runs.
+
+**"Skipped" is not a second fault.** The project's tests stop at the first failure (`failFast` in `app/build.gradle.kts`), and
+Gradle reports whatever was running at that moment as skipped. A skip in a failed run says nothing about its own test.
 
 **Seen again 2026-11-30**, in the full gate on `feature/b71-floating-controls` (`c924abc7`): the same test
 and message, its frames holding a transparent one and two other colours. Passed alone three times. Log:
