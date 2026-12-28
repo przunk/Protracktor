@@ -21,8 +21,9 @@ row could be placed.
 
 **Ways to do it, to be decided:**
 
-1. **A table of our own, path to year,** made on the computer by walking a catalogue once, and downloaded with the song
-   metadata. The walk is the one B36 (our own lengths) needs, so one pass could serve both. Every folder sorts at once.
+1. **A table from path to year,** made on the computer and downloaded with the song metadata. No music has to be fetched for
+   it: songdb's lists of Modland's and AMP's files carry each file's MD5 beside its path, and its metadata gives the year by
+   that MD5 (first rows looked at on 2026-12-28). Every folder sorts at once. It does not depend on B36.
 2. **Only from what the phone has,** the rest after it, without a year. No new data, but the order changes as files arrive.
 
 The first is recommended. Even so most tunes have no year: on 2026-09-07 the song metadata gave one to 67,601 of the Modland
@@ -1437,7 +1438,10 @@ works as it is.
 **If it is ever wanted:** Cast only, after the launch, as its own plan -- the local stream first,
 proven with a plain URL in a browser, then the SDK.
 
-## B36. Protracktor's own length database, measured by its own engines — **planned 2026-09-22, not started**
+## B36. Protracktor's own length database, measured by its own engines — **planned, tried on 60 files 2026-12-28, not being built for now**
+
+**2026-12-28:** a trial found a length for 460 of 494 NES tunes, 127 of them by a proven loop. The plan, with what is to be
+decided first, is `docs/PLAN_LENGTHS.md`. I decided the same day not to build it for now.
 
 Raised by the owner on 2026-09-22, after asking whether NSF could have lengths and a seek bar:
 *"a project of our own metadata. We already have the engines; we only need to measure every tune

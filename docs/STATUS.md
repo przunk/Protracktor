@@ -754,7 +754,7 @@ Merged into `develop` with the redesign (B63) on 2026-11-12; the redesign's APKs
 carry it. **Checked on the phone by me on 2026-11-13** (APK 1575), with the scenario among the
 checks (a long SID or AY, the bar dragged far, Next at once): no crash.
 
-## C139 A queue-follow test fails or is skipped now and then — **corrected on `fix/flaky-app-tests` 2026-12-28**, found 2026-11-10
+## C139 A queue-follow test fails or is skipped now and then — **corrected and merged into develop 2026-12-28**, found 2026-11-10
 
 `QueueFollowUiTest` ("Next inside the viewport changes selection without scrolling or fading other
 rows") was reported skipped once by the full gate on the B62 branch (2026-11-10), with nothing in
