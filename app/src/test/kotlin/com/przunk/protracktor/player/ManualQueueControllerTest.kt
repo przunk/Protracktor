@@ -636,7 +636,11 @@ class ManualQueueControllerTest {
     }
     private fun pressHeart() {
         var written: Boolean? = null
-        controller.changePlayingOnPlaylist(PlaylistHeart.of(state.value)!!.change) { written = it }
+        val now = state.value
+        val heart = PlaylistHeart.of(now) ?: throw AssertionError("no heart: current=${now.current?.title} restored=${now.restored} " +
+            "playlist=${now.activePlaylistId} of ${now.playlists.map { it.id to it.name }} loading=${now.loadingTrack}/${now.loadingShown} " +
+            "queue=${now.queue.tracks.map { it.title }} source=${now.activePlayback.source}")
+        controller.changePlayingOnPlaylist(heart.change) { written = it }
         await { written != null }
         assertEquals(true, written)
     }
