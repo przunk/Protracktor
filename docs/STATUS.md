@@ -797,6 +797,10 @@ and message, its frames holding a transparent one and two other colours. Passed 
 rows*, in a forced full gate on `feature/b72-balance` (`87141aee`); the next forced gate passed, all 1,767
 run. Log: `dist/evidence/logs/b72-gate-3.log`.
 
+**The same night, a third of its kind:** the check of the test script itself (`scripts/check-test-runner.py`) failed twice under
+load. It lets the whole script run, some ninety checks started one by one, and gave that 6 seconds; every check added came
+closer to it. It now has 30, still short of the 60 a stuck program would take, and fails when the script ignores its limit.
+
 ## C138 Back after "More from this author" from Random lands on the author again — fixed and merged 2026-11-11
 
 Reported 2026-11-11, on the E0 APK (1534): Playlist → Browse → Random → a tune's *More from this

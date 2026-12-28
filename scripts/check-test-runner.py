@@ -194,7 +194,9 @@ class TestEntryPoint(unittest.TestCase):
         )
         try:
             try:
-                output, _ = process.communicate(timeout=6)
+                # The whole script runs, some ninety checks started one by one: seconds on a busy computer.
+                # Well short of the stuck program's sixty, which is what a limit that is ignored would take.
+                output, _ = process.communicate(timeout=30)
             except subprocess.TimeoutExpired:
                 self.fail("the test entry point ignored its one-second limit")
             return process.returncode, output
