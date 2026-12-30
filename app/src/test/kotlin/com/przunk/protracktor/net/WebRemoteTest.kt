@@ -85,7 +85,7 @@ class WebRemoteTest {
     @Test
     fun `a cleartext code is only accepted for an address on this network`() {
         val room = "/pair/" + "0123456789abcdef".repeat(2)
-        assertTrue(WebRemote.looksLikePairing("http://192.168.50.206:8173$room"))
+        assertTrue(WebRemote.looksLikePairing("http://192.168.1.5:8173$room"))
         assertTrue(WebRemote.looksLikePairing("http://10.0.0.5:8173$room"))
         assertTrue(WebRemote.looksLikePairing("http://172.20.1.1:8173$room"))
         assertTrue(WebRemote.looksLikePairing("http://localhost:8173$room"))
@@ -100,10 +100,10 @@ class WebRemoteTest {
 
     @Test
     fun `only our own codes are accepted`() {
-        assertTrue(WebRemote.looksLikePairing("http://192.168.50.206:8173/pair/" + "a".repeat(32)))
+        assertTrue(WebRemote.looksLikePairing("http://192.168.1.5:8173/pair/" + "a".repeat(32)))
         assertTrue(WebRemote.looksLikePairing("https://player.example/pair/" + "0123456789abcdef".repeat(2)))
         assertFalse(WebRemote.looksLikePairing("https://example.com/"))
-        assertFalse(WebRemote.looksLikePairing("http://192.168.50.206:8173/pair/short"))
+        assertFalse(WebRemote.looksLikePairing("http://192.168.1.5:8173/pair/short"))
         assertFalse(WebRemote.looksLikePairing("WIFI:S:home;T:WPA;P:hunter2;;"))
     }
 }

@@ -30,7 +30,7 @@ import com.przunk.protracktor.R
 /**
  * "Preparing the database", under the top bar while it happens (`docs/BACKLOG.md` A60).
  *
- * The owner asked for it in these words, with a database icon and a clock. **A strip, not a
+ * The owner asked for it, with a database icon and a clock. **A strip, not a
  * dialog**: what plays goes on playing and Settings still opens; it is the lists that wait, and the
  * strip sits above them saying why. Announced to a screen reader once, politely.
  */

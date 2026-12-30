@@ -32,8 +32,8 @@ object AudioExport {
     /**
      * The tune's own length where it has one and it is within the owner's setting -- it ends by
      * itself; else the setting, ending on the fade. The setting is a limit on every tune, not only
-     * on one that states nothing (the owner, 2026-09-24: "let the limit be a setting in the
-     * options, just in case, e.g. 3 min"): at 128 kbit/s ten minutes is under 10 MB, which every
+     * on one that states nothing (decided by the owner,
+     * 2026-09-24): at 128 kbit/s ten minutes is under 10 MB, which every
      * chat app takes.
      */
     fun plan(knownSeconds: Double, limitMinutes: Int): Plan {

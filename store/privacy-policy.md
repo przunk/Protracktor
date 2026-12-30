@@ -1,20 +1,17 @@
 # Protracktor privacy policy
 
-Effective date: 2026-12-24
-Updated: 2026-12-24
+Effective date: 2026-12-30
+Updated: 2026-12-30
 
-This is the publication source for Protracktor's privacy policy. Before release it must be hosted as
-an active, publicly accessible, non-geofenced HTML page. The public page and an in-app legal link
-must point to the same current text.
+The app shows this same text under **Settings → About**.
 
 ## English
 
 ### Who is responsible
 
 Protracktor is developed and published by Przunk, the developer identified on its Google Play store
-listing. Privacy questions may be submitted through the support contact displayed on that listing
-or, once the source repository is public, at
-<https://github.com/przunk/protracktor/issues>.
+listing. Privacy questions may be submitted through the support contact displayed on that listing or
+at <https://github.com/przunk/protracktor/issues>.
 
 ### Summary
 
@@ -35,6 +32,8 @@ The application stores the following in its private application storage:
 - playlists, playback settings, last playback state and play history;
 - downloaded catalogue indexes, the ASMA archive, the HVSC song-length database, cached tracks and the
   titles, authors and lengths read from them;
+- a report of the app's last crash, if there was one: the app version, the Android version, the phone model and the place in the
+  code. The app shows it so that the user can copy it; it sends it nowhere;
 - temporary copies of files that the user explicitly chooses to share.
 
 This information is used only to provide playback, browsing, history, sharing and session restore.
@@ -137,7 +136,7 @@ catalogue indexes, retained music copies, an explicitly downloaded full ASMA arc
 in that browser's own storage, on that device. Recent-search
 suggestions are matched locally; typing alone does not save a query. The page sends
 nothing to the developer and has no analytics, advertising or account. For what the user browses,
-downloads or plays it contacts `modland.com`, `asma.atari.org`, `hvsc.c64.org`,
+downloads or plays it contacts `modland.com`, `asma.atari.org`,
 `www.hvsc.de` for downloaded SID durations and, for song metadata the user downloads,
 `raw.githubusercontent.com`, as the app does,
 and those archives see the same requests described above. The server hosting the page sees the
@@ -193,8 +192,7 @@ identifies the current version.
 
 Protracktor jest rozwijany i publikowany przez Przunk — dewelopera wskazanego na stronie aplikacji
 w Google Play. Pytania dotyczące prywatności można wysłać na adres pomocy widoczny na tej stronie
-albo, po publicznym udostępnieniu kodu, przez
-<https://github.com/przunk/protracktor/issues>.
+albo przez <https://github.com/przunk/protracktor/issues>.
 
 ### Podsumowanie
 
@@ -215,6 +213,8 @@ Aplikacja zapisuje w swojej prywatnej pamięci:
 - playlisty, ustawienia odtwarzania, ostatni stan odtwarzacza i historię;
 - indeksy katalogów, archiwum ASMA, bazę długości HVSC, pobrane utwory oraz odczytane z nich tytuły,
   autorów i długości;
+- raport o ostatniej awarii aplikacji, jeśli się zdarzyła: wersję aplikacji, wersję Androida, model telefonu i miejsce w
+  kodzie. Aplikacja pokazuje go, żeby użytkownik mógł go skopiować; nigdzie go nie wysyła;
 - tymczasowe kopie plików, które użytkownik wyraźnie wybrał do udostępnienia.
 
 Dane te służą wyłącznie do odtwarzania, przeglądania, historii, udostępniania i przywracania sesji.
@@ -320,7 +320,7 @@ pełne archiwum ASMA oraz ustawienia w pamięci tej przeglądarki, na tym urząd
 wyszukiwania są dopasowywane lokalnie; samo pisanie nie zapisuje zapytania. Niczego nie wysyła do
 twórcy i nie ma analityki, reklam ani
 konta. Dla tego, co użytkownik przegląda, pobiera lub odtwarza, łączy się z `modland.com`,
-`asma.atari.org`, `hvsc.c64.org`, `www.hvsc.de` dla pobieranych długości utworów SID
+`asma.atari.org`, `www.hvsc.de` dla pobieranych długości utworów SID
 oraz — dla pobieranych metadanych utworów —
 `raw.githubusercontent.com`, tak jak aplikacja, a te archiwa widzą te same zapytania, co
 opisane wyżej. Serwer udostępniający stronę widzi zapytania o samą stronę oraz to, co aplikacja do

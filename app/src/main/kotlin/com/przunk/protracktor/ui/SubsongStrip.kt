@@ -122,7 +122,7 @@ internal fun SubsongStrip(
                             CircleShape,
                         )
                         .clickable {
-                            // *"Delikatnie na subsong."* And nothing at all for the one already
+                            // A light tick for a subsong. And nothing at all for the one already
                             // playing: pressing it changes nothing, and a buzz would say it had.
                             if (!selected) haptics.pick()
                             onSelect(index)

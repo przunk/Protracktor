@@ -6,8 +6,8 @@ package com.przunk.protracktor.player
 import com.przunk.protracktor.data.IndexedFile
 
 /**
- * Which files a rescan has to open, and which it already knows (the owner, 2026-09-29: "folders
- * load very slowly").
+ * Which files a rescan has to open, and which it already knows (the owner reported slow
+ * folders, 2026-09-29).
  *
  * A scan opens every file with a decoder, one after another, and a rescan used to open the same
  * unchanged files all over again. A file the index already holds, at the same address and of the

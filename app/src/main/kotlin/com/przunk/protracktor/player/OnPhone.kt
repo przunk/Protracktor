@@ -9,7 +9,7 @@ import com.przunk.protracktor.net.UnExoticA
 
 /**
  * How to tell whether a catalogue tune is on this phone -- the question behind the phone-with-a-tick
- * on a Browse row (the owner, 2026-09-24: "every one we have on the phone").
+ * on a Browse row (asked for by the owner, 2026-09-24, for every tune the phone holds).
  *
  * Each archive keeps its tunes differently, so each is asked its own way: a file fetched on its own
  * is in the cache by its address; ASMA's are all in the archive downloaded whole; UnExoticA's sit in

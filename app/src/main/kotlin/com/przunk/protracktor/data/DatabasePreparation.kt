@@ -11,7 +11,7 @@ import kotlinx.coroutines.flow.update
 /**
  * Whether the database is being prepared, so the screen can say so (`docs/BACKLOG.md` A60).
  *
- * The owner: *"when the database migrates, the GUI must say something is happening."* Two things
+ * Asked for by the owner: the screen should say when the database is being migrated. Two things
  * take a moment on the first start after an update, on a phone with Modland indexed: a migration,
  * and the catalogues' rows re-decided for a changed list of formats. Both run before the lists have
  * anything to show, and until now the screen simply waited.
