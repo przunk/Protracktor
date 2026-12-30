@@ -25,8 +25,7 @@ check after the unit and resource checks.
 ## Release gates
 
 Those that stood before the first public release are closed; `play-console/release-checklist.md` has each with its date. Open
-on 2026-12-30: the corrected Data safety form is sent and not yet seen on the store page, and whether the
-foreground-service declaration names the alarm is not recorded.
+on 2026-12-30: the corrected Data safety form is sent and not yet seen on the store page.
 
 Nothing in this directory authorizes publishing, changes `versionCode`, accesses a keystore or
 uploads an artifact.

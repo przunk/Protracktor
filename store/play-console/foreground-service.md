@@ -14,7 +14,7 @@ Play Console declaration with a demonstration video.
 
 ## Functionality description
 
-Paste into the `mediaPlayback` declaration:
+For the `mediaPlayback` declaration, if it asks for a description:
 
 > Protracktor plays tracker and retro-platform music selected by the user. Playback continues when
 > the activity is no longer visible so the user can listen with the screen locked or while using
@@ -23,8 +23,9 @@ Paste into the `mediaPlayback` declaration:
 > music alarm at the time the user set, with a notification, until it is answered or stopped, for a limited time.
 > Neither starts without the user's action or alarm.
 
-**Not recorded:** whether the declaration in Play Console names the alarm. It was filled in before alarms existed, as I
-reported on 2026-09-30, from the older text that named playback only. To be checked there.
+**What the form holds, read by me on 2026-12-30:** the task **Media playback** and a link to a video; it has no field for a
+description, so there is nowhere to name the alarm, and an alarm that plays music is the same task. Nothing to change. The
+text above is kept for a form or a reviewer that asks for one. The video is older than the alarms.
 
 ## Impact if deferred or interrupted
 
