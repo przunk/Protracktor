@@ -12,8 +12,8 @@ import org.junit.Test
  *
  * Android's Auto Backup is **on unless a manifest says otherwise**, and it undoes an uninstall
  * silently: the app comes back from Google Drive with the old playlists, the old history and
- * whatever else fitted in the quota. That reached the owner as "I reinstalled and my old list was
- * still there".
+ * whatever else fitted in the quota. The owner met it as an old list
+ * that was still there after a new installation.
  *
  * A manifest attribute has no unit test of its own, so this is one: it reads the manifest. Crude,
  * and the alternative is finding out on somebody's phone a second time.

@@ -72,8 +72,8 @@ class MainActivity : ComponentActivity() {
         // **Only on a fresh launch, and that is `docs/STATUS.md` C25.** A theme, palette or language
         // change calls `recreate()`, which builds the activity again with the **same intent** -- so
         // an app opened by tapping a `.mod` in a file manager read that URI a second time, handed it
-        // to `playExternal`, and the music started over. The owner saw it as "changing the theme
-        // restarts playback" and the player was innocent: `PlaybackController` is an
+        // to `playExternal`, and the music started over. To the owner it looked as if changing the
+        // theme restarted playback, and the player was innocent: `PlaybackController` is an
         // application-scoped singleton and never went anywhere.
         //
         // A non-null `savedInstanceState` is exactly "this activity has been here before" -- a

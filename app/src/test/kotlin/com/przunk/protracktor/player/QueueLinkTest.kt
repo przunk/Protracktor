@@ -193,17 +193,17 @@ class QueueLinkTest {
      */
     @Test
     fun `the page address sits beside the pairing address`() {
-        val pairing = "https://dallas-retreat-hygiene-advances.trycloudflare.com/pair/" +
+        val pairing = "https://made-up-example-name.trycloudflare.com/pair/" +
             "0123456789abcdef".repeat(2)
         assertEquals(
-            "https://dallas-retreat-hygiene-advances.trycloudflare.com/src",
+            "https://made-up-example-name.trycloudflare.com/src",
             pairing.substringBefore("/pair/") + "/src",
         )
         val link = QueueLink.linkTo(
             pairing.substringBefore("/pair/") + "/src",
             QueueLink.pack(listOf(track("https://modland.com/pub/modules/AHX/Pink/frog.ahx", "frog.ahx"))).fragment,
         )
-        assertTrue(link, link.startsWith("https://dallas-retreat-hygiene-advances.trycloudflare.com/src/#"))
+        assertTrue(link, link.startsWith("https://made-up-example-name.trycloudflare.com/src/#"))
     }
 
     @Test
