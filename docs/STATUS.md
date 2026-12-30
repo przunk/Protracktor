@@ -122,6 +122,27 @@ and whether its map is newer than the one of 2026-11-22.
 **Closed 2026-12-05:** the phone was running an older build than APK 1709, as I found in Settings → About;
 with 1709 the folders are there, MTM among them.
 
+## C162 An alarm due just after the phone starts can crash the app instead of ringing — open, put off, found 2026-12-30
+
+**Put off on 2026-12-30:** I decided not to correct it for now. 1.17.0 stays in review for production.
+
+Play Console flags release 1860 (1.17.0) under technical quality: a foreground service of a restricted type started from a
+`BOOT_COMPLETED` receiver, in `AlarmService.updateResources`. Found by reading the code and Android 15's and 16's source; **not
+reproduced** on a phone.
+
+**Mostly the analysis is too broad.** `AlarmReceiver` takes both the start of the phone and the alarm's own signal. On the start
+it only arms the next alarm; the service is started by the alarm's signal alone. An alarm missed while the phone was off
+is recorded as missed and does not ring late.
+
+**One real case is left.** From Android 15 the system refuses a `mediaPlayback` service whose permission to start comes from
+the phone's start. That permission lasts 20 s by default, the one an alarm clock brings lasts 10 s, and the one that ends later is
+kept. So an alarm due in about the first 10 s after the start signal is refused. The refusal comes at `startForeground` in
+`onCreate`, where nothing catches it: the app crashes and the alarm does not ring.
+
+**When it is taken up,** the agent recommends for 1.17.1 a receiver of its own for the alarm's signal, which also answers Play's analysis, with the signals
+armed by the older version still taken; and an alarm refused in those seconds tried again a little later. Before the release, on a phone: an ordinary
+alarm, and one set for just after a restart. The other way is the service type meant for alarm clocks, which may need a declaration in Play Console (not checked).
+
 ## C161 Damaged files crash decoders, and stop UADE for good — **fixed and merged into develop 2026-12-27, found 2026-12-26; in use on my phone 2026-12-27 without a problem**
 
 **Found by the agent** with `scripts/probe-damaged-files.sh`: the whole engine built for the computer with AddressSanitizer,
