@@ -10,6 +10,9 @@ Record a build here **before** uploading it, and never edit a section afterwards
 
 Closed testing. Notes as uploaded: `store/listing/*/release-notes/default.txt` at `v1.17.0`.
 
+**Published to production on 2026-12-30**, the app's first production release: active in 178 countries and regions, as Play Console
+shows it. Its production notes introduce the app and are not the file above; they are on the public store page.
+
 | | |
 | --- | --- |
 | Artifact | `dist/protracktor-1.17.0-1860.aab` |

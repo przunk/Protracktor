@@ -1,6 +1,6 @@
 # Status
 
-Updated: 2026-12-28 — 1.17.0 (1860, tag `v1.17.0`, commit `f8bafff7`) is prepared by the release script (AAB SHA-256 `211bc3ff…f433`, recorded in `store/play-console/releases.md`). It passed Google's review on 2026-12-28, as I reported; the agent saw its notes on the public store page the same day, in English and Polish. I used it from then until 2026-12-30 and it works well; it was not a long test. I sent it to production on 2026-12-30, the app's first production release, and it waits for Google's review. For it the agent wrote release notes that introduce the app in place of the list of changes; the store page will show whether they went in. It holds B82 (a tune from the queue marked in its list), C160 and C161 (a playlist file that ends the app, and damaged files). I used the build on the phone on 2026-12-27 and found no problem. The web page with the app's layout (B87) is public since 2026-12-28 or the evening before, built from `2ee489e0`.
+Updated: 2026-12-30 — 1.17.0 (1860, tag `v1.17.0`, commit `f8bafff7`) is prepared by the release script (AAB SHA-256 `211bc3ff…f433`, recorded in `store/play-console/releases.md`). It passed Google's review on 2026-12-28, as I reported; the agent saw its notes on the public store page the same day, in English and Polish. I used it from then until 2026-12-30 and it works well; it was not a long test. I sent it to production on 2026-12-30, the app's first production release, and **it is live in production since 2026-12-30**: Play Console shows the track as active, in 178 countries and regions, with 20 installs. The agent saw the public page the same day, in English and Polish, with the release notes written to introduce the app in place of the list of changes. It holds B82 (a tune from the queue marked in its list), C160 and C161 (a playlist file that ends the app, and damaged files). I used the build on the phone on 2026-12-27 and found no problem. The web page with the app's layout (B87) is public since 2026-12-28 or the evening before, built from `2ee489e0`.
 
 Previously: 2026-12-26 — 1.16.1 (1837, tag `v1.16.1`, commit `58f90061`) is prepared by the release script (AAB SHA-256 `1f1e64e9…6f80`, recorded in `store/play-console/releases.md`) and uploaded to Google Play, as I reported on 2026-12-26. Published, with the new store descriptions, as I reported on 2026-12-26; the agent saw its notes and both descriptions on the public store page the same day, in English and Polish. The track and the comparison of Play's SHA-256 are not recorded. The app is now found in Play's search, second for "chiptune player" (`docs/PLAY_STORE.md`). It holds C159 (UADE closing its socket twice, and a report after a crash).
 
@@ -124,7 +124,7 @@ with 1709 the folders are there, MTM among them.
 
 ## C162 An alarm due just after the phone starts can crash the app instead of ringing — open, put off, found 2026-12-30
 
-**Put off on 2026-12-30:** I decided not to correct it for now. 1.17.0 stays in review for production.
+**Put off on 2026-12-30:** I decided not to correct it for now. 1.17.0 went live in production the same day with it.
 
 Play Console flags release 1860 (1.17.0) under technical quality: a foreground service of a restricted type started from a
 `BOOT_COMPLETED` receiver, in `AlarmService.updateResources`. Found by reading the code and Android 15's and 16's source; **not

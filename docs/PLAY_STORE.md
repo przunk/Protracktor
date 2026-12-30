@@ -204,6 +204,12 @@ varies with the country, the account and the day.
 | mod player, module player, sid player, tracker music player, amiga music | absent | absent | not measured |
 | odtwarzacz chiptune | not measured | not measured | absent |
 
+**2026-12-30, the day production went live**, five measurements within minutes for "chiptune player", one for the rest:
+"chiptune player" **11** of 30 in the USA (2 four days before), 10-11 in the UK, **3** of 50 in Poland; "chiptune" 18 of 30 in
+the USA, 19 of 50 in Poland; "protracktor" 1 in Poland, absent in the USA; "protracker", "mod player", "sid player", "tracker
+music player" and "amiga music" absent in both. Why the place in the USA fell is not known: the descriptions and the
+track both changed in between. To be measured again in about two weeks before anything in the texts is changed for it.
+
 **Changed in between:** the name, from "Protracktor" to "Protracktor: Chiptune Player" and "Protracktor: Chiptune i
 Retro", new screenshots and descriptions, and three releases. That the name did it is likely, not proven.
 
