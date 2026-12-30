@@ -4,12 +4,11 @@ Prepared 2026-09-03 against commit `3d2946b`; re-audited 2026-09-21 for 0.7.0 an
 before submission. The developer is responsible for the final form; this document records the
 evidence and the conservative answer, not a promise that Play Console will keep the same wording.
 
-## The published answer differs — seen 2026-12-30, to be checked in the form
+## The published answer — corrected 2026-12-30, waiting for the store page
 
-The public store page says "No data collected" and "No data shared". This document asks for in-app search history to be
-declared. Either the form was filled in otherwise, or the type was marked as processed ephemerally, which Play
-does not show; the app cannot promise that for another party's server. **To do, by me:** look at **App
-content → Data safety** and bring it in line with this document.
+Until 2026-12-30 the form said that the app neither collects nor shares data and that data is not encrypted, against this
+document. I sent a corrected form that day, as I reported: in-app search history collected, as below. **Not checked yet:** the
+public store page, which said "No data collected" that day.
 
 ## Recommended top-level answer
 
