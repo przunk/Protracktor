@@ -1,11 +1,14 @@
 # B50 — First-run introduction and tutorial
 
+> **A record, not the current state.** Last worked on 2026-11-22. What holds now is in [Status](STATUS.md) and
+> [Architecture](ARCHITECTURE.md). "The owner" below is me, the author of the project.
+
 Rewritten 2026-11-20. Status: **built 2026-11-21, checked on my phone and merged into `develop` 2026-11-22 (`bb42f14d`).**
 The first version of this document (2026-10-21) was written before the redesign of 1.10.0–1.12.0
 and described an app that no longer exists; it is in git history. What it got right is kept below
 and marked as such.
 
-[Wishlist entry](WISHLIST.md#b50-animated-first-run-tutorial--todo-recorded-2026-10-21).
+[Wishlist entry](WISHLIST.md#b50-animated-first-run-tutorial--built-as-a-welcome-screen-and-hints-checked-on-the-phone-and-merged-2026-11-22-recorded-2026-10-21).
 
 ## 1. Why again, and what changed
 

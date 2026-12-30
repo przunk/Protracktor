@@ -1,5 +1,8 @@
 # Playback queue experiment — B45
 
+> **A record, not the current state.** Last worked on 2026-11-08. What holds now is in [Status](STATUS.md) and
+> [Architecture](ARCHITECTURE.md). "The owner" below is me, the author of the project.
+
 Owner-authorized experiment, 2026-10-18. Branch `feature/playback-queue-experiment`, based on
 develop `9ca86ea` (commit count 1219). This document consolidates the discussion, decisions,
 code findings, implementation boundaries and verification. The owner accepted the queue behaviour

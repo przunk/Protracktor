@@ -5,6 +5,9 @@ SPDX-License-Identifier: GPL-3.0-or-later
 
 # WEB and Android feature parity
 
+> **A record, not the current state.** Last worked on 2026-11-01. What holds now is in [Status](STATUS.md) and
+> [Architecture](ARCHITECTURE.md). "The owner" below is me, the author of the project.
+
 Date: **2026-10-26**.
 
 **Historical inventory:** the gaps below describe the 2026-10-26 source, not current missing

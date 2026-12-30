@@ -1,7 +1,7 @@
 # Open questions
 
 Things the requirements deliberately do not settle. Each has options and a recommendation; the
-choice belongs to the owner. Nothing here gets implemented by guessing.
+choice belongs to me. Nothing here gets implemented by guessing.
 
 ---
 
@@ -42,12 +42,12 @@ Existing recent-query suggestions, live History search and local playlist filter
 ## Q16 — Notification heart: destination and existing membership
 
 **Selected trial accepted and merged on 2026-10-14; real user feedback, wishlist B48.** Add the playing track
-to a playlist directly from the player notification. The owner left existing-membership behaviour
-for discussion. After accepting B6, the owner selected B48 implementation on 2026-10-13.
+to a playlist directly from the player notification. I left existing-membership behaviour
+for discussion. After accepting B6, I selected B48 implementation on 2026-10-13.
 
 **Selected:** add-only to the currently selected playlist, immediately saving its entire working
 contents, including existing unsaved edits. A filled heart confirms membership without removal.
-The owner deliberately accepted saving those edits because notification use may happen on a locked
+I deliberately accepted saving those edits because notification use may happen on a locked
 screen. Track/playlist binding, duplicate detection and failure feedback must remain safe; use
 existing file-identity semantics rather than a new favourites model.
 
@@ -66,7 +66,7 @@ Action accessibility labels must represent membership and unavailable/pending st
 completed save before persistence succeeds. Background/lock-screen layout and behaviour require
 phone testing; no-current-track and stale actions must not modify another track or playlist.
 
-The owner accepted the implemented contract and overall presentation; visible heart captions were
+I accepted the implemented contract and overall presentation; visible heart captions were
 explicitly excluded. Individual device checklist outcomes were not separately supplied. Toggle
 membership remains an unselected alternative, not unfinished work. [Closeout](STATUS.md).
 
@@ -75,7 +75,7 @@ membership remains an unselected alternative, not unfinished work. [Closeout](ST
 ## Q15 — Recent searches: presentation and retention
 
 **Selected trial accepted and merged on 2026-10-14; real user feedback, wishlist B46.** Focusing the search
-field should offer recent searches. The owner selected implementation and resolved the main
+field should offer recent searches. I selected implementation and resolved the main
 interaction on 2026-10-13.
 
 **Selected:** Android remembers 20 unique submitted queries, newest first. Empty field shows three
@@ -84,7 +84,7 @@ matching suggestions. Clicking an entry immediately searches it in the current s
 not restored from history; playback Clear History retains its existing meaning. No separate
 clearing UI or WWW query history has been selected.
 
-**Presentation clarification after owner testing, 2026-10-13:** restore the original integrated
+**Presentation clarification after my testing, 2026-10-13:** restore the original integrated
 magnifier and show plain text suggestions in an anchored editable dropdown, without icons or a
 Recent searches heading. This specialised input is an explicit exception to the general
 labelled-action convention. Storage, matching, limits and immediate submission are unchanged.
@@ -101,15 +101,15 @@ not additions to this selected scope.
 
 ## Q14 — Stereo mixing and headphone mode
 
-**Android three-mode trial selected by the owner, 2026-10-13; existing wishlist B6.** A listener
+**Android three-mode trial selected by me, 2026-10-13; existing wishlist B6.** A listener
 wants channels audible in both ears. The cause has not been diagnosed; no track/output example
 was provided. Dolby Headphones was also raised as a possible direction to explore.
 
-The owner chose Original / Narrow / Mono in Settings, not a width slider. The accepted trial keeps
+I chose Original / Narrow / Mono in Settings, not a width slider. The accepted trial keeps
 Original as the default and uses 50% width for Narrow as agent assumptions for listening tests.
 The global preference applies live to Android playback across backends, including MP3, and is
 restored before a new track starts. See [trial contract](PLAN_STEREO_MIX.md). Following positive
-feedback the owner authorized merging; completed at `f4d304c` on 2026-10-13. Individual device
+feedback I authorized merging; completed at `f4d304c` on 2026-10-13. Individual device
 checklist results and installed build/device details were not separately supplied.
 
 Still open: longer-term usefulness, whether Narrow's strength/default should change, and
@@ -129,29 +129,29 @@ Earlier provisional choices describe the implementation now accepted; they do no
 queue persistence, source reordering or other deferred features. Granular device checks remain
 unreported. The dated implementation/acceptance progression below is historical.
 
-**Experiment selected, 2026-10-18; owner accepted Queue and authorized integration, 2026-10-19.**
+**Experiment selected, 2026-10-18; I accepted Queue and authorized integration, 2026-10-19.**
 Real user feedback B45 was originally recorded on 2026-10-13. After cleanup and a fresh full gate
 (956 tests, lint without errors), `feature/playback-queue-experiment` was merged into develop as
-`7cab210`. The owner subsequently supplied the context/manual queue distinction, the C110 Browse
+`7cab210`. I subsequently supplied the context/manual queue distinction, the C110 Browse
 report, a context-position visibility concern and swipe-removal request. The full
-[follow-up analysis](QUEUE_CONTEXT_ANALYSIS.md) separates owner proposals from agent recommendations
+[follow-up analysis](QUEUE_CONTEXT_ANALYSIS.md) separates my proposals from agent recommendations
 and open decisions. C110 was accepted and merged as `7e7f242`
-([handoff](https://github.com/przunk/protracktor/blob/2c35319cfa8b665398a36141248b45544bd68ebe/docs/PR_C110_BROWSE_ROOT_NAVIGATION.md)). On 2026-10-19 the owner authorized the manual queue
+([handoff](https://github.com/przunk/protracktor/blob/2c35319cfa8b665398a36141248b45544bd68ebe/docs/PR_C110_BROWSE_ROOT_NAVIGATION.md)). On 2026-10-19 I authorized the manual queue
 implementation and delegated unresolved choices to the agent, asking to retain questions for
 post-implementation evaluation. The analysis now supplies a transition table and provisional
-FIFO/transport/repeat/UI/failure decisions, not falsely attributed per-rule owner approvals.
+FIFO/transport/repeat/UI/failure decisions, not attributed to me rule by rule.
 Implementation is now on `feature/manual-playback-queue`; its first verified APK is intermediate.
-The owner requested a [second iteration](MANUAL_QUEUE_SECOND_ITERATION.md) before phone testing;
+I requested a [second iteration](MANUAL_QUEUE_SECOND_ITERATION.md) before phone testing;
 it is complete with corrected code, 1013 host tests/lint and final APK 1.2.0 (1239).
-After testing/discussion with app users on 2026-10-20, the owner selected a third iteration:
+After testing/discussion with app users on 2026-10-20, I selected a third iteration:
 one combined list, one-shot manual rows, source-only Previous, marked duplicates, session-only
 source removal and bidirectional gestures above the existing dock. The combined view is no longer
 deferred. [Current contract/questions](QUEUE_UNIFIED_LIST.md) supersede the mixed-history/two-tab
 rules. Selected-source-now then pending-next precedence remains an explicit agent choice for
-evaluation, not an individually approved owner requirement. Third-iteration source `613b154`
+evaluation, not a requirement I approved individually. Third-iteration source `613b154`
 passed 1028 host tests/full gates and lint; APK 1.2.0 (1245) is ready. Phone behaviour/acceptance
 remain pending; no merge is authorized. C112's cramped dock count remains deferred.
-The owner subsequently selected long-press Info and reorder only inside waiting manual requests,
+I subsequently selected long-press Info and reorder only inside waiting manual requests,
 not across source/current rows. [Follow-up](QUEUE_MANUAL_REORDER.md): source `0082064` passed 1037
 tests/full gates and lint; APK 1.2.0 (1248) records that unmerged handoff. Its subsequent
 [presentation polish](QUEUE_PRESENTATION_POLISH.md) passed 1043 tests/full gates and lint at
@@ -159,27 +159,27 @@ source **6043902**; APK **1.2.0 (1250)** records that handoff. The subsequent
 [scroll-first correction](QUEUE_SWIPE_INTENT.md) passed 1056 tests/full gates and lint at source
 **f6a5ee4**; APK **1.2.0 (1252)** records that unmerged handoff, phone checks pending.
 
-2026-10-20 follow-up: the owner approved [Clear queue](QUEUE_CLEAR.md) as a manual-only starting
+2026-10-20 follow-up: I approved [Clear queue](QUEUE_CLEAR.md) as a manual-only starting
 point, superseding the earlier no-Clear restriction. Keep the actual current occurrence as a
 one-shot without interrupting audio; remove the source and waiting requests, not saved playlists.
 New requests drain once without returning to the cleared source. Implementation adds guarded
 snackbar Undo and a labelled header control; host verification and phone acceptance are tracked
 in the follow-up. Source **1aec1aa** passed 1080 tests/full gates and lint; release APK **1.2.0
-(1255)** is ready, unmerged, with device checks and owner acceptance pending. Pinned/permanent
+(1255)** is ready, unmerged, with device checks and my acceptance pending. Pinned/permanent
 queue entries are not selected; playlists remain durable.
 
 2026-10-21: C113–C115 correct presentation after Clear and playlist dragging without changing
 the selected queue semantics. Source **aca3cd6** passed **1090 tests / 141 suites**, full gates
 and lint; **APK 1.2.0 (1258)** supersedes the earlier handoffs for phone testing. No new product
 choices are required by these corrections. [Historical evidence](QUEUE_ROW_REGRESSIONS.md#final-verification-and-apk);
-device checks and owner acceptance remain pending, with no merge authorized.
+device checks and my acceptance remain pending, with no merge authorized.
 
 Later on 2026-10-21: C116's follow-up and the [complete branch audit](QUEUE_BRANCH_REVIEW.md)
 correct auto-follow appearance and C117's omitted-history walk without selecting new product
 rules. Current source **1a1503f**, release APK **1.2.0 (1261)**, passed 1096 tests/full gates/lint;
 overall phone acceptance and merge **3bc5a98** are now recorded above. Earlier handoffs remain historical.
 
-In the accepted baseline, the owner selected one playback context independent of navigation and the selected playlist.
+In the accepted baseline, I selected one playback context independent of navigation and the selected playlist.
 Selecting another playlist only displays it; playing a row activates its collection. Returning
 from Browse/Search/Random leaves music and transport ownership unchanged, without a playlist cover.
 That baseline's queue sheet is read-only and full-height, with row playback and information,
@@ -204,18 +204,18 @@ This experiment deliberately changes A61, rather than fixing a regression in its
 
 ## Q12 — Learned titles in Random and Browse
 
-**Presentation approved by the owner, 2026-10-11 (C101).** History uses a decoded title;
-Random and online Browse often retain a filename. The owner asks about improving cached rows
+**Presentation approved by me, 2026-10-11 (C101).** History uses a decoded title;
+Random and online Browse often retain a filename. I ask about improving cached rows
 and the effect on ordering. Download/cache presence alone does not establish the embedded title.
 
 Options: retain catalogue labels everywhere outside History; show learned titles without changing
 order; or replace catalogue sort titles and reorder as metadata arrives. Recommend the second:
 prefer a nonblank title learned during normal decoding, keep filename/path available, preserve
 source catalogue order and Random chronology. Do not open every cached decoder just to label a
-list. Blank metadata falls back to the source name. The owner approved the second option as a
+list. Blank metadata falls back to the source name. I approved the second option as a
 separate correction, with learned titles obtained during playback and no eager cache scan.
 
-The owner also explicitly approved History as the persistent source: titles survive restart and
+I also explicitly approved History as the persistent source: titles survive restart and
 file-cache eviction, but Clear History removes this overlay until playback records titles again.
 
 Since B83 (2026-12-23) the filename is available in Now Playing and in a row's information, no longer in the row itself.
@@ -295,7 +295,7 @@ than stacked.
 ### Standing objection
 
 This is the agent's proposal, made on delegated authority. It is recorded as decided so work can
-proceed; the owner overrules it by saying so, and this section gets rewritten rather than argued
+proceed; I overrule it by saying so, and this section gets rewritten rather than argued
 with.
 
 ## Q2 — Which formats ship in version 1
@@ -374,19 +374,19 @@ Recommendation: **(c)**. Threshold to be measured once something plays.
 
 ## Q11 — ~~Should the seek bar move a SID?~~ — **ANSWERED 2026-09-22: yes, SID and SNDH; merged, confirmed on the phone**
 
-The owner asked for it. Measured first, in the browser's engine on the host: a SID renders about
+I asked for it. Measured first, in the browser's engine on the host: a SID renders about
 41× faster than it plays, an SNDH about 265×. So a seek renders silently to the place --
 `seekByRendering`, forward from where it is, backward from the start -- and on the phone that
 happens on the control thread holding the decoder's lock while the callback plays silence, as UADE's
 seek already does. Commando to 180 s: 2.8 s; Beastbusters: 0.1–0.2 s. One seek renders at most
-twenty minutes of music. On the owner's phone (Normal People.sid, Commando, Little-Me-Odyssey.sndh)
+twenty minutes of music. On my phone (Normal People.sid, Commando, Little-Me-Odyssey.sndh)
 it works; a spinner replaces the elapsed time once a seek takes 300 ms, the bar stays where it was
 let go, and the latest of several quick clicks is the only seek that runs to its end.
 
 The question as first written:
 
 
-*The owner: "talk through whether the playback slider can be dragged for SID files".*
+*Asked by me: can the playback slider be dragged for SID files?*
 
 Today it cannot: libsidplayfp has no seek, because a SID is a C64 program and the only way to a
 position is to run the machine there. The slider is read-only for SID, as for sc68. Q6 is the same

@@ -1,5 +1,8 @@
 # Manual queue — second iteration
 
+> **A record, not the current state.** Last worked on 2026-11-08. What holds now is in [Status](STATUS.md) and
+> [Architecture](ARCHITECTURE.md). "The owner" below is me, the author of the project.
+
 Historical evidence for APK 1239, not verification of the revised implementation. After user
 testing on 2026-10-20, [the unified-list contract](QUEUE_UNIFIED_LIST.md) supersedes this report's
 two-tab and mixed-manual-history behaviour. Do not apply its old test checklist to the new APK.
@@ -124,7 +127,7 @@ no further selected requirement omission was found. This is not a claim that the
 or that provisional product decisions have been accepted.
 
 **Final second-iteration phone candidate:**
-[protracktor-release-1.2.0-1239-3d27868-20261020-001402.apk](../dist/protracktor-release-1.2.0-1239-3d27868-20261020-001402.apk)
+protracktor-release-1.2.0-1239-3d27868-20261020-001402.apk
 — **11,881,447 bytes**, built in **98.8 s** from that clean source.
 SHA-256: `9c2f6c4d13b17c53a3d84790421210e91682e1c0a95bbf206c16ed34cabeacad`.
 Package `com.przunk.protracktor`, versionName **1.2.0**, code **1239**, APK v2 signature with the

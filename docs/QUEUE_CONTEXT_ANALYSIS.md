@@ -1,5 +1,8 @@
 # Playback context and manual queue — implementation contract
 
+> **A record, not the current state.** Last worked on 2026-10-21. What holds now is in [Status](STATUS.md) and
+> [Architecture](ARCHITECTURE.md). "The owner" below is me, the author of the project.
+
 **Superseded for the next iteration:** owner testing selected a single list, one-shot manual
 entries, context-only Previous, source-session removal and global enqueue gestures. See
 [the third-iteration contract](QUEUE_UNIFIED_LIST.md). The two-tab/mixed-history text below records

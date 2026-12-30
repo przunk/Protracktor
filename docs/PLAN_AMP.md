@@ -112,7 +112,7 @@ download page successfully, while robots.txt was blocked. No crawl was performed
 module probe returned HTTP 200 and valid gzip: `M/Major Tom/MOD.human race gold.gz`, 53,136
 compressed / 74,406 uncompressed bytes. The `/modules/` address contract is confirmed by the
 upstream `songdb/scripts/sources/amp.sc`, which reads AMP download redirects. No Referer or
-protection bypass was used. The owner reported a positive overall phone test on 2026-10-18;
+protection bypass was used. I reported a positive overall phone test on 2026-10-18;
 individual checklist results were not supplied.
 
 The index is pinned to songdb `ead6d2d72f31c805f24966bd6dbe6f45ed9d2e0f`, with SHA-256
@@ -127,7 +127,7 @@ production-parser probe failed before correction (Nintendo instead of Atari ST);
 fixture now protects the source-specific disambiguation.
 The one module probe SHA-256 is `742da2b3a43360d9e1f0ead400a8e2ee6ec8bd3e89ba1d2bae72658e003188a1`.
 
-On 2026-10-18 the owner confirmed sending the permission request to AMP. A reply and explicit
+On 2026-10-18 I confirmed sending the permission request to AMP. A reply and explicit
 permission remain pending. The local draft is retained in ignored
 `docs/letters/2026-10-18-amp-permission-draft.md`; the final sent wording was not supplied.
 Correspondence is not part of the public branch.
@@ -135,7 +135,7 @@ Correspondence is not part of the public branch.
 Initial handoff, 2026-10-18: stages 1–4 complete. Clean source `64c7dcc` passed the forced
 full gate: 952 tests / 127 suites, zero failures/errors/skips; lint zero errors / 73 warnings.
 The minified test APK 1.2.0 (1221) is prepared and its signature/assets are verified.
-The owner reported on 2026-10-18 that AMP works well in phone testing; individual checklist
+I reported on 2026-10-18 that AMP works well in phone testing; individual checklist
 results were not supplied. At that historical handoff, maintainer permission and project integration authorization were
 pending. The publication hold is superseded by the 2026-11-01 decision above; the current combined
 candidate was subsequently approved and merged as 3519f05b; individual phone outcomes remain

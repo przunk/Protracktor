@@ -671,7 +671,7 @@ Closed testing, the second build. What the first round of testers found.
 **Signer** (the same upload key as 0.4.0, printed by `build-bundle.sh` from the bundle itself):
 
 ```
-Owner:   CN=Przunk, OU=Przunk, O=Przunk, L=Wejherowo, ST=Pomorskie, C=PL
+Owner:   CN=Przunk
 Valid:   2026-09-02 to 2054-01-18
 SHA-256: E2:02:EF:AD:A7:48:70:F0:8D:A3:63:28:D4:E0:74:00:04:93:EC:9E:FF:AA:43:39:95:84:13:60:D9:CC:A9:9D
 Algorithm: SHA256withRSA
@@ -708,7 +708,7 @@ Closed testing. The first build offered to testers outside the workshop.
 **Signer** (upload key, printed by `build-bundle.sh` from the bundle itself):
 
 ```
-Owner:   CN=Przunk, OU=Przunk, O=Przunk, L=Wejherowo, ST=Pomorskie, C=PL
+Owner:   CN=Przunk
 Issuer:  same (self-signed)
 Serial:  1b7a8a96
 Valid:   2026-09-02 to 2054-01-18

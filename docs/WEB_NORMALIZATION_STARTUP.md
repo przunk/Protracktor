@@ -1,5 +1,8 @@
 # C130: WEB normalization starts quietly before increasing gain
 
+> **A record, not the current state.** Last worked on 2026-11-23. What holds now is in [Status](STATUS.md) and
+> [Architecture](ARCHITECTURE.md). "The owner" below is me, the author of the project.
+
 Reported and investigated: **2026-10-31**, source `0cd80c1`. The approved repair follows on
 `fix/web-normalization-startup`, from develop `707539e` after C118 integration.
 
@@ -120,7 +123,7 @@ OctaMED, 8.64 s for SID and 3.25 s for VGZ. This run's preparation times are 164
 are host observations, not a device-performance guarantee or an audible Firefox test.
 
 Standalone distribution:
-[protracktor-web-fc86ef8-20261031-225858-993641835.tar.gz](../dist/protracktor-web-fc86ef8-20261031-225858-993641835.tar.gz),
+protracktor-web-fc86ef8-20261031-225858-993641835.tar.gz,
 **1,610,658 bytes**, SHA-256
 `5b6d8e60500b265c62719aa15a0c92552c909811dc403db36737ddf890e67f2a`.
 Source metadata names `fc86ef8` with `dirty: false`. Extracted checks verify the corrected

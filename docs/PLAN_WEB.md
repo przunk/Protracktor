@@ -1,5 +1,8 @@
 # Plan: a web version
 
+> **A record, not the current state.** Last worked on 2026-09-18. What holds now is in [Status](STATUS.md) and
+> [Architecture](ARCHITECTURE.md). "The owner" below is me, the author of the project.
+
 Written 2026-09-08, expanding `docs/WISHLIST.md` **B5** — *"the same music in a browser, sharing
 state with the phone through an account"*, raised on 2026-09-01 and left as a thought.
 

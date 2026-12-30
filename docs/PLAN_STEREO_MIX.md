@@ -1,5 +1,8 @@
 # B6 — stereo mix trial
 
+> **A record, not the current state.** Last worked on 2026-11-08. What holds now is in [Status](STATUS.md) and
+> [Architecture](ARCHITECTURE.md). "The owner" below is me, the author of the project.
+
 Owner-selected trial, 2026-10-13. Branch: `feature/stereo-mix-modes`, based on develop `2eaf590`.
 Source: real listener feedback about strongly separated channels, relayed by the owner.
 
@@ -77,7 +80,7 @@ fingerprint in Status). The new JNI export exists in all three libraries and its
 retained in minified DEX. No upload key, AAB, tag, push, merge or store release was used.
 
 These checks establish the artifact, not phone behaviour or sound quality. Install as an update
-without clearing app data and follow [the listening checklist](TESTING.md#b6-stereo-mix--owner-accepted-remaining-device-checks).
+without clearing app data and follow [the listening checklist](TESTING.md#b6-stereo-mix--accepted-remaining-device-checks).
 At handoff all phone outcomes were not checked; merging required owner approval. The handoff
 documentation update did not change APK sources or rerun application tests/builds.
 

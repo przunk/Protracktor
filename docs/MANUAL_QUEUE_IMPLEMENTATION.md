@@ -1,5 +1,8 @@
 # Manual playback queue — implementation evidence
 
+> **A record, not the current state.** Last worked on 2026-10-20. What holds now is in [Status](STATUS.md) and
+> [Architecture](ARCHITECTURE.md). "The owner" below is me, the author of the project.
+
 Historical first/second-iteration evidence. User testing on 2026-10-20 selected a unified list and
 one-shot manual requests; [the third-iteration contract](QUEUE_UNIFIED_LIST.md) supersedes the
 two-tab/mixed-history rules here. Existing artifacts and measurements remain unchanged.

@@ -1,5 +1,8 @@
 # Legacy Modland unknown-author downloads — C109/C119
 
+> **A record, not the current state.** Last worked on 2026-11-23. What holds now is in [Status](STATUS.md) and
+> [Architecture](ARCHITECTURE.md). "The owner" below is me, the author of the project.
+
 Recorded 2026-10-21. User-reported playback failure; correction from
 `fix/modland-download-failures` merged as **122368f** after satisfactory phone playback was
 reported. Considered resolved for now, subject to further use and retained regression checks.

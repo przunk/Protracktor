@@ -4,10 +4,11 @@ The release manifest declares only `mediaPlayback`:
 
 - permission: `android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK`;
 - service type: `android:foregroundServiceType="mediaPlayback"`;
-- component: `.player.PlaybackService`, not exported.
+- components: `.player.PlaybackService` and, since 1.6.0, `.alarms.AlarmService`, which plays a music alarm the user has set.
+  Neither is exported.
 
 This is an appropriate foreground-service use: playback is the app's core function, begins after a
-user presses Play, is audible and represented by a media notification, and can be paused or stopped
+user presses Play or at the time of an alarm the user set, is audible and represented by a media notification, and can be paused or stopped
 by the user. Targeting Android 14 or later requires the matching manifest declaration **and** a
 Play Console declaration with a demonstration video.
 
@@ -18,8 +19,12 @@ Paste into the `mediaPlayback` declaration:
 > Protracktor plays tracker and retro-platform music selected by the user. Playback continues when
 > the activity is no longer visible so the user can listen with the screen locked or while using
 > another app. A persistent media notification and MediaSession expose the current track and
-> previous, play/pause, next and stop controls. The service starts only in response to a user
-> playback action and stops when playback is stopped.
+> previous, play/pause, next and stop controls. A second service of the same type plays a
+> music alarm at the time the user set, with a notification, until it is answered or stopped, for a limited time.
+> Neither starts without the user's action or alarm.
+
+**Not recorded:** whether the declaration in Play Console names the alarm. It was filled in before alarms existed, as I
+reported on 2026-09-30, from the older text that named playback only. To be checked there.
 
 ## Impact if deferred or interrupted
 

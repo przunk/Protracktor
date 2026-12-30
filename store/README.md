@@ -1,12 +1,8 @@
 # Google Play package
 
-Prepared 2026-09-03 from application commit `3d2946b`; **the listing text was refreshed 2026-09-15**,
-which is the point of this note — the app gained ASMA, a browser player, favourites, Random's scopes
-and a great deal else in the twelve days between, and none of it was in the description. A store
-listing is the easiest thing in a repository to let go stale, because nothing breaks when it does.
-
-This directory contains copy-ready text and the evidence behind the Play Console answers. It does
-**not** mean the application is ready to publish: the release gates below deliberately remain open.
+The texts, pictures and Play Console answers of the store page. **In production since 2026-12-30** with 1.17.0. A store listing
+is the easiest thing in a repository to let go stale, because nothing breaks when it does: read it again before
+each release.
 
 ## Contents
 
@@ -26,20 +22,11 @@ This directory contains copy-ready text and the evidence behind the Play Console
 and that both locales contain the same required files. `./scripts/test-protracktor.sh` runs that
 check after the unit and resource checks.
 
-## Release gates still open
+## Release gates
 
-- Publish the privacy policy at an active public HTML URL and put the same URL in the app. A file in
-  a private repository is not a privacy-policy URL.
-- Make the exact release source public and provide verified third-party notices. ~~Resolve the sc68
-  replay-binary distribution question first.~~ **Settled 2026-09-04**: the APK ships one replay,
-  `sndh_ice.bin`, which is sc68's own; the other 98 are fetched from sc68's SourceForge by the
-  device, so this project distributes none of them (`docs/LICENSES.md`).
-- Verify Oboe's licence from the exact artifact and generate notices from every shipped component.
-- Capture real phone screenshots and make a 1024×500 feature graphic. Do not substitute mock UI.
-- Record the foreground-media-playback demonstration and enter its public video URL.
-- Complete a device pass for the formats and catalogue paths still marked unverified in
-  `docs/STATUS.md`.
-- Supply the owner-controlled support email, release key and Play Console declarations.
+Those that stood before the first public release are closed; `play-console/release-checklist.md` has each with its date. Open
+on 2026-12-30: the published Data safety answer differs from `play-console/data-safety.md`, and whether the
+foreground-service declaration names the alarm is not recorded.
 
 Nothing in this directory authorizes publishing, changes `versionCode`, accesses a keystore or
 uploads an artifact.

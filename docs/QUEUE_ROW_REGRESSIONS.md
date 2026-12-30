@@ -1,5 +1,8 @@
 # Queue row presentation and playlist drag regressions
 
+> **A record, not the current state.** Last worked on 2026-11-08. What holds now is in [Status](STATUS.md) and
+> [Architecture](ARCHITECTURE.md). "The owner" below is me, the author of the project.
+
 Integration update, 2026-10-21: included in the full trial accepted after phone testing and
 merged as **3bc5a98**. [Acceptance record](QUEUE_BRANCH_REVIEW.md#acceptance-and-integration--2026-10-21).
 Earlier pending/unmerged statements below are historical; granular phone results were not listed.
@@ -83,7 +86,7 @@ in 98.4 s. Complete gates and artifact checks are recorded below; device fixes a
 `1aec1aa` exactly, ignoring shifted line numbers. Unit tests took 371.3 s and lint 88.5 s.
 
 Minified test-signed release APK built in **104.1 s**:
-[protracktor-release-1.2.0-1258-aca3cd6-20261021-001730.apk](../dist/protracktor-release-1.2.0-1258-aca3cd6-20261021-001730.apk),
+protracktor-release-1.2.0-1258-aca3cd6-20261021-001730.apk,
 **11,915,735 bytes**. Package `com.przunk.protracktor`, versionName `1.2.0`, code `1258`,
 minSdk 29/targetSdk 36, absence of debuggable flag, executed R8/nonempty mapping and engine
 libraries for arm64-v8a, armeabi-v7a and x86_64 checked. APK Signature Scheme v2 verified with

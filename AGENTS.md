@@ -80,7 +80,7 @@ this fast*.
 command. It came fifth, after four rounds of the owner testing builds that could not have answered
 the question.
 
-A useful tell, and the one that should have prompted it: **"it gets better the more you use it."**
+A useful tell, and the one that should have prompted it: **it gets better the more the app is used.**
 Warm-up curves — more items making it faster, repeated scrolling curing it — are about compilation,
 not about the code being wrong.
 

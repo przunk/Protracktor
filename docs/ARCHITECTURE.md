@@ -515,7 +515,7 @@ The third iteration projects one list: actual source order with a marked manual 
 after its parked position. Source occurrence IDs and an omission set support session-only removal
 without filtering the editor's persistence data, including equal Random files. Left removes either
 origin with Undo; right enqueues a copy, tap plays and row long-press opens Info.
-The owner-approved follow-up adds an ID-based move only inside the waiting manual block, with
+The approved follow-up adds an ID-based move only inside the waiting manual block, with
 a trailing grip and accessible earlier/later actions. Current/source rows cannot move. A
 gesture-local ID order bridges input events before Flow recomposition; membership/generation
 changes cancel dragging. Edge scrolling stays within the manual block and begins only after
@@ -617,7 +617,7 @@ selected playlist paused, not every temporary source. The retained-but-unavailab
 preserves the parallel trial's data and must be reconciled with AMP availability when that branch
 is integrated. The temporary APK code-1221 exception has ended; new builds use the commit count.
 
-The owner accepted queue behaviour on 2026-10-19. After normal-version cleanup and a fresh full gate,
+I accepted queue behaviour on 2026-10-19. After normal-version cleanup and a fresh full gate,
 it was merged into develop as `7cab210`; the merge tree equals tested source `069b238`.
 This supersedes the older playback/session descriptions below. AMP remains separately deferred.
 [Full contract and evidence](QUEUE_EXPERIMENT.md).
@@ -674,7 +674,7 @@ already installed copies remotely. [Current decision and historical evidence](PL
 Baseline: `1455422`, the accepted `develop` when `feature/architecture-stabilization` began.
 The release remains `v1.0.0` at `2aaeeeb`. No behaviour, storage schema, decoder version or release
 change is intended. Boundaries marked **extracted** are implemented on this branch; the others
-are deferred proposals, not further work required on this branch. On 2026-10-05 the owner reduced
+are deferred proposals, not further work required on this branch. On 2026-10-05 I reduced
 the workstream to closing out the existing extractions; the time cost did not justify the full
 plan. See [Architecture closeout](ARCHITECTURE_CLOSEOUT.md) for the boundary assessment and handover.
 
@@ -723,10 +723,10 @@ Revert and Delete retire obsolete request revisions; deleted targets reject subs
 and Revert cannot publish its read into another playlist. Reset/read publication and invalidation
 remain inside the write lock so old contents cannot be resurrected afterwards. Debounce timings,
 controller scope and stores remain unchanged. This is a separately approved behaviour fix, not
-an extraction guarantee or a global lock over every store caller. Owner-approved merge does not
+an extraction guarantee or a global lock over every store caller. Approved merge does not
 establish individual playlist phone checks; no such results were supplied.
 
-**C105 activation correction, owner accepted and merged at `557acbb`, 2026-10-15:** the latest
+**C105 activation correction, accepted and merged at `557acbb`, 2026-10-15:** the latest
 request generation owns playlist publication and follow-up effects. The destination track/list
 reads happen before a non-suspending state update; persistence identity and queue are published
 together. Newly requested track writes remain gated during activation, while already captured
@@ -743,13 +743,13 @@ rewinding/reopening the backend or restarting its background measurement. Other 
 reopens become a paused UI with a notice; EOF still follows the existing end-of-track policy.
 The data callback keeps its existing non-blocking decoder lock. No Bluetooth receiver broadcast,
 new polling job, decoder copy or recovery thread was added. Host fake-device tests exercise the
-actual Player/JNI implementation. The owner confirmed connection/disconnection while paused,
+actual Player/JNI implementation. I confirmed connection/disconnection while paused,
 sound handoff during playback and Pause on disconnection; remaining device checks are in `TESTING.md`.
 
 Verification and remaining gaps are recorded in `STATUS.md` under Architecture stabilization.
-Long-term phone/browser acceptance and permission to merge or release remain the owner's.
+Long-term phone/browser acceptance and permission to merge or release remain mine.
 
-**B6 stereo mix trial, owner-accepted and merged at `f4d304c`, 2026-10-13:** `StereoMix` maps stable preference
+**B6 stereo mix trial, accepted and merged at `f4d304c`, 2026-10-13:** `StereoMix` maps stable preference
 names to native widths 100 / 50 / 0. Existing preferences restore the global choice into player
 state; Settings forwards changes to the controller, which publishes/persists them and updates the
 current track. A newly opened track receives the latest choice before its first start, including
@@ -761,7 +761,7 @@ Mono use convex channel averages, not level boosting. The control thread only st
 target; callback-owned width ramps live changes over up to approximately 10 ms without allocations or
 new locks. Recovery replaces output, not the mixer/decoder; EOF still zero-fills the unrendered
 tail. Shared audio uses the separate rendering path and is intentionally unchanged, as is web.
-This is narrowing/downmixing, not crossfeed or Dolby processing. The owner accepted the trial;
+This is narrowing/downmixing, not crossfeed or Dolby processing. I accepted the trial;
 individual remaining device checks and long-term behaviour are not established by that acceptance.
 
 **B48 notification heart, merged into develop on 2026-10-14 at `61886e7`:** `PlaylistHeart`
@@ -854,7 +854,7 @@ malformed stored values are ignored without an automatic rewrite. No database mi
 `BrowseWorkflow.runSearch` records explicit submissions at the common entry point. `searchFor`
 updates the query and submits once in the existing scope. `SearchQueryField` filters locally while
 typing, displays an editable anchored dropdown with plain text suggestions while focused and
-dismisses it on submission. Owner trial feedback selected the original integrated magnifier and
+dismisses it on submission. My trial feedback selected the original integrated magnifier and
 text-only autocomplete as exceptions to the generic labelled-action convention; no extra heading
 or inline button section changes the results layout. The editable anchor preserves typing focus.
 Search button, IME and suggestion clicks share the existing workflow; typing does not issue searches.
@@ -897,7 +897,7 @@ Browse domain entry publishes before invoking its refresh actions. Back invokes 
 publishing its captured snapshot; a reentrant parent-read publication can therefore still be
 overwritten. Catalogue and local-folder completion-order risks remain separate from search.
 
-**C106 search correction, owner accepted and merged at `d74d339`, 2026-10-15:** `BrowseWorkflow`
+**C106 search correction, accepted and merged at `d74d339`, 2026-10-15:** `BrowseWorkflow`
 owns one submitted request, its generation and cancellable job in the existing controller scope.
 Input/domain matching alone cannot distinguish leaving and returning to the same search, so every
 retirement advances the generation before cancelling. Results, live notices, failures and loading
@@ -918,7 +918,7 @@ source aggregation without changes. [Contract and evidence](https://github.com/p
 
 This ledger follows the seven starting files in local `GOAL.md`. Kotlin paths are relative to
 `app/src/main/kotlin/com/przunk/protracktor/`. Line counts include comments and indicate the state
-of the branch, not architectural quality. The owner accepted leaving the unfinished portions in
+of the branch, not architectural quality. I accepted leaving the unfinished portions in
 place for this closeout, not declaring them ideally structured. The last column records the former
 plan, now deferred; final boundary review and phone checks are tracked in `ARCHITECTURE_CLOSEOUT.md`.
 Detailed preservation evidence is in the dated checkpoints in `STATUS.md`.
@@ -936,7 +936,7 @@ Detailed preservation evidence is in the dated checkpoints in `STATUS.md`.
 The broad first-party comment pass and packaged-web handover are deferred with the untouched areas.
 Current closeout requires the focused boundary/comment check, reconciled documentation, full gate,
 release-variant test APK and candidate-specific manual checklist. No row grants merge or release
-approval; long-term acceptance remains with the owner.
+approval; long-term acceptance remains with me.
 
 ## 1. Platform
 
@@ -1156,7 +1156,7 @@ shaped so the move to Room stays mechanical if KSP catches up:
 - **`SchemaSqlTest` checks that a fresh install and a fully migrated database end up identical.**
   Updating `CREATE` after adding a migration is the step everyone forgets, and the symptom — a
   schema that differs between an upgraded phone and a new one — surfaces far from its cause.
-- **Unsupported downgrades refuse without deleting data** (C108, merged on owner approval at
+- **Unsupported downgrades refuse without deleting data** (C108, merged on my approval at
   `8f3ef56`, 2026-10-15). The previous recreation policy contradicted the current workspace
   rules and discarded user data. `onDowngrade` now throws before destructive SQL. A read-only
   `DatabaseAccess` version probe runs before the activity composes its player/ViewModel and before
@@ -1351,8 +1351,8 @@ length genuinely depends on what the tune does. Nothing here fixes that.
 
 ### And what the duration is *for*
 
-Until 2026-09-04 it was for the label and the progress bar, and nothing else. That left a hole the
-owner walked into: a SID played for ever. `isFinished` is set by the engine when a backend hands
+Until 2026-09-04 it was for the label and the progress bar, and nothing else. That left a hole I
+walked into: a SID played for ever. `isFinished` is set by the engine when a backend hands
 back a short buffer, and libsidplayfp never does — it is running a 6502 in a loop and has no idea
 the music is over — so nothing ever ended the track and the playlist never moved on.
 
@@ -1392,7 +1392,7 @@ question were "audit this app":
 It is a browse domain rather than a screen of its own, which means playing from it and adding from
 it are the same code as everywhere else, and cost nothing.
 
-**C107 History entry scroll, owner accepted and merged at `d74d339`, 2026-10-15:** explicit
+**C107 History entry scroll, accepted and merged at `d74d339`, 2026-10-15:** explicit
 domain entry advances the in-memory `BrowseState.historyVisit`. The visit keys the `HistoryDomain`
 subtree, which owns its scroll cache rather than using the enclosing Browse session's cache. Each
 entry starts page zero at the top; page changes and row/loading updates retain positions within
@@ -1465,24 +1465,24 @@ in History. Record completion now invalidates the presentation too, before liste
 Random/Browse render copied references with a nonblank learned title and original filename; their
 source lists, catalogue sort keys, IDs and indices stay unchanged. Browse adds the filename to
 its displayed source line only, never to `TrackRef.subtitle`: that field also supplies the fallback
-author. Random includes the original filename in its secondary label. The owner explicitly chose
+author. Random includes the original filename in its secondary label. I explicitly chose
 History's lifetime: restart/cache eviction retain names; Clear History removes the overlay.
 No new table, cache decoding, schema migration or History recency change is involved.
 
 The tiny history glyph is informational, with a localised accessibility description and explanation
-in track details. Following the owner's second visual trial request (2026-10-07), it occupies a
+in track details. Following my second visual trial request (2026-10-07), it occupies a
 fixed lower slot below Browse's cache indicator or Random's ordinal/play symbol. Missing cache
 status leaves the upper slot empty; selection replaces both with the checkbox. Subtitles remain
 plain text, and playlist rows retain their original leading slot. It does not alter row text
 contrast or act as a button. Utility and appearance
-remain subject to the owner's release-APK trial; an unhelpful experiment may be rejected. See
+remain subject to my release-APK trial; an unhelpful experiment may be rejected. See
 [B43 plan](PLAN_PLAYED_BEFORE.md). Do not roll a schema-22 phone back to an old schema-21 APK:
 the old helper resets databases on downgrade. A rejected experiment needs a forward-compatible
 build without its behaviour, not data deletion. This task does not rewrite old installed binaries.
 
 ### B42: saved catalogue places (2026-10-07)
 
-On `feature/saved-places`, stacked on B43 with owner approval, schema 23 adds `saved_places`.
+On `feature/saved-places`, stacked on B43 with my approval, schema 23 adds `saved_places`.
 Identity is the exact `(catalogue_id, format, author)` tuple used by normal index browsing. It is
 case-sensitive and never inferred from a display label. Modland author paths, ASMA sections and
 UnExoticA game groups use the same existing route shape. Live searches and local folders do not
@@ -1656,8 +1656,8 @@ moment to decide you want to keep a tune: just after hearing it.
 **And it says so — as does every other way of adding, since 2026-09-04.** The rule used to be
 "silent when the rows appear, spoken when they do not", and the silent half kept being wrong. Adding
 from a local folder closes Browse and lands on a playlist whose visible part may not change at all:
-the new rows are at the end. Scrolling to them is not something a person reads as an answer, and the
-owner reported the silence as a fault twice, in two different places.
+the new rows are at the end. Scrolling to them is not something a person reads as an answer, and I
+reported the silence as a fault twice, in two different places.
 
 The reasoning behind the silence was that a notice covered the very rows it reported. That
 collision was fixed separately when the snackbar became swipeable, so what remained was a rule
@@ -1848,7 +1848,7 @@ the atomic publication. A restored snapshot gets a new visit from current state.
 the parent transition before calling the parent reader, which can complete immediately.
 Read-ahead separately retires its generation before cancelling work or accepting an empty/held
 selection; late cancelled or obsolete completions cannot repopulate memory.
-Merged into develop on 2026-10-18 with explicit owner authorization ahead of phone acceptance.
+Merged into develop on 2026-10-18 with my explicit authorization ahead of phone acceptance.
 Device behaviour remains unchecked; merging does not close the phone trial.
 [Contract and verification](https://github.com/przunk/protracktor/blob/2c35319cfa8b665398a36141248b45544bd68ebe/docs/PR_BROWSE_DOWNLOAD_STABILITY.md).
 
@@ -1965,8 +1965,8 @@ than as a fraction to parse.
 
 ## 21. The dock is sized for a glance, not for a desk
 
-Changed 2026-09-04, and the reason is the specification: *"when I am driving it is hard to hit
-them."*
+Changed 2026-09-04, and the reason is the specification: the buttons are hard
+to hit in a moving car.
 
 Material's 48dp touch target is the minimum that counts as reachable when you are sitting still and
 looking at the screen. The transport is **56dp with a 30dp glyph**, and play is **64dp with 34**.
@@ -1974,8 +1974,8 @@ The glyph grows with the target deliberately — a large button around a small m
 at than a small button, because the eye aims at the mark.
 
 The title moved from `titleSmall` to `titleMedium` and the author from `bodySmall` to `bodyMedium`,
-and **the dock grew to fit** rather than the text being squeezed to preserve its old height. The
-owner offered that trade before being asked for it, which is the right way round: the dock is on
+and **the dock grew to fit** rather than the text being squeezed to preserve its old height. I
+offered that trade before being asked for it, which is the right way round: the dock is on
 every screen, and the thing it is for is being read at a glance.
 
 ### WEB live language ownership — W24, 2026-10-28

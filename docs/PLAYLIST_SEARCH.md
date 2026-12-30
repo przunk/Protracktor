@@ -60,7 +60,7 @@ Agent verification:
   sheets and four critical original captures. Header height, overflow, editing/playing/empty
   states and closing restoration were exercised. Capture source `0bdca78` has byte-identical
   WEB inputs to candidate `0ddb961`; the local hash changed during Android/test-fixture
-  cleanup. [Capture gallery](../dist/evidence/web-visual-0bdca78-2026-11-01T18-55-38-573Z/index.html).
+  cleanup. Capture gallery.
 - **Partially checked:** release packaging, R8 minification, non-debuggable manifest, verified
   test certificate, version and 16 KB ZIP alignment. These establish the installable artifact,
   not phone behaviour. All application inputs match the complete Android/browser checks.
@@ -69,7 +69,7 @@ Agent verification:
 
 Candidate: clean source **0ddb961**, minified test-signed **1.4.0 (1415)**, built in
 134 s; **12,022,087 bytes**.
-[Release APK](../dist/protracktor-release-1.4.0-1415-0ddb961-20261101-210355.apk). SHA-256:
+Release APK. SHA-256:
 `259148132b0460c11d3017770a0669852e68b990f87cb109d1fc94599c0c496a`.
 
 At this first handoff the branch was unmerged; no push, WEB deployment, AAB or release tag was made.
@@ -99,14 +99,14 @@ Agent verification at clean application source **c884b4c**:
 - **Checked:** five clean-source Chromium profiles, **55/55 guards**, no page errors. Full-row PNG
   comparisons reject dimmed results while also proving chrome still dims. The agent inspected
   all five editing originals and the native after-correction bitmap.
-  [Updated capture gallery](../dist/evidence/web-visual-c884b4c-2026-11-01T20-26-29-083Z/index.html).
+  Updated capture gallery.
 - **Partially checked:** release packaging, R8, non-debuggable manifest, verified test certificate,
   version and 16 KB ZIP alignment. The reported phone result and remaining physical checks are
   separated in [the trial record](TESTING.md#b55-playlist-search-trial--2026-11-01).
 
 Replacement: clean source **c884b4c**, minified test-signed **1.4.0 (1417)**, built in
 **72 s**, **12,024,267 bytes**.
-[Release APK](../dist/protracktor-release-1.4.0-1417-c884b4c-20261101-214011.apk). SHA-256:
+Release APK. SHA-256:
 `9e0cce09da4cbab64807d8e1d2c77d73f6dd115f637a3c05b2b74f7195983a22`.
 
 The first APK remains historical evidence. No new push or WEB deployment is implied.

@@ -1,5 +1,8 @@
 # B43 — Played before
 
+> **A record, not the current state.** Last worked on 2026-12-20. What holds now is in [Status](STATUS.md) and
+> [Architecture](ARCHITECTURE.md). "The owner" below is me, the author of the project.
+
 Status: retained after owner phone acceptance; merged into `develop` with C100, 2026-10-11.
 Recorded: 2026-10-07. Original wishlist entry: 2026-10-05.
 

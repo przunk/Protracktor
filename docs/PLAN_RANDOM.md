@@ -5,6 +5,9 @@ SPDX-License-Identifier: GPL-3.0-or-later
 
 # Random, as a view rather than a scrim
 
+> **A record, not the current state.** Last worked on 2026-09-18. What holds now is in [Status](STATUS.md) and
+> [Architecture](ARCHITECTURE.md). "The owner" below is me, the author of the project.
+
 Agreed on 2026-09-10, before any of it was built. **The APK first,
 because the view has somewhere to stand there, and the web takes the same shape after** — asked
 for the two to be as alike as they can be, so the design is written once for both.

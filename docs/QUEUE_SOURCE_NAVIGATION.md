@@ -1,5 +1,8 @@
 # Return from Queue to its source
 
+> **A record, not the current state.** Last worked on 2026-11-23. What holds now is in [Status](STATUS.md) and
+> [Architecture](ARCHITECTURE.md). "The owner" below is me, the author of the project.
+
 Trial selected and accepted 2026-10-22 after satisfactory practical phone operation was reported.
 Merged as **70e1a61**. This is navigation to the active playback context's originating view,
 not a Random-only shortcut and not another way to start playback. Implementation branch was
@@ -104,7 +107,7 @@ executed (402.8 s); ignored diagnostic capture code was not included. All compan
 passed. Fresh lint completed in **86.0 s**, **0 errors / 72 unchanged warnings**.
 
 Minified, test-signed release **1.3.0 (1290)** built in **153 s** (156.1 s supervised invocation):
-[protracktor-release-1.3.0-1290-b225ff9-20261022-231620.apk](../dist/protracktor-release-1.3.0-1290-b225ff9-20261022-231620.apk),
+protracktor-release-1.3.0-1290-b225ff9-20261022-231620.apk,
 **11,928,703 bytes**, SHA-256
 `d1210d43f9743d0d48b755eaf7b69f8dd8a3b2bdd7958309837b6af915d35b41`.
 Independent inspection verified the v2 test signature, name/code, embedded full source revision,

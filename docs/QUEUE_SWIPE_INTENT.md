@@ -1,5 +1,8 @@
 # Scroll-first queue gestures
 
+> **A record, not the current state.** Last worked on 2026-11-08. What holds now is in [Status](STATUS.md) and
+> [Architecture](ARCHITECTURE.md). "The owner" below is me, the author of the project.
+
 Integration update, 2026-10-21: the full trial is accepted after phone testing and merged as
 **3bc5a98**. [Acceptance record](QUEUE_BRANCH_REVIEW.md#acceptance-and-integration--2026-10-21).
 The stage-specific pending/unmerged records below are historical.
@@ -77,7 +80,7 @@ Clean source **f6a5ee4**, versionName **1.2.0**, commit-count versionCode **1252
 - Lint **0 errors / 72 warnings**, equal to the archived code-1250 issue ID/message/file records.
 
 Minified test-signed release APK built in **96.3 s**:
-[protracktor-release-1.2.0-1252-f6a5ee4-20261020-223105.apk](../dist/protracktor-release-1.2.0-1252-f6a5ee4-20261020-223105.apk),
+protracktor-release-1.2.0-1252-f6a5ee4-20261020-223105.apk,
 **11,907,283 bytes**. SHA-256:
 `c228e109f54247ffb2957bd44d0da0a307149c561bc4f8e5dc095b4235795024`.
 

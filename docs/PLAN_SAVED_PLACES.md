@@ -1,5 +1,8 @@
 # B42 — Save for later / Saved places
 
+> **A record, not the current state.** Last worked on 2026-10-21. What holds now is in [Status](STATUS.md) and
+> [Architecture](ARCHITECTURE.md). "The owner" below is me, the author of the project.
+
 Status: owner phone acceptance and merge into `develop`, 2026-10-11.
 Recorded: 2026-10-07. Original wishlist entry: 2026-10-05.
 

@@ -1,5 +1,8 @@
 # B48 — notification playlist heart
 
+> **A record, not the current state.** Last worked on 2026-11-08. What holds now is in [Status](STATUS.md) and
+> [Architecture](ARCHITECTURE.md). "The owner" below is me, the author of the project.
+
 ## Current closeout — 2026-10-14
 
 The owner reported no objections and authorized merging. B48 entered develop at `61886e7`,

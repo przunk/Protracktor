@@ -1,5 +1,8 @@
 # Queue automatic-follow flicker
 
+> **A record, not the current state.** Last worked on 2026-10-21. What holds now is in [Status](STATUS.md) and
+> [Architecture](ARCHITECTURE.md). "The owner" below is me, the author of the project.
+
 Integration update, 2026-10-21: accepted after phone testing and merged as **3bc5a98**.
 [Current acceptance record](QUEUE_BRANCH_REVIEW.md#acceptance-and-integration--2026-10-21).
 Stage-specific pending/unmerged statements below retain the earlier handoff history.

@@ -1,5 +1,8 @@
 # Nintendo 64 USF review follow-up
 
+> **A record, not the current state.** Last worked on 2026-12-23. What holds now is in [Status](STATUS.md) and
+> [Architecture](ARCHITECTURE.md). "The owner" below is me, the author of the project.
+
 2026-12-10 · Working plan for `fix/n64-usf-review`, based on the [PR #4][pr] head `0843b7d3`.
 The two PR commits are the starting point. Implement and verify the corrections on this branch,
 then prepare it for integration with the latest `develop`. Keep the author’s commits intact.

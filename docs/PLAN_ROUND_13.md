@@ -5,6 +5,9 @@ SPDX-License-Identifier: GPL-3.0-or-later
 
 # Round 13 — titles, search, the dock, folders ahead
 
+> **A record, not the current state.** Last worked on 2026-09-23. What holds now is in [Status](STATUS.md) and
+> [Architecture](ARCHITECTURE.md). "The owner" below is me, the author of the project.
+
 *Asked for on 2026-09-21, after 0.7.0 went to closed testing and eleven days before the app goes
 public on 2026-10-02. Written down before any code; the decisions D1–D6 are the owner's, each with a
 recommendation.*

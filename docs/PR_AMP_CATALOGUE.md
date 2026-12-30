@@ -1,5 +1,8 @@
 # AMP catalogue — implementation and evidence
 
+> **A record, not the current state.** Last worked on 2026-12-23. What holds now is in [Status](STATUS.md) and
+> [Architecture](ARCHITECTURE.md). "The owner" below is me, the author of the project.
+
 Selected 2026-10-18. Branch `feature/amp-catalogue`, original base develop `a421afc`;
 rebased onto **`e581a25`** on 2026-10-26.
 

@@ -1,5 +1,8 @@
 # Protracktor 1.4.0 prepared release
 
+> **A record, not the current state.** Last worked on 2026-11-08. What holds now is in [Status](STATUS.md) and
+> [Architecture](ARCHITECTURE.md). "The owner" below is me, the author of the project.
+
 Release preparation completed through the interactive release procedure on **2026-10-24**.
 Scope: `v1.3.0..v1.4.0`. The agent inspected the existing AAB, Git state and verification records;
 the agent did not rebuild/sign an AAB, upload it or publish a release.

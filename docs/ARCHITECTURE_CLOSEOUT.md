@@ -1,5 +1,8 @@
 # Architecture stabilization: bounded closeout
 
+> **A record, not the current state.** Last worked on 2026-10-21. What holds now is in [Status](STATUS.md) and
+> [Architecture](ARCHITECTURE.md). "The owner" below is me, the author of the project.
+
 Owner decision, 2026-10-05: stop further extractions and finish evaluating the work already on
 `feature/architecture-stabilization`. The time cost no longer justified completing the original
 seven-file plan. This is a reduced deliverable, not completion of that plan.

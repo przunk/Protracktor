@@ -103,7 +103,7 @@ projects' terms rather than ours.
 
 **The "or later" matters.** A dependency that turns out to be GPL-2-**only** cannot be combined
 with our Apache-2.0 UI stack under GPL-3, and invalidates the licence decision. If that is found,
-stop and raise it with the owner — do not work around it.
+stop and raise it with me — do not work around it.
 
 **UADE needs separate care.** It ships the original 68k replayer binaries extracted from
 commercial and shareware Amiga music programs. UADE's own code is GPL; the status of those
@@ -116,7 +116,7 @@ of the emulator mentions a version, `COPYING` says only that the UAE code "is li
 GPL", and `COPYING.GPL` beside it is the version 2 text. libuade's sources say "licensed under the
 GNU LGPL", also without a version, beside the 2.1 text. So the rule above — *a GPL-2-only
 dependency: stop and raise it* — applies, and this is the raising. Two things make it, in our
-reading, compatible; both are for the owner to accept or not:
+reading, compatible; both are for me to accept or not:
 
 1. **GPL v2 §9**: "If the Program does not specify a version number of this License, you may
    choose any version ever published by the Free Software Foundation." The UAE code names no
@@ -126,7 +126,7 @@ reading, compatible; both are for the owner to accept or not:
    linked into the app is libuade, under the LGPL, which version 2.1 allows to be combined with
    GPL-3 code.
 
-**Accepted by the owner on 2026-09-21**, on both readings, before UADE was first published in 0.7.0.
+**Accepted by me on 2026-09-21**, on both readings, before UADE was first published in 0.7.0.
 
 **bencodetools and libzakalwe** are BSD-style, and BSD asks that a binary redistribution
 "reproduce the above copyright notice … in the documentation and/or other materials provided with
@@ -274,7 +274,7 @@ own files the same day.
 database, the same bargain as HVSC's song lengths: nothing of theirs is in the APK, the user chooses
 to have it, and the storage screen can throw it away again.
 
-## sc68's replay binaries — a question for the owner
+## sc68's replay binaries — a question for me
 
 **Raised 2026-09-01. Not a blocker today; not something to publish without an answer either.**
 
@@ -289,7 +289,7 @@ his (`sndh_ice.bin` is sc68's own SNDH wrapper); others are named after commerci
 (`alteredbeast.bin`, `cabal.bin`, `armalyte.bin`) and look very much like routines lifted from those
 games, which is the **same** question already recorded above for UADE.
 
-For a private build this is academic. Before anything reaches a store, the owner should decide.
+For a private build this is academic. Before anything reaches a store, I should decide.
 
 ### What each option actually costs, measured 2026-09-03
 
@@ -333,7 +333,7 @@ stay off the repository: `docs/letters/` is gitignored and was taken out of the 
 | | sent | to | status |
 | --- | --- | --- | --- |
 | UADE | **2026-09-04** | `heikki.orsila@iki.fi` | answered by **both maintainers**, exchange closed 2026-09-05 |
-| sc68 | not yet | SourceForge ticket | the owner is holding off |
+| sc68 | not yet | SourceForge ticket | I am holding off |
 
 *The address stands because UADE publishes it*, in its own `AUTHORS` file, as the way to reach its
 main author. Repeating a contact address a project gives out for the purpose is not the same as
@@ -444,8 +444,8 @@ reliably up. **Prefer zakalwe.fi and fall back to GitLab** — taking what the a
 staying working when their server is not.
 
 **What this does not settle**: the at most 42 binaries with no source in the tree, and whether the
-Delitracker family should be left out of a download by choice rather than by necessity. Both are the
-owner's, and neither blocks anything today.
+Delitracker family should be left out of a download by choice rather than by necessity. Both are
+mine, and neither blocks anything today.
 
 ### Built 2026-09-04
 
@@ -502,7 +502,7 @@ This is a stronger version of the sc68 question, not a different one. sc68's `AU
 credits one programmer and says nothing further; UADE states plainly that the directory is other
 people's work under unknown terms, and the binaries agree.
 
-**What this means for the decision the owner has deferred:** it is one decision, not two. Whatever
+**What this means for the decision I have deferred:** it is one decision, not two. Whatever
 policy settles sc68's 99 binaries settles UADE's 176, because the facts are the same shape and
 UADE's are better documented as third-party. Option 3 above — ship what is plainly ours, offer the
 rest as a download — extends to UADE unchanged, and the machinery it needs already exists.

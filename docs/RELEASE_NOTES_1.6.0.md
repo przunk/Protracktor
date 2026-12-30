@@ -1,5 +1,8 @@
 # Protracktor 1.6.0 — release notes
 
+> **A record, not the current state.** Last worked on 2026-11-06. What holds now is in [Status](STATUS.md) and
+> [Architecture](ARCHITECTURE.md). "The owner" below is me, the author of the project.
+
 Prepared 2026-11-05; publication verified 2026-11-06. Scope: `v1.5.0..v1.6.0`.
 Release source is **ca854cb1**, tagged **v1.6.0**,
 version **1.6.0 (1467)**. The AAB is prepared; Play upload and availability are not yet confirmed.

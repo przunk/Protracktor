@@ -4,6 +4,13 @@ Prepared 2026-09-03 against commit `3d2946b`; re-audited 2026-09-21 for 0.7.0 an
 before submission. The developer is responsible for the final form; this document records the
 evidence and the conservative answer, not a promise that Play Console will keep the same wording.
 
+## The published answer differs — seen 2026-12-30, to be checked in the form
+
+The public store page says "No data collected" and "No data shared". This document asks for in-app search history to be
+declared. Either the form was filled in otherwise, or the type was marked as processed ephemerally, which Play
+does not show; the app cannot promise that for another party's server. **To do, by me:** look at **App
+content → Data safety** and bring it in line with this document.
+
 ## Recommended top-level answer
 
 **Does your app collect or share any of the required user data types? — Yes.**
@@ -35,6 +42,8 @@ data as shared too. Do not change the answer to “not collected” merely to av
   resulting IP address to infer location and does not add a device or advertising identifier.
 - **Share file** and **Share link** transfer exactly what the user selected to the app chosen in the
   Android share sheet. This is a specific user-initiated transfer.
+- **The report after a crash** (since 1.16.1) is kept on the device and shown to the user, who may copy it. The app sends it
+  nowhere.
 - **System backup is off** (`android:allowBackup="false"` and `dataExtractionRules` excluding every
   domain, since 0.5.0, `docs/STATUS.md` C64), so the operating system does not copy app data off the
   device either.

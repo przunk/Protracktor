@@ -1,5 +1,8 @@
 # Manual playback queue branch audit
 
+> **A record, not the current state.** Last worked on 2026-11-08. What holds now is in [Status](STATUS.md) and
+> [Architecture](ARCHITECTURE.md). "The owner" below is me, the author of the project.
+
 ## Acceptance and integration — 2026-10-21
 
 The trial is accepted after phone testing and integration is approved. Merged
@@ -98,7 +101,7 @@ executed (375.0 s), all companion checks passed and lint completed in 89.3 s wit
 archived report, ignoring line-number shifts.
 
 Minified test-signed release APK, built in **97.9 s**:
-[protracktor-release-1.2.0-1261-1a1503f-20261021-005631.apk](../dist/protracktor-release-1.2.0-1261-1a1503f-20261021-005631.apk),
+protracktor-release-1.2.0-1261-1a1503f-20261021-005631.apk,
 **11,915,043 bytes**. Checked package `com.przunk.protracktor`, versionName `1.2.0`, code `1261`,
 minSdk 29/targetSdk 36, absence of debuggable flag, executed R8/nonempty mapping and engine
 libraries for arm64-v8a, armeabi-v7a and x86_64. APK Signature Scheme v2 verified with public

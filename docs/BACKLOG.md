@@ -7,7 +7,7 @@ A defect that exists in shipped behaviour lives in `docs/STATUS.md`, not here. T
 not yet started.
 
 **Read `AGENTS.md` (workshop root and project root) before starting any of it.** Work happens on a
-branch off `develop`, one stage per commit, and nothing merges without the owner saying so.
+branch off `develop`, one stage per commit, and nothing merges without my saying so.
 
 ---
 
@@ -15,21 +15,21 @@ branch off `develop`, one stage per commit, and nothing merges without the owner
 
 # A — open work
 
-## A67. Scanning a folder: a rescan opens only what changed, and says how long it took — **asked 2026-09-29; BUILT, merged and confirmed on the phone the same day ("works well")**
+## A67. Scanning a folder: a rescan opens only what changed, and says how long it took — **asked 2026-09-29; BUILT, merged and confirmed on the phone the same day**
 
-The owner: folders load very slowly. **Why, from the code:** a scan opens every file with a decoder
+Reported by me: folders load very slowly. **Why, from the code:** a scan opens every file with a decoder
 -- read whole, opened, described -- one after another on one thread, and a rescan opened the same
 unchanged files again. **Built:** a rescan keeps what the last scan indexed at the same address and
 size (`IncrementalScan`), unless the decoders changed since; and the notice after a scan says how long
-it took and how many files were kept, so "slow" has a number. **The number** (the owner, adding ASMA's
+it took and how many files were kept, so "slow" has a number. **The number** (mine, adding ASMA's
 11,582 files): about 80 ms a file, a quarter of an hour, and no way to stop it. **Then built:** files
 whose names only instance-safe decoders claim -- libopenmpt, ASAP, game-music-emu, libsidplayfp, sc68;
 `SupportedFormats.scanInParallel`, derived from `web/src/formats.tsv` and held to it by a test -- are
 opened four at a time; UADE's, HivelyTracker's, ZXTune's and unknown names one at a time. **A Stop
 button beside the bar**, and what a scan has found is **saved every 200 files and on stopping**, so a
 scan stopped by the button or by the system killing the app is only paused: the next one keeps it.
-**A notification** with the bar and Stop (`ScanNotification`): ordinary rather than foreground, as the
-owner asked for -- a foreground one is a second service type, `dataSync`, with its own Play Console
+**A notification** with the bar and Stop (`ScanNotification`): ordinary rather than foreground, as I
+asked for -- a foreground one is a second service type, `dataSync`, with its own Play Console
 declaration and video, four days before the production application; the saves make a scan the system
 stops in the background a paused one, which is what the foreground service would have prevented.
 **A resumed scan was slow** (25 files in 3 s, against 1,000 in 4 s fresh): each save rewrote the whole
@@ -38,19 +38,19 @@ new (`addToFolder`); the whole folder is written once, at the end. The cause is 
 not measured.
 Still not built: remembering files that are not tunes, which every rescan opens again.
 
-**The list fills in while a scan runs** (the owner: "nothing playable" stayed until the scan ended and
+**The list fills in while a scan runs** (reported by me: "nothing playable" stayed until the scan ended and
 the folder was opened again), twice a second, keeping the level on screen; while a scan runs the
-empty list says nothing rather than "nothing playable". **The slow stretch after 6,550** (the owner,
+empty list says nothing rather than "nothing playable". **The slow stretch after 6,550** (reported by me,
 on ASMA's folder of 11,582 files): the SAPs, opened four at a time, end there, and what is left --
 about 5,000 files whose names no decoder claims -- is opened one at a time, each tried by every
-decoder, UADE's content check included, about 160 ms a file. **Decided by the owner, 2026-09-29: a
+decoder, UADE's content check included, about 160 ms a file. **Decided by me, 2026-09-29: a
 scan reads only names a decoder claims** (`MediaScanner.worthReading`), turning A6's "the content
 decides" round -- a misnamed module is no longer found; a `.mid` or `.txt` is no longer opened. It
 also keeps them away from UADE, which crashed on one (`docs/STATUS.md` C96).
 
 ## A66. A local folder walked as its tree — **asked 2026-09-29; BUILT, merged and confirmed on the phone the same day**
 
-The owner: a scanned folder listed every file in one list; he wants its folders kept --
+Reported by me: a scanned folder listed every file in one list; I want its folders kept --
 `Music { Atari { good, bad }, Amiga { xray }, C64 { stupidsounds } }` walked as `Music/Atari/good`,
 each folder holding its own files. Built from what the scan already stores, each file's directory
 (`LocalTree`), so no second scan: a level shows its folders first -- icon, name, how many tunes
@@ -58,18 +58,18 @@ below -- then its own files; a tap goes in, Back goes up a level and leaves the 
 top; the level's path shows above the list. Playing from a level walks that level's files. APK only:
 the page has no local folders.
 
-## A65. A row's menu dims everything but its row — **asked 2026-09-26; BUILT, APK and page; merged and confirmed on the phone the same day ("works beautifully")**
+## A65. A row's menu dims everything but its row — **asked 2026-09-26; BUILT, APK and page; merged and confirmed on the phone the same day**
 
-The owner: the three dots' menu is a rectangle somewhere over the list, not a bubble coming out of
-the row, and it does not say which tune it is about. His idea, over my suggestion of highlighting the
+Reported by me: the three dots' menu is a rectangle somewhere over the list, not a bubble coming out of
+the row, and it does not say which tune it is about. My idea, over the agent's suggestion of highlighting the
 row: **dim the rest of the screen** while the menu is open, so the eye is on that row; nothing else
 can be pressed until the menu closes, and a press beside it only closes it. On the phone a
 `MenuFocusDimming` over the whole app with the row cut out, told where the row is by
 `Modifier.menuFocus`; the menu's own popup already takes the press that closes it. On the page a
 spot on the row whose shadow dims the rest, and a block under it that takes the closing press.
-## A64. History keeps everything, a hundred at a time — **asked 2026-09-26; BUILT, APK and page; merged and confirmed on the phone the same day ("ok")**
+## A64. History keeps everything, a hundred at a time — **asked 2026-09-26; BUILT, APK and page; merged and confirmed on the phone the same day**
 
-The owner: *"history seems incomplete -- I have 500 tunes and have listened to hundreds more."* It was
+Reported by me: History seemed incomplete, stopping at 500 tunes after hundreds more had been played. It was
 not a fault but a limit from its first version: `PLAY_HISTORY_LIMIT = 500`, the oldest forgotten on
 every play (the page's `PLAYED_LIMIT` the same). What went is gone. Decided: **no limit**, and History
 shown **a hundred at a time**, with the way to the next page outside the list's scroll -- *Newer*,
@@ -78,19 +78,19 @@ is a couple of hundred bytes, so ten thousand tunes are about 2 MB. The page ari
 `docs/rules/queue-cases.tsv` (`historyPages`), run by the phone's `HistoryPages` and the page's rules.
 Playing from History walks the page on screen, which is the list a tap is about.
 
-**Opened slowly on the phone** (the owner: 3-4 s on the first opening after the app was killed).
+**Opened slowly on the phone** (Reported by me: 3-4 s on the first opening after the app was killed).
 My first reading -- that it read every row and dated each with `DateUtils` -- was a guess, and wrong:
 reading a page and a count instead (`PLAY_HISTORY_PAGE`, `PLAY_HISTORY_COUNT`), which stays because
-an unlimited History must not be read whole, changed nothing. **The mechanism, confirmed by the owner's
+an unlimited History must not be read whole, changed nothing. **The mechanism, confirmed by my
 test:** Browse's first screen counts the tunes on each platform, `GROUP BY platform` over half a
 million rows, and the database ran every query on one connection, so History waited for the count.
 Waiting ten seconds on Browse first, History opened at once. **Fixed** with write-ahead logging, so
 reads run side by side, and schema version 21's `idx_catalogue_platform`, which makes the count
 itself read an index (0.42 s to 0.085 s on a desktop, 516,000 rows).
 
-## A63. One Share, the same four ways everywhere; Share with Protracktor to the public page — **asked 2026-09-25; BUILT, APK and page; merged and confirmed on the phone 2026-09-26 ("super")**
+## A63. One Share, the same four ways everywhere; Share with Protracktor to the public page — **asked 2026-09-25; BUILT, APK and page; merged and confirmed on the phone 2026-09-26**
 
-The owner: a row's menu had four ways to share and Now Playing's Share three -- no Share with
+Reported by me: a row's menu had four ways to share and Now Playing's Share three -- no Share with
 Protracktor -- and Share with Protracktor pointed at the paired page. Decided the same day:
 
 - **One Share in every row menu and on Now Playing, the same four behind it**, in the same order:
@@ -107,12 +107,12 @@ Protracktor -- and Share with Protracktor pointed at the paired page. Decided th
   refresh that drops the fragment. **Sending the queue to one's own browser is unchanged** and still
   goes to the paired or typed address.
 
-## A62. Share a tune as audio -- M4A, for Messenger and the like — **planned 2026-09-24; BUILT, merged and confirmed on the phone the same day ("works")**
+## A62. Share a tune as audio -- M4A, for Messenger and the like — **planned 2026-09-24; BUILT, merged and confirmed on the phone the same day**
 
-The owner: *"I want to share it, e.g. on Messenger."* *Share the file* sends the module itself, which
+Asked by me: a way to share a tune on Messenger. *Share the file* sends the module itself, which
 Messenger cannot play; *Share a link* opens the web player, which means leaving the chat. So:
 **Share as audio**, in a tune's menu, beside the other two -- in the playlist, in every Browse list
-and on Now Playing. APK only (the owner, 2026-09-24).
+and on Now Playing. APK only (my word, 2026-09-24).
 
 As built:
 
@@ -123,27 +123,27 @@ As built:
   (`M4aWriter`): no new dependency. Sent as `audio/mp4`.
 - **The length** (`AudioExport.plan`): the tune's own -- the decoder's, else HVSC/songdb/learnt, the
   lengths the player asks -- when it is within the setting; a longer tune, or one that states
-  nothing, is **cut at the setting and fades over 3 s**. The owner's words were "a limit, a
-  setting in the options, just in case, e.g. 3 min", so the setting is a limit on every tune.
+  nothing, is **cut at the setting and fades over 3 s**. I asked for a limit
+  as a setting, about 3 min, so the setting is a limit on every tune.
   **Settings → Length when shared as audio**: 1 / 3 / 5 / 10 min, default 3.
-- **On Now Playing, one Share button** opens a menu of the three ways to share (the owner chose
+- **On Now Playing, one Share button** opens a menu of the three ways to share (I chose
   this 2026-09-24): six buttons left each about 60 dp, too narrow for any label.
 - **One subsong**: the one playing when the tune is the current one, else the one the file opens at.
 - **No tags.** `MediaMuxer` writes no title or artist into an M4A, and writing them means a
   hand-made `udta/meta/ilst` box or a library. So the **file name** carries them:
-  `Author - Title.m4a`. Tags are a follow-up if the owner wants them.
+  `Author - Title.m4a`. Tags are a follow-up if I want them.
 - About a megabyte a minute; the file goes where copies made for sharing already go
   (`cache/shared`), and is cleared with them after an hour.
 - **Checked:** JVM tests for the plan, the fade and the file name (each broken once to see it
-  fail); the native code compiles into the release APK. **On the phone** (the owner, 2026-09-24): works.
+  fail); the native code compiles into the release APK. **On the phone** (my word, 2026-09-24): works.
 
-**The page** (the owner, 2026-09-24: "yes", variant (a); merged the same day -- shared from Chrome
+**The page** (decided by me, 2026-09-24: variant (a); merged the same day -- shared from Chrome
 on Android to Messenger, Firefox says it cannot; Safari not yet tried): the same `.m4a`, no new dependency. `web/src/audio-export.js` is a module
 worker with an engine of its own; it renders, fades and hands the PCM to WebCodecs' `AudioEncoder`
 (AAC-LC, 128 kbit/s), and `web/src/m4a.js` writes the boxes a player needs -- the part `MediaMuxer`
 does on the phone. The rules are the phone's, held to the same answers by `docs/rules/queue-cases.tsv`.
 In every tune's menu, and on Now Playing behind one **Share** with Save the file and Copy a link, as the
-phone has it (the owner, 2026-09-24); the length setting is in Settings. Two things a browser
+phone has it (my word, 2026-09-24); the length setting is in Settings. Two things a browser
 makes different:
 - **Firefox has no AAC encoder.** There the action stays in place, greyed, and a press says that
   Chrome, Edge and Safari can -- rather than a WebM the phone's Messenger may not play.
@@ -152,18 +152,18 @@ makes different:
 
 Checked on Node: the whole path but the encoder -- the engine renders, the plan cuts and fades
 (start, middle and end measured), the muxer's boxes nest and add up and point at the frames -- each
-check broken once to see it fail. **In a browser** (the owner, 2026-09-24): Chrome on Android makes the
+check broken once to see it fail. **In a browser** (my word, 2026-09-24): Chrome on Android makes the
 file and sends it; Firefox refuses and says so. Safari on an iPhone is not yet tried.
 
-## A61. Moving between screens — **noted 2026-09-24; decided 2026-09-24: variant (A); BUILT, merged and confirmed on the phone the same day ("now it makes sense")**
+## A61. Moving between screens — **noted 2026-09-24; decided 2026-09-24: variant (A); BUILT, merged and confirmed on the phone the same day**
 
-**The owner's scenarios, 2026-09-24.** Random: play, More from this author, Back returns to Random --
+**My scenarios, 2026-09-24.** Random: play, More from this author, Back returns to Random --
 good; then Back, or the Playlist button, returns to the playlist and **stops the music**. Search:
 play a result; the Playlist button stops and returns, but Back, Back leaves Browse with the music
 playing and the playlist covered by *"Playing from search"* -- and re-entering Browse shows a fresh
 search while the result plays on. The same after playing from a local folder or an online
 catalogue's folder: still *"Playing from search"*, **which is a lie**; returning there, the playing
-row is marked, which is right. What troubles him: the lie, and that Back means different things.
+row is marked, which is right. What troubles me: the lie, and that Back means different things.
 
 **Decided (A):** one rule for every session -- anything playing from somewhere that is not the
 playlist (Random, a folder, search results, History, a link):
@@ -184,24 +184,24 @@ ways out, each an icon with its name: back to the source as it was -- Random's s
 that list (`returnToSession`) -- and back to the playlist, which ends it. Back out of Random no
 longer stops the music. The Browse button, while a list plays, opens on that list.
 
-**And search's reset, refined by the owner:** a search opened **from the uncovered playlist** starts
+**And search's reset, refined by me:** a search opened **from the uncovered playlist** starts
 fresh -- that is what the reset was for; **returning to a search that is playing** keeps its words,
 its scope and its results.
 
 The note as it was:
 
-The owner: *"to discuss: moving between views."* Nothing decided and nothing asked beyond that: which
+Raised by me: moving between views, to be discussed. Nothing decided and nothing asked beyond that: which
 screens lead where, what Back does from each, and how a jump (More from this author, a link) sits
 among them, are the likely subjects. To be talked through before anything is built.
 
-## A60. Say that the database is being prepared, while a migration runs — **noted 2026-09-24; BUILT, merged and confirmed on the phone 2026-09-25 ("ok")**
+## A60. Say that the database is being prepared, while a migration runs — **noted 2026-09-24; BUILT, merged and confirmed on the phone 2026-09-25**
 
-The owner: *"when the database migrates, the GUI must say something is happening -- e.g. 'Preparing
-DB', with a database-connection icon and a clock."* A migration runs when the app opens a database
+Asked by me: while the database migrates the screen should say that something is happening, with an icon of a
+database and a clock. A migration runs when the app opens a database
 from an older version, before the first screen has anything to show; the larger ones -- version 19's
 folded search copies, version 20's platforms re-decided at the next start -- take a moment on a phone
 with Modland indexed, and until now the screen simply waits. What to show, with an icon and a label,
-and from which point: the owner's word for it is the starting point.
+and from which point: my word for it is the starting point.
 
 As built: **a strip under the top bar**, on every screen -- a database with a clock on it,
 *Preparing the database…* and *Once, after an update. The lists fill in when it is done; the music
@@ -210,26 +210,26 @@ to stop: playback and Settings go on, and it is the lists that wait. Shown while
 (`ProtracktorDatabase.onUpgrade`) and while the catalogues' rows are re-decided for a changed format
 list at start -- the two waits after an update -- counted by `DatabasePreparation`, so two
 overlapping ones do not end each other and a failed one still ends. **Checked:** the counter's tests,
-each broken once. **On the phone** (the owner, 2026-09-25: "ok"): seen through a test build that
+each broken once. **On the phone** (confirmed by me, 2026-09-25): seen through a test build that
 forced the re-decision at every start and held the strip for four seconds -- a real migration cannot
 be shown without a new schema version. A real migration's strip is therefore still unseen.
 
 ## A59. The phone-with-a-tick on every catalogue tune that is on the phone — **asked 2026-09-24; BUILT, merged and confirmed on the phone the same day**
 
-The owner, told ASMA's rows carry no mark because nothing needs fetching: *"let's add the phone for
-ASMA, so it shows they are there -- and the same for every other one we have on the phone."* The
+ASMA's rows carried no mark because nothing needs fetching. Decided by me: the mark goes on them too, and on every
+other tune that is on the phone. The
 mark used to be worked out for an open Modland folder alone (A55). Now every Browse list -- a folder
 of any catalogue, search results, History -- asks `OnPhone` of each row: a file fetched on its own is
 on the phone when the cache holds its address (Modland, The Mod Archive); an ASMA tune when ASMA is
 downloaded; an UnExoticA tune when its game's archive is cached. The marks are asked again when a
 tune arrives (an UnExoticA tune brings its game), when the cache is cleared and when an archive is
-deleted. **The phone's own files are marked too**, at the owner's word, 2026-09-24: the first
+deleted. **The phone's own files are marked too**, at my word, 2026-09-24: the first
 version left them out as saying nothing, but the mark means "plays without the network", and in a
 search mixing the phone's files with the archives' that is what tells them apart.
 
 ## A58. The `~` before an approximate length moves the bar — **noted 2026-09-22; decided and BUILT 2026-09-23; merged 2026-09-23, confirmed on the phone and in a browser**
 
-**Decided 2026-09-23 (the owner):** keep room for the tilde always, and the same room on both
+**Decided by me, 2026-09-23:** keep room for the tilde always, and the same room on both
 sides. **Built:** both times beside the bar take the width of `~00:00` in their own font, measured
 (`rememberTextMeasurer` on the phone, a hidden probe on the page), with tabular figures; the total
 sits against the bar's end, so its digits stay put and a `~` appears in space already kept for it.
@@ -238,13 +238,12 @@ A minimum, not a width: past 99:59 a time still shows whole. The rule and its ca
 `[barLabel]`. Now Playing uses the same labels, though its bar sits above them and never moved.
 
 **Checked:** the shared cases on both sides; shortening the template to `~0:00` fails both.
-**Not checked:** how it looks -- the page's checks run without layout, and the phone is the
-owner's.
+**Not checked:** how it looks -- the page's checks run without layout, and the phone is
+mine.
 
 The problem as noted:
 
-*The owner: "think through how `~2:38` is written, because the tilde is there one time and not the
-next, so the bar has a different length."*
+*Raised by me: the tilde in `~2:38` is there one time and not the next, so the bar changes its length.*
 
 The total beside the seek bar is `~2:38` for a tune whose length is unknown (where playback will
 stop, `BarLength`) and `0:30` once a length is known or for a tune that has one. The label's width
@@ -256,7 +255,7 @@ the approximation said another way (a different colour or style of the number, a
 end drawn differently), or the tilde moved elsewhere. Whatever is chosen applies to the dock, Now
 Playing and the page alike.
 
-## A57. The page catches up with the APK — **planned 2026-09-22; DONE the same day, W1–W11 merged; checked by the owner in a browser**
+## A57. The page catches up with the APK — **planned 2026-09-22; DONE the same day, W1–W11 merged; checked by me in a browser**
 
 Everything the app gained since the page was last brought level (2026-09-16/17), sorted: what the
 shared engine already gives the page, what was done alongside, what a browser cannot have, and five
@@ -285,7 +284,7 @@ under the finger that tapped it and the list reorders while it is being read.
 - **Inside History**, a play does not move the row. The list stays as it was while it is open.
 - **Anywhere else** — playlist, Browse, search, Random — a play updates the last-played time and
   the row goes to the top, as today.
-- **Decided 2026-09-22** (the owner, as recommended): a play started from History — and the tracks
+- **Decided by me, 2026-09-22**, as recommended: a play started from History — and the tracks
   that follow it from there — leaves its history entry alone entirely: no new time, no position,
   **no `play_count`**. History then says what was played elsewhere, and does not drift under the
   person reading it. And while History is open, it is not refreshed at all: it shows what it
@@ -309,18 +308,18 @@ download of an address is one shared download (`SharedFetches`), which is also w
 being fetched waits for it rather than fetching it twice. A failure is not retried. The privacy
 policy's Modland line says so in both languages; `data-safety.md` re-read, no answer changes.
 
-**The owner's first look, 2026-09-23: Wi-Fi only fetched nothing, on any network; Always worked.**
+**My first look, 2026-09-23: Wi-Fi only fetched nothing, on any network; Always worked.**
 Mechanism: the app did not declare `ACCESS_NETWORK_STATE`, so asking whether the network is
 metered threw, and the code took that as "metered" without a word -- Wi-Fi only meant never.
 Always does not ask, which is why it worked. Fixed in the same commit: the permission (normal,
 granted at install), a log line if the question ever fails again, and a test that the manifest
-declares it. And at the owner's word the row's mark is **a phone with a tick** (`PlayerIcons.OnPhone`),
+declares it. And at my word the row's mark is **a phone with a tick** (`PlayerIcons.OnPhone`),
 not the catalogue's tick in a disc.
 
 **Checked:** the plan, the setting's network rule and the three-at-a-time runner as JVM tests
 (`FolderPrefetchTest`, `SharedFetchesTest`), each broken once to see it fail. **Not checked:** the
 controller's wiring (which folder, the spinner, the mark, leaving) -- that is the phone's, and the
-checks for it are under "What the owner checks" in `docs/PLAN_ROUND_13.md`.
+checks for it are under "What I check" in `docs/PLAN_ROUND_13.md`.
 
 The plan as written:
 
@@ -334,8 +333,8 @@ which is the plan.
 
 Built to D3 (a): Compose's `basicMarquee` on both dock lines, 30 dp/s, two seconds' pause before
 every pass; the rule of when it may move is `DockMarquee.scrolls`, tested on the JVM. Merged 2026-09-21 on
-the owner's word. **Checked on the owner's phone 2026-09-22: works.** Whether the "Remove
-animations" case was part of that check was not said (on his Pixel 7:
+my word. **Checked on my phone 2026-09-22: works.** Whether the "Remove
+animations" case was part of that check was not said (on my Pixel 7:
 Settings → Accessibility → Color and motion → Remove animations).
 
 A dock line that overflows scrolls slowly to the left instead of ending in `…`; one that fits stands
@@ -456,11 +455,10 @@ and about 250 sentences turned from "the owner saw" into what was seen. A dozen 
 quoted requests, and one whole paragraph about the launcher icon — are English now, which is the
 documentation rule anyway.
 
-**What stays, and why.** Twenty-two mentions of the owner as a *role*: who decides, whose account
-and key the release uses, that pushing is his action, that a merge waits for his word. Those are
+**What stays, and why.** Twenty-two mentions of me as a *role*: who decides, whose account
+and key the release uses, that pushing is my action, that a merge waits for my word. Those are
 rules, not provenance, and removing them would delete the very thing that tells a reader what is not
-theirs to choose. `docs/letters/` stays untouched: it is correspondence with archive maintainers,
-quoted deliberately as evidence of what was asked and answered. Dates on measurements stay too —
+theirs to choose. `docs/letters/` is outside the repository. Dates on measurements stay too —
 "measured 2026-09-11, 6,780 entries" is the provenance of a fact rather than of a person.
 
 **One tension worth naming.** `/mnt/workspace/AGENTS.md` §13 says not to distort what was said,
@@ -471,20 +469,19 @@ safe to paraphrase; "he wanted it because…" is not, and now has nowhere to liv
 
 **Two things decided while doing it:**
 
-- **`docs/letters/`** is correspondence with archive maintainers, quoted on purpose because it is
-  evidence of what was asked and answered. That is not the same thing and should stay.
+- **`docs/letters/`** is correspondence with archive maintainers, and stays outside the repository.
 - The **dates on measurements** stay too: "measured 2026-09-11, 6,780 entries" is provenance of a
   fact, not of a person.
 
 ## A48. ~~Two seconds pass before the playlist appears~~ — **CLOSED 2026-09-21: gone, measured on the phone**
 
-**Closed by the owner on 2026-09-21**: "the app starts fast; I think it was solved along the way."
-Measured on his phone the same evening with launch logging (build 803): from the process starting
+**Closed by me on 2026-09-21**: the app starts fast, probably fixed along the way.
+Measured on my phone the same evening with launch logging (build 803): from the process starting
 to the first frame showing a 44-track playlist, **333 ms** on the first start after install and
 **390 ms** on a cold start; every query 0–3 ms. The two seconds are not there, and the most likely
 reason is the 2026-09-18 fix below — the scan of half a million rows inside a write transaction at
-start-up. The logging itself is on `feature/a48-launch-timing`, not merged; whether it stays is the
-owner's call.
+start-up. The logging itself is on `feature/a48-launch-timing`, not merged; whether it stays is
+my call.
 
 The record as it stood before the measurement:
 
@@ -865,10 +862,10 @@ playlist chosen mid-digression, which ends both.
 
 ## A40. Protracktor links open in the app — **parked 2026-09-14; the app's side BUILT and merged 2026-09-23, confirmed on the phone with the link added by hand; verified 2026-09-23**
 
-**Verified, 2026-09-23.** The owner published `https://przunk.github.io/.well-known/assetlinks.json`
-with the Play app-signing fingerprint (`E2:02:EF:…:A9:9D`, taken from Google Play by the owner,
+**Verified, 2026-09-23.** I published `https://przunk.github.io/.well-known/assetlinks.json`
+with the Play app-signing fingerprint (`E2:02:EF:…:A9:9D`, taken from Google Play by me,
 confirmed 2026-09-23) and the hand-over APKs' (`F9:7A:F5:…:E4:7E`);
-Google's Digital Asset Links API reads both with no error, and on the owner's phone *Open by default*
+Google's Digital Asset Links API reads both with no error, and on my phone *Open by default*
 shows `przunk.github.io` as **verified** (no longer a box to untick) and a link from the page opens
 the app. A link to a page on another host -- the Pi behind a Cloudflare tunnel -- still opens the
 browser, as intended: only the permanent address is claimed.
@@ -893,10 +890,10 @@ counting the files that stayed on a phone, a link deflated the way a browser doe
 check, an unreadable link; the path check and the Modland id each broken once to see them fail.
 **Not checked:** a link tapped on the phone.
 
-**Why nothing happens yet, and what is the owner's.** Android opens an `https` link in an app only
+**Why nothing happens yet, and what is mine.** Android opens an `https` link in an app only
 after checking `https://przunk.github.io/.well-known/assetlinks.json` -- **the root of the host**
 (developer.android.com, "Configure website associations", read 2026-09-23): served over HTTPS as
-`application/json`, with no redirect. The root of `przunk.github.io` is the owner's **user site**, a
+`application/json`, with no redirect. The root of `przunk.github.io` is my **user site**, a
 repository of its own named `przunk.github.io`; this project's `gh-pages` serves only
 `/Protracktor/` and cannot put a file there. Until that file exists and names this app's key, the
 link opens in the browser, unless the user turns links on by hand (*Settings → Apps → Protracktor →
@@ -921,8 +918,8 @@ The file, ready but for one fingerprint:
 - **The first fingerprint is the app signing key's**, the one on users' phones under Play App
   Signing, shown in Play Console under *App signing key certificate* → **SHA-256 certificate
   fingerprint**. (**Not** under *Test and release → Setup → App signing*, where this entry first put
-  it: the owner did not find it there, 2026-09-23. Currently most likely *Test and release → App
-  integrity*; the owner found it, the exact place is not recorded.) (The same page offers a *Digital Asset Links
+  it: I did not find it there, 2026-09-23. Currently most likely *Test and release → App
+  integrity*; I found it, the exact place is not recorded.) (The same page offers a *Digital Asset Links
   JSON* snippet with it filled in.) A locally computed fingerprint of the upload key is **not** it.
 - **The second is the certificate the hand-over APKs in `dist/` are signed with** (the Android debug
   certificate, read from the APK with `apksigner verify --print-certs`, 2026-09-23), so a build
@@ -930,7 +927,7 @@ The file, ready but for one fingerprint:
 - Add the **upload key's** SHA-256 from the same Play Console page as a third, if release APKs signed
   locally with the upload key are also installed by hand.
 
-The owner's steps, on GitHub (English as on screen):
+My steps, on GitHub (English as on screen):
 
 1. **New repository** → *Repository name* `przunk.github.io` → **Public** → **Create repository**.
 2. **Add file → Create new file** → name `.nojekyll`, empty → **Commit changes**. (Without it GitHub
@@ -1116,8 +1113,8 @@ is 29 and the interesting constants arrived in API 30 and 34:
 | `tick()` | `SEGMENT_TICK` / `CONTEXT_CLICK` | a row that actually changed places *(fallback strengthened from `CLOCK_TICK`: this says a thing happened, and on an older phone the old one was faint enough to be missed under a moving thumb)* |
 | `pick()` | `SEGMENT_TICK` / `CLOCK_TICK` | a subsong chosen from the strip |
 
-**Four more the same day, after the first seven were felt on a device.** *"Delikatnie na subsong, mocniej na
-przyciski funkcyjne save revert…, track song"*, and a question about the list:
+**Four more the same day, after the first seven were felt on a device.** Light for a subsong, firmer for
+the function buttons, and a question about the list:
 
 - **Function buttons** — `LabelledAction` is the shape every one of them wears, so the press lives
   there and reaches Save, Discard, the five track actions in Now Playing, and the two bulk actions
@@ -1132,9 +1129,8 @@ przyciski funkcyjne save revert…, track song"*, and a question about the list:
 
 ### A31a. ~~A notch per row while a list is dragged~~ — BUILT AND REMOVED, same day
 
-*The question was whether scrolling a list should buzz faintly once per row. *The answer, after
-feeling it:* **"wywal to przewijanie bo nie jest
-fajne."**
+The question was whether scrolling a list should buzz faintly once per row. **The answer, after
+feeling it: no, take it out.**
 
 Built as `HapticOnRowScroll`: one `scrub()` per row, and only while the finger was down, so a fling
 across fifty rows would not fire fifty times. The care went into the right problem and the thing
@@ -1225,7 +1221,7 @@ listening session the first time one appears.
 **One hole in the design, named and then closed properly.** We had agreed the count would appear
 only in "all tunes" — which meant you had to already know a file held fifteen tunes in order to
 switch to the mode that would tell you. A first patch put an indicator in the dock; the
-condition was then removed altogether: *"we can always show 1 of n, even in play-only-one."* That is
+condition was then removed altogether: "1 of n" can always be shown, in either mode. That is
 right, and it is the simpler rule. A count is true whatever the mode does with it.
 
 **Still not solved, deliberately:** console formats over-report. A GBS claims 99 and an HES 256, and
@@ -1246,8 +1242,8 @@ reinstall, since nobody else uses the app yet.
 
 ## A3. ~~Getting up and down a long list~~ — DONE 2026-09-03
 
-**Decided**, after reserving this for a conversation on 2026-09-02: *"I want a visible
-scrollbar on the right that you can grab and drag down."* So it is a real thumb the user can take
+**Decided**, after reserving this for a conversation on 2026-09-02: a visible scrollbar on the right
+that can be grabbed and dragged. So it is a real thumb the user can take
 hold of, not a fast-scroll gesture and not jump-to-letter.
 
 Worth knowing before building: the playlist already has a drag handle per row for reordering, and a
@@ -1287,13 +1283,12 @@ number now, but it is a reason to ask again then.
 
 ## A4. ~~Bulk operations on the playlist~~ — DONE 2026-09-03
 
-**Agreed 2026-09-02 (evening):** *"long-press/bulk operations should be implemented the same way on
-the playlist"*, and the actions were settled on 2026-09-03. So the gesture and its behaviour come straight from `docs/ARCHITECTURE.md` §17 —
+**Agreed 2026-09-02 (evening):** holding a row and acting on several works the same way on the playlist, and the actions were settled on 2026-09-03. So the gesture and its behaviour come straight from `docs/ARCHITECTURE.md` §17 —
 long press to start, tap to tick, back to leave with nothing ticked, no layout shift when the
 checkbox arrives.
 
 **Decided 2026-09-03.** Three actions: **add to another playlist**, **remove
-from this playlist**, and **make a new playlist from these**. *Play these only* was my guess and he
+from this playlist**, and **make a new playlist from these**. *Play these only* was the agent's guess and I
 did not ask for it; it is not in.
 
 **Built.** Long press starts selecting, exactly as in Browse, and the checkbox takes the ordinal's
@@ -1548,7 +1543,7 @@ visible. `targetSdk` is 36 and `minSdk` 29, both current enough.
 **What is missing, roughly in the order it will bite:**
 
 - ~~**An App Bundle.**~~ `./scripts/build-bundle.sh`, written 2026-09-02. The key itself is still
-  the owner's to create; the script asks for it and refuses to produce a debug-signed bundle.
+  mine to create; the script asks for it and refuses to produce a debug-signed bundle.
 - ~~**The launcher icon** (A9)~~ — done 2026-09-03: an adaptive icon with a monochrome layer for
   themed icons, at every density.
 - ~~**A privacy policy and a data-safety declaration.**~~ **Written 2026-09-04** as round 6 item 5:
@@ -1562,7 +1557,7 @@ visible. `targetSdk` is 36 and `minSdk` 29, both current enough.
   anything.
 - ~~**The GPL and the store.**~~ **Written down 2026-09-04** in `docs/PLAY_STORE.md`, including why
   the Apple App Store problem people cite does not apply to Play. The **replay binaries** question
-  (`docs/LICENSES.md`) is untouched by that and still the owner's to settle *before* publishing —
+  (`docs/LICENSES.md`) is untouched by that and still mine to settle *before* publishing —
   it is now measured for both sc68 and UADE rather than argued.
 - ~~**Content rating, listing text, screenshots, a feature graphic.**~~ Done: the listing and graphics
   in `store/`, and the Play Console record completed by the owner by 2026-09-30
@@ -1578,7 +1573,7 @@ visible. `targetSdk` is 36 and `minSdk` 29, both current enough.
   2026-09-15. `docs/PLAY_STORE.md` has the rule that came out of it and what the history still
   holds.
 
-**Not started, and not to be started alone**: publishing is the owner's account, key and name on
+**Not started, and not to be started alone**: publishing is my account, key and name on
 the listing.
 
 ## A15. ~~The Random icon does not look like a die~~ — DONE 2026-09-02
@@ -1672,8 +1667,7 @@ The reason it needed a conversation rather than a decision: a list that reorders
 the single most disorienting thing a list can do, and the ordinal numbers were defended on exactly
 that ground: knowing where you are in three hundred rows matters.
 
-**Decided: no.** *"I don't think I want to reorder a list just because I clicked something again.
-The first play is what matters."* So history keeps the order it has while you are looking at it, and
+**Decided: no.** The first play is what matters, and playing a tune again should not reorder the list. So history keeps the order it has while you are looking at it, and
 a replay does not move a row. Current behaviour is now the chosen behaviour rather than an accident.
 
 **What history is actually for is the date and time**, which is `docs/WISHLIST.md` B15 and
@@ -1684,8 +1678,8 @@ is now the live half of this conversation.
 Raised 2026-09-02, about **B2**: having jumped to an author's folder, pre-fetch what is
 in it so playing any of it is instant.
 
-**Deferred**, for the reason the entry already gave: *"an author is effectively the
-lowest-level folder and can have hundreds of tracks."* Not to be raised again unprompted.
+**Deferred**, for the reason the entry already gave: an author is in effect the lowest-level
+folder and can hold hundreds of tracks. Not to be raised again unprompted.
 
 **Why it is not simply "yes".** An author's folder in Modland can hold a handful of tunes or a
 couple of hundred, and the app cannot tell before it fetches which it is. The read-ahead built for
@@ -1781,8 +1775,7 @@ already carries a re-index button, so the notice only has to say *why* to press 
 the choice open — making it automatic later is adding a trigger, not redoing the mechanism.
 
 **And that question was closed on 2026-09-03, with a better reason.** Automatic
-re-indexing is not deferred for taste: *"we can't do anything better until we have an online worker
-that indexes this for us automatically."* Re-indexing on the device means every user downloading
+re-indexing is not deferred for taste: nothing better is possible without a server that does the indexing. Re-indexing on the device means every user downloading
 5.75 MB and rebuilding half a million rows to learn what one server could have worked out once. So
 the notice is the right answer **for as long as the index is built on the phone**, and the real
 alternative is a different piece of infrastructure rather than a different trigger.
@@ -2042,9 +2035,9 @@ fresh combined verification and phone acceptance are tracked in [PLAN_AMP](PLAN_
 **Historical AMP trial selected 2026-10-18:** implementation on `feature/amp-catalogue`, separate from develop.
 Use the ready-made songdb index and on-demand files, not a crawler. A persistent in-app switch
 defaults on for this private trial. No merge or release before explicit AMP maintainer permission
-and owner acceptance. [Trial plan](PLAN_AMP.md); the owner confirmed sending the permission request
+and my acceptance. [Trial plan](PLAN_AMP.md); I confirmed sending the permission request
 on 2026-10-18 and reported a positive overall phone test on the same date. Individual checklist
-results were not supplied. A reply, explicit permission and owner merge authorization remain pending.
+results were not supplied. A reply, explicit permission and my merge authorization remain pending.
 
 **Historical renewed owner TODO, 2026-10-13: AMP (Amiga Music Preservation) archive integration?**
 Retain it under A7, without a duplicate wishlist number. The first task is to establish an
@@ -2283,7 +2276,7 @@ Nothing is cached and nothing is prepared ahead. A local module is fast because 
 > read-ahead looked.
 >
 > **What survives the correction, and deliberately.** Hardening against awkward
-> providers anyway: *"SMB is a nuisance and we should be robust to nuisances."* So the work stays —
+> providers is worth it anyway. So the work stays —
 > but as a choice made on purpose, not as a response to a setup nobody has. The difference
 > matters, because the second kind of reasoning cannot be checked.
 

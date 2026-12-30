@@ -1,5 +1,8 @@
 # WEB browser findings: C126–C129
 
+> **A record, not the current state.** Last worked on 2026-11-08. What holds now is in [Status](STATUS.md) and
+> [Architecture](ARCHITECTURE.md). "The owner" below is me, the author of the project.
+
 Selected: **2026-10-31**. Branch: `fix/web-browser-polish`, from visual-tooling branch head
 `97669fd`. The explicit repair request follows the
 [real-browser visual review](WEB_VISUAL_REVIEW.md). Keep the tooling branch as the parent so the
@@ -98,10 +101,10 @@ no merge, push, release tag or APK; the later integration is recorded below.
 
 ### Artifacts
 
-- [Updated gallery](../dist/evidence/web-visual-30112cf-2026-10-31T18-43-29-407Z/index.html) and [visual assessment](../dist/evidence/web-visual-30112cf-2026-10-31T18-43-29-407Z/REVIEW.md).
-- [Portable visual report](../dist/protracktor-web-visual-fixes-30112cf-20261031.tar.gz): **8957315 bytes**,
+- Updated gallery and visual assessment.
+- Portable visual report: **8957315 bytes**,
   SHA-256 `51bda2678aa205040e87f6387cd5f10d3f2173a4d9ebf967bf0d42fec6eadf02`.
-- [Installable WEB distribution](../dist/protracktor-web-30112cf-20261031-200521-791608657.tar.gz): **1610349 bytes**,
+- Installable WEB distribution: **1610349 bytes**,
   SHA-256 `a14a6a4238a22d5d90dc138b0e8b7f467ed3df2f9ab7bb7da63af6e808374fa8`. Source metadata is `30112cfe803b579b068d4912422b478f44feccb0`, `dirty: false`.
 
 The report archive contains the images, assessment and exact gate results. The WEB archive

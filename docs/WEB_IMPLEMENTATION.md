@@ -62,7 +62,7 @@ same application source. Diagnostic archive/control/continuity values are all co
 of that isolated failure is **not established**; both outcomes are retained as a host-test
 observation, without claiming a fix or attributing it to the environment.
 
-Candidate: [protracktor-web-abd505a-20261030-004338-244872936.tar.gz](../dist/protracktor-web-abd505a-20261030-004338-244872936.tar.gz), **1,610,081 bytes**.
+Candidate: protracktor-web-abd505a-20261030-004338-244872936.tar.gz, **1,610,081 bytes**.
 SHA-256: `88cd7b0ab3068fc69cd2f830c08f1805a089d7dde76723a1bb948b3e19f36644`.
 Two actual builds have distinct timestamped names and identical bytes/hash. The unpacked archive
 has **152 entries**, the executable launcher, README, privacy policy, licence and

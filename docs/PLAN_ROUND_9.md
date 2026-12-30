@@ -5,6 +5,9 @@ SPDX-License-Identifier: GPL-3.0-or-later
 
 # Round 9 — seven things found by testing, in the order they will be done
 
+> **A record, not the current state.** Last worked on 2026-09-18. What holds now is in [Status](STATUS.md) and
+> [Architecture](ARCHITECTURE.md). "The owner" below is me, the author of the project.
+
 *Reported on 2026-09-14, after testing the web player and the phone. Written down and
 ordered before any of it is built: every problem written down first and sorted
 sobie do realizacji". Branch: `feature/round-9`, all seven on it.*

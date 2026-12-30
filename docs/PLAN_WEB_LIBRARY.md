@@ -1,5 +1,8 @@
 # Plan: the browser as a second player, not a second screen
 
+> **A record, not the current state.** Last worked on 2026-10-21. What holds now is in [Status](STATUS.md) and
+> [Architecture](ARCHITECTURE.md). "The owner" below is me, the author of the project.
+
 *Asked for on 2026-09-10: the page should browse the archives, hold several playlists ("From the
 phone" always among them), walk the online catalogues the way the phone does, and in the end offer
 Random and History too — in short, work like the app.*
@@ -386,7 +389,7 @@ handoff (S2), so writing into it means the next scan silently throws the writing
 the queue on screen is not the queue the phone thinks it sent.
 
 The first version refused **after the press**: three levels down, a tune chosen, and then a
-paragraph. *"browse powinno byc zablokowane z podpisem dla phone playlist"* — shut it before it is
+paragraph. Decided: shut Browse for the phone's playlist, with a caption, before it is
 walked into. So now:
 
 - the Browse button carries `aria-disabled` and a tooltip saying which way out;
@@ -395,7 +398,7 @@ walked into. So now:
 - the search field is gone, there being nothing it could usefully fill;
 - `playFromBrowse` keeps its refusal as the second line of defence, and a check still drives it;
 - **and the paste box does the same** — it went through the other door, writing straight into the
-  queue. *"te funkcje powinny dzialac tylko jak przelacze liste"* is plural, and this is one of
+  queue. These functions should work only after switching the list, and this is one of
   them. Found while answering a question about a missing file, which turned out to be unrelated.
 
 `aria-disabled` rather than `disabled`, because a disabled button cannot be pressed and therefore

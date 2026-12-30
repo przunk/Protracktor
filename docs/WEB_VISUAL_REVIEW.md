@@ -1,5 +1,8 @@
 # WEB visual review
 
+> **A record, not the current state.** Last worked on 2026-11-08. What holds now is in [Status](STATUS.md) and
+> [Architecture](ARCHITECTURE.md). "The owner" below is me, the author of the project.
+
 Selected: **2026-10-31**. Branch: `feature/web-visual-review`, from develop `5717b52`.
 The previous WEB parity and navigation changes are already integrated. This stage adds a way
 to inspect actual browser rendering without requiring screenshots to be supplied manually.
@@ -165,9 +168,9 @@ and PWA lifecycle acceptance remain unchecked.
 
 ### Artifacts
 
-- [Gallery](../dist/evidence/web-visual-f1bf550-2026-10-31T18-27-21-332Z/index.html)
-- [Capture/assessment metadata](../dist/evidence/web-visual-f1bf550-2026-10-31T18-27-21-332Z/report.json)
-- [Portable report archive](../dist/protracktor-web-visual-f1bf550-20261031.tar.gz): **9,411,735 bytes**,
+- Gallery
+- Capture/assessment metadata
+- Portable report archive: **9,411,735 bytes**,
   SHA-256 `7449623ca06db98d23de92d26b95cde89470f5ad34a053938c5337f486114631`.
 
 The archive contains images, overview sheets, gallery, `REVIEW.md`, diagnostics and `SHA256SUMS`.

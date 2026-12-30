@@ -2,7 +2,8 @@
 
 This is an engineering checklist, not legal advice. The shipped application declares
 GPL-3.0-or-later. Publishing an AAB conveys object code and therefore makes the corresponding-source
-and notice obligations part of the release, not a task for later.
+and notice obligations part of the release. The app is public since 2026-12-30 and the source is at
+`https://github.com/przunk/protracktor`, with every release tagged.
 
 ## Required before distribution
 
@@ -23,15 +24,14 @@ GPLv3 section 6 permits network distribution of object code when equivalent acce
 Corresponding Source is offered without further charge. The exact release source, not merely the
 latest branch, is what a recipient must be able to retrieve.
 
-## Blocking questions in the present tree
+## What was open once, and how it was settled
 
-- **sc68 replay binaries:** `docs/LICENSES.md` records that their origin and redistributability are
-  unresolved. They are packaged into the APK today. Do not publish them silently.
-- **Oboe 1.10.0:** expected Apache-2.0, but `docs/LICENSES.md` still marks verification against the
-  actual artifact incomplete.
-- **Notices UI:** the app has no legal/about surface. A notice file in the repository is not an
-  accessible in-app notice.
-- **UADE:** not currently shipped, so it is not a blocker for this release. Its replay-binary issue
-  becomes a release blocker if UADE is later integrated.
+- **sc68 replay binaries:** settled 2026-09-04. The APK ships one, sc68's own; the device fetches the others from sc68's
+  SourceForge (`docs/LICENSES.md`).
+- **Oboe:** its licence is verified and listed with every other component in `app/notices/components.tsv`, which
+  `NoticesCoverTheBuildTest` holds to the build.
+- **Notices in the app:** Settings → Licence, Open-source licences and Privacy policy, since 0.7.0.
+- **UADE:** shipped since 0.7.0, on the readings I accepted on 2026-09-21 (`docs/LICENSES.md`). Its replay
+  routines are not in the APK; the device downloads them when the user asks.
 
 Primary source: [GNU GPL version 3, section 6](https://www.gnu.org/licenses/gpl-3.0.html#section6).

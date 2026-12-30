@@ -1,5 +1,8 @@
 # Plan: sending music from the phone to a browser
 
+> **A record, not the current state.** Last worked on 2026-09-18. What holds now is in [Status](STATUS.md) and
+> [Architecture](ARCHITECTURE.md). "The owner" below is me, the author of the project.
+
 Written 2026-09-08, taking over from `docs/PLAN_WEB.md`.
 
 > Open this player in a browser at work, and be able to send music to it from the phone — with the

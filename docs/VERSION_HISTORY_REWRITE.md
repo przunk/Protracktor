@@ -1,5 +1,8 @@
 # Release-version history reconciliation — 2026-10-15
 
+> **A record, not the current state.** Last worked on 2026-11-08. What holds now is in [Status](STATUS.md) and
+> [Architecture](ARCHITECTURE.md). "The owner" below is me, the author of the project.
+
 ## Decision and boundaries
 
 The owner approved rewriting unpublished version-only bumps after reviewing the established

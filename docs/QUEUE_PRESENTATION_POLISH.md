@@ -1,5 +1,8 @@
 # Queue presentation polish
 
+> **A record, not the current state.** Last worked on 2026-11-08. What holds now is in [Status](STATUS.md) and
+> [Architecture](ARCHITECTURE.md). "The owner" below is me, the author of the project.
+
 Integration update, 2026-10-21: the full trial is accepted after phone testing and merged as
 **3bc5a98**. [Acceptance record](QUEUE_BRANCH_REVIEW.md#acceptance-and-integration--2026-10-21).
 Stage-specific pending/unmerged statements below retain their original handoff context.
@@ -114,7 +117,7 @@ Clean source **6043902**, versionName **1.2.0**, commit-count versionCode **1250
   report; the unchanged total does not hide a new issue.
 
 Minified release APK built in **86.6 s** with the unchanged public test certificate:
-[protracktor-release-1.2.0-1250-6043902-20261020-194651.apk](../dist/protracktor-release-1.2.0-1250-6043902-20261020-194651.apk),
+protracktor-release-1.2.0-1250-6043902-20261020-194651.apk,
 **11,907,759 bytes**. SHA-256:
 `809da54fa82bd4d57aae4be5aecfe6d63b269b9061ea49373509cfebb62a999d`.
 

@@ -5,7 +5,7 @@
 # Protracktor
 
 An Android player for the music formats of retro platforms — Amiga, Atari ST, Atari 8-bit,
-Commodore 64, ZX Spectrum and the 8/16-bit consoles.
+Commodore 64, ZX Spectrum, and consoles from the NES and Game Boy to the Nintendo 64.
 
 **[Get Protracktor on Google Play](https://play.google.com/store/apps/details?id=com.przunk.protracktor)**
 — for Android 10 and newer.
@@ -23,15 +23,13 @@ and verification status is tracked in [`docs/STATUS.md`](docs/STATUS.md).
 
 It plays tracker modules, Atari ST, Atari 8-bit, Commodore 64, the ZX Spectrum AY trackers, the
 Amiga synth trackers, the Amiga custom replayers through UADE (TFMX, Hippel, Future Composer and
-the rest — their replay routines downloaded on request) and seven console families, with playlists,
+the rest — their replay routines downloaded on request) and console music, with playlists,
 background playback and a media session. Local folders are scanned by opening every file rather than by trusting its name. Five
 online archives: Modland and ASMA browse offline from a downloaded index, The Mod Archive searches
-live, UnExoticA provides indexed Amiga game soundtracks, and AMP adds scene music through a
-songdb index with individual cached downloads. AMP availability uses a build-time flag; attribution and
-the planned-release decision are recorded in [the AMP plan](docs/PLAN_AMP.md). Jools Wills (BuZz) approved the
+live, UnExoticA provides indexed Amiga game soundtracks, and AMP adds scene music from the module map it publishes
+daily, each tune downloaded on its own and cached ([the AMP plan](docs/PLAN_AMP.md)). Jools Wills (BuZz) approved the
 proposed UnExoticA use; that permission and the agreed stable User-Agent are recorded on
-2026-10-07 in [`docs/PLAN_UNEXOTICA.md`](docs/PLAN_UNEXOTICA.md). Its build-time switch remains
-available for operational reversibility, not because permission is pending.
+2026-10-07 in [`docs/PLAN_UNEXOTICA.md`](docs/PLAN_UNEXOTICA.md).
 HVSC's database supplies the duration a SID cannot carry, and UADE's `songdb` the one an Amiga
 tune cannot; what neither knows is measured while the tune plays.
 
@@ -45,8 +43,8 @@ overlay permission is required; enabling availability does not show a panel auto
 
 Android [music alarms](docs/ARCHITECTURE.md#music-alarms) are an **experimental feature available
 from 1.6.0**: independent one-shot/weekly times, prepared offline excerpts and a three-answer
-recognition challenge. Scheduled alarms need exact, notification and full-screen access; a visible
-Test needs notifications/music. Alarms are enabled in the default Android build.
+recognition challenge. Scheduled alarms need exact-alarm and notification access. With full-screen access
+an alarm opens by itself; without it, it rings and shows a notification. Alarms are enabled in the default Android build.
 
 Optional [volume normalization](docs/VOLUME_NORMALIZATION.md) reduces track-to-track loudness
 differences during Android and browser playback; it does not process exported audio.
@@ -63,7 +61,7 @@ successful build nor an overall trial acceptance proves every device scenario.
 
 ## Documentation
 
-Start with Status for the current state and the implementation roadmap for open work. Dated
+Start with Status for the current state and the wishlist for ideas. Dated
 plans and reviews retain earlier decisions and verification evidence; they are not automatically
 an up-to-date list of missing features or permission to implement them.
 
@@ -75,7 +73,7 @@ source comments may refer to their historical paths.
 | File | Contents |
 | --- | --- |
 | [`docs/STATUS.md`](docs/STATUS.md) | what is done, known defects numbered **C1…Cn**, branch state |
-| [`docs/IMPLEMENTATION_ROADMAP.md`](docs/IMPLEMENTATION_ROADMAP.md) | current inventory of unfinished work, deferred ideas and open decisions |
+| [`docs/IMPLEMENTATION_ROADMAP.md`](docs/IMPLEMENTATION_ROADMAP.md) | inventory of open work as of 2026-11-01, kept as a record; the wishlist and Status are current |
 | [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) | how it is built and **why that way** |
 | [`docs/VOLUME_NORMALIZATION.md`](docs/VOLUME_NORMALIZATION.md) | playback loudness matching, measurement limits and verification |
 | [`docs/OPEN_QUESTIONS.md`](docs/OPEN_QUESTIONS.md) | decisions deliberately left open, with options |
@@ -94,7 +92,6 @@ source comments may refer to their historical paths.
 | [`docs/PRIVACY.md`](docs/PRIVACY.md) | why that is the only copy, and what leaves the phone in short |
 | [`docs/LICENSES.md`](docs/LICENSES.md) | every third-party component, its licence, and what that obliges us to do |
 | [`docs/REQUIREMENTS.md`](docs/REQUIREMENTS.md) | what the app has to do, each requirement traced to the complaint it came from |
-| [`docs/LAUNCH_READINESS.md`](docs/LAUNCH_READINESS.md) | what is left before the public launch, in Play Console and here, and where the web player goes |
 | [`docs/WEB_IMPLEMENTATION.md`](docs/WEB_IMPLEMENTATION.md) | implemented WEB scopes W01–W25, Android comparisons and dated verification |
 | [`docs/WEB_PARITY_CHECKLIST.md`](docs/WEB_PARITY_CHECKLIST.md) | current browser trial, including playlist search, and remaining platform checks |
 | [`docs/PLAYLIST_SEARCH.md`](docs/PLAYLIST_SEARCH.md) | search within the current playlist, focus behaviour, playback context and acceptance |
@@ -103,8 +100,8 @@ source comments may refer to their historical paths.
 | [`docs/PLAN_SONGDB_LENGTHS.md`](docs/PLAN_SONGDB_LENGTHS.md) | where Amiga tunes get their length, and in what order the sources are asked |
 | [`docs/PLAN_INSTRUMENT_NAMES.md`](docs/PLAN_INSTRUMENT_NAMES.md) | instrument and sample names in Now Playing, planned before any code |
 | [`docs/ROADMAP_FORMATS.md`](docs/ROADMAP_FORMATS.md) | what we cannot play yet, in the order worth doing it, with what each costs |
-| [`docs/PLAY_STORE.md`](docs/PLAY_STORE.md) | what Google Play asks for, answered |
-| [`store/README.md`](store/README.md) | the Play listing in both languages, the console declarations, and the release gates still open |
+| [`docs/PLAY_STORE.md`](docs/PLAY_STORE.md) | Google Play: the GPL, what may be published, and the app's place in the store's search |
+| [`store/README.md`](store/README.md) | the Play listing in both languages and the console declarations |
 | [`store/play-console/releases.md`](store/play-console/releases.md) | prepared store-bundle evidence: hash, versionCode, commit, tag and signer; preparation alone does not confirm publication |
 | [`docs/rules/`](docs/rules) | the rules the phone and the browser share, as data both of them are tested against |
 | [`docs/TESTING.md`](docs/TESTING.md) | what only a phone can prove, and what to check on a build before trusting it |

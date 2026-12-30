@@ -1,5 +1,8 @@
 # Clear queue
 
+> **A record, not the current state.** Last worked on 2026-11-08. What holds now is in [Status](STATUS.md) and
+> [Architecture](ARCHITECTURE.md). "The owner" below is me, the author of the project.
+
 Integration update, 2026-10-21: the full trial is accepted after phone testing and merged as
 **3bc5a98**. [Acceptance record](QUEUE_BRANCH_REVIEW.md#acceptance-and-integration--2026-10-21).
 The pre-acceptance evidence and APK identities below remain historical, unchanged.
@@ -105,7 +108,7 @@ Clean source **1aec1aa**, commit count **1255**, passed the forced complete gate
 not used as evidence of a passing gate.
 
 Minified test-signed release APK built in **107.9 s**:
-[protracktor-release-1.2.0-1255-1aec1aa-20261020-232555.apk](../dist/protracktor-release-1.2.0-1255-1aec1aa-20261020-232555.apk),
+protracktor-release-1.2.0-1255-1aec1aa-20261020-232555.apk,
 **11,913,319 bytes**. Package `com.przunk.protracktor`, versionName `1.2.0`, code `1255`,
 minSdk 29/targetSdk 36, no debuggable flag, executed R8/nonempty mapping and engine libraries for
 arm64-v8a, armeabi-v7a and x86_64 checked. APK Signature Scheme v2 verified with the public

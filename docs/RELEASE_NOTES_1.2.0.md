@@ -1,5 +1,8 @@
 # Protracktor 1.2.0 — prepared release
 
+> **A record, not the current state.** Last worked on 2026-11-08. What holds now is in [Status](STATUS.md) and
+> [Architecture](ARCHITECTURE.md). "The owner" below is me, the author of the project.
+
 Prepared by the owner on **2026-10-15**; documentation/artifact verification on **2026-10-16**.
 Scope: `v1.1.0..v1.2.0`. This is the Android release, not a separate web deployment.
 

@@ -1,5 +1,8 @@
 # Manual block reordering and long-press Info
 
+> **A record, not the current state.** Last worked on 2026-11-08. What holds now is in [Status](STATUS.md) and
+> [Architecture](ARCHITECTURE.md). "The owner" below is me, the author of the project.
+
 Integration update, 2026-10-21: the full trial is accepted after phone testing and merged as
 **3bc5a98**. [Acceptance record](QUEUE_BRANCH_REVIEW.md#acceptance-and-integration--2026-10-21).
 The stage-specific pending/unmerged records below are historical.
@@ -97,7 +100,7 @@ versionCode **1248**. The clean source passed `./scripts/test-protracktor.sh --r
   report; no new warning is hidden by the unchanged total.
 
 Minified release APK, built in **123.8 s** with the unchanged public test certificate:
-[protracktor-release-1.2.0-1248-0082064-20261020-185705.apk](../dist/protracktor-release-1.2.0-1248-0082064-20261020-185705.apk),
+protracktor-release-1.2.0-1248-0082064-20261020-185705.apk,
 **11,887,299 bytes**.
 SHA-256: `f3bee93a044085672cb6da0718e16d837a281eb1a8daef5d9c5734fa911ddb72`.
 

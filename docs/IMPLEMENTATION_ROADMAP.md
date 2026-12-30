@@ -1,5 +1,8 @@
 # Implementation roadmap
 
+> **A record, not the current state.** Last worked on 2026-11-02. What holds now is in [Status](STATUS.md) and
+> [Architecture](ARCHITECTURE.md). "The owner" below is me, the author of the project.
+
 Updated: 2026-11-01. Inventory of unfinished, deferred and undecided work.
 This is a planning index, not an implementation order or permission to resume shelved work.
 The unpublished version-history correction restored baseline 1.1.0 before release 1.2.0.
@@ -58,7 +61,7 @@ focus area and integration approved on 2026-11-01. It is no longer open inventor
 | B56 | Consider searching while typing | Request recorded 2026-10-31; result retrieval, distinct from recent-query suggestions and existing live History filtering. Views/sources, timing and cancellation need discussion; no implementation selected. [Wishlist](WISHLIST.md#b56-consider-searching-while-typing--discussion-recorded-2026-10-31). |
 | B54 | Floating playback controls | Saved default-Off Settings opt-in selected for 1.5.0, 2026-11-01; implementation on feature/floating-controls-settings. Retain explicit dock hold, no automatic overlay after restart, immediate Hide on Off. Combined source 2794a1db passes the full 1323-test gate/lint; APK 1.4.0 (1434) prepared. Approved and merged **3519f05b**, 2026-11-02; detailed device outcomes unreported. Earlier disabled-constant experiment remains historical. [Contract](FLOATING_CONTROLS.md). |
 | B53 | Integrate a free music library | Proposal recorded 2026-10-25. Identify the intended service and URL before assessing access and integration; no provider or implementation selected. [Wishlist](WISHLIST.md#b53-integrate-a-free-music-library--idea-recorded-2026-10-25). |
-| B51 | Save a selected subsong as a playlist entry instead of the whole multi-subsong file | Request recorded 2026-10-21; useful for files reporting hundreds of subsongs. Explicit selection, not automatic expansion. Entry identity, playback/queue behaviour and persistence/export need design; no implementation selected. [Wishlist](WISHLIST.md#b51-save-an-individual-subsong-in-a-playlist--todo-recorded-2026-10-21). |
+| B51 | Save a selected subsong as a playlist entry instead of the whole multi-subsong file | Request recorded 2026-10-21; useful for files reporting hundreds of subsongs. Explicit selection, not automatic expansion. Entry identity, playback/queue behaviour and persistence/export need design; no implementation selected. [Wishlist](WISHLIST.md#b51-save-an-individual-subsong-in-a-playlist--shelved-until-production-access-2026-11-07). |
 | B50 | Animated multi-page tutorial on first launch and/or from Settings | User request recorded 2026-10-21; TODO, analysis only. Safe animated previews recommended; startup, dismissal and upgrade choices remain open. Shares index guidance with A46; no implementation authorized. [Analysis](TUTORIAL_ANALYSIS.md). |
 | B47 | Bluetooth transport: Next, Previous, Play/Pause and Stop | Android headset buttons were reported working. WEB Media Session implementation is integrated/published; C104 physical routing remains unverified. Target: Windows 11 + Firefox; testing is currently unavailable, recorded 2026-10-31. Do not reimplement Android transport. |
 | B44 | Android Auto | Tester request; no selected scope or implementation schedule. |
@@ -216,7 +219,7 @@ for current evidence, intentional exclusions and unchecked physical behaviour. C
 - **Q17:** discuss whether changing the search filter should re-run the submitted query, retain
   the previous result set until submission, or clear it. Resetting results was reported on
   2026-10-31; no defect classification or new behaviour is selected. Separate from B56's
-  search-as-you-type proposal. [Discussion](OPEN_QUESTIONS.md#q17--search-results-after-changing-the-filter).
+  search-as-you-type proposal. [Discussion](OPEN_QUESTIONS.md#q17--search-results-after-changing-the-filter--decided-2026-11-07-built-on-featuresearch-filter-rerun).
 - **Q6:** restoration policy for formats requiring re-rendering from the beginning.
 - **Q9:** whether to isolate decoders/engine in a separate Android process.
 - **Q13–Q16:** queue/navigation, stereo/headphone controls, recent-search retention and notification

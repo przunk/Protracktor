@@ -1,5 +1,8 @@
 # B49 — live History search
 
+> **A record, not the current state.** Last worked on 2026-10-15. What holds now is in [Status](STATUS.md) and
+> [Architecture](ARCHITECTURE.md). "The owner" below is me, the author of the project.
+
 ## Selected contract — 2026-10-15
 
 The owner selected implementation on a separate branch after discussing live filtering.

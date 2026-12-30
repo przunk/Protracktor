@@ -11,7 +11,7 @@ question at submission time; the console adds and changes declarations independe
 - **Contains ads:** No.
 - **In-app purchases:** No.
 - **Primary language:** English (United States); add Polish (Poland) as a full translation.
-- **Support contact:** owner supplies the public email in **Store settings** before submission.
+- **Support contact:** my public email, entered in **Store settings** before submission.
 
 ## App access
 
@@ -65,8 +65,8 @@ unambiguous words, in **filenames alone**:
 | **total** | **2,013 of 516,118 — 0.39%** |
 
 **And that is a floor.** It counts filenames only. The app also shows author names, **instrument and
-sample names** (`docs/BACKLOG.md` A34, built because the owner asked — *"czasem autorzy w
-instrumentach kodują treść"*) and module messages, which is exactly where the demoscene put its
+sample names** (`docs/BACKLOG.md` A34, built because authors sometimes write messages in the
+instrument names) and module messages, which is exactly where the demoscene put its
 greetings and its jokes.
 
 **The "not user-generated content" exclusion does not apply.** IARC means content made by *users of
@@ -90,14 +90,13 @@ the release evidence.
 | Data deletion | No accounts; local data is removed by Clear storage or uninstall |
 | Permissions Declaration Form | No high-risk permission expected; verify after uploading AAB |
 | Full-screen intent (Android 14 and later) | Declared on 2026-11-05, for `USE_FULL_SCREEN_INTENT`; the answers are not recorded here. Music alarms use it |
-| Foreground service permissions | Yes — `mediaPlayback`; use `foreground-service.md` |
+| Foreground service permissions | Yes — `mediaPlayback`; use `foreground-service.md`, which since 2026-12-30 names the alarm too |
 
 ## Content and rights
 
-No music is bundled. Users choose local files or independently operated archives. Before public
-release, confirm that each archive permits the way the client accesses its catalogue and files.
-Separately resolve the sc68 replay-binary distribution question in `docs/LICENSES.md`; it concerns
-bytes shipped inside the APK and cannot be answered by a store declaration.
+No music is bundled. Users choose local files or independently operated archives. What is known of each archive's permission is in `release-checklist.md` and
+`docs/PLAN_CATALOGUES.md`. The sc68 replay question is settled: the APK ships only sc68's own routine, the rest are
+fetched by the device (`docs/LICENSES.md`).
 
 Official references:
 

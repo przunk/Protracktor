@@ -1,5 +1,8 @@
 # Browse and download stability
 
+> **A record, not the current state.** Last worked on 2026-10-21. What holds now is in [Status](STATUS.md) and
+> [Architecture](ARCHITECTURE.md). "The owner" below is me, the author of the project.
+
 Owner-selected work, 2026-10-16. Baseline: develop `0bc82e7` (release name 1.2.0).
 This is a bounded correctness pass, not a playback-queue redesign or a repository-wide refactor.
 Existing navigation, playlist persistence, Random history and cache-budget policy must remain intact.

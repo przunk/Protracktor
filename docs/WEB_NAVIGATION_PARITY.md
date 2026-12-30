@@ -1,5 +1,8 @@
 # WEB navigation controls
 
+> **A record, not the current state.** Last worked on 2026-10-30. What holds now is in [Status](STATUS.md) and
+> [Architecture](ARCHITECTURE.md). "The owner" below is me, the author of the project.
+
 Reported: **2026-10-30**, C125. Implementation branch: `fix/web-navigation-parity`, from develop
 `4da35220cd676ed721d45486e4357202e8e7de0a`. Android production UI at that reference is the contract.
 
@@ -67,7 +70,7 @@ assertions**, **57 engine checks** and every companion. Native unit tests execut
 9 tasks executed and 22 up to date. All three lint analyses execute: **0 errors / 79 warnings**,
 **151.4 seconds**. All **830** frozen source/package inputs match after verification and packaging.
 
-WEB trial archive: [protracktor-web-95ec29a-20261030-095926-413517787.tar.gz](../dist/protracktor-web-95ec29a-20261030-095926-413517787.tar.gz),
+WEB trial archive: protracktor-web-95ec29a-20261030-095926-413517787.tar.gz,
 **1,610,278 bytes**, SHA-256
 `eb6e2d5e237c62df412f469cc995e9434a67ecff2d5b9bfc3d9e65510ae37f1a`.
 The extracted engine/API/PCM, original notices, launcher/HTTP and all **111** PWA asset fetches

@@ -233,7 +233,7 @@ executed, **459.4 s**; all companion checks passed. Fresh lint ran in **90.2 s**
 **0 errors / 79 warnings**. All 603 tracked non-document input hashes matched before APK creation.
 
 Minified, test-signed release **1.4.0 (1330)**, built from that clean candidate in **190 s**:
-[protracktor-release-1.4.0-1330-fbf2958-20261027-223550.apk](../dist/protracktor-release-1.4.0-1330-fbf2958-20261027-223550.apk),
+protracktor-release-1.4.0-1330-fbf2958-20261027-223550.apk,
 **11,973,003 bytes**, SHA-256
 `00d0d4cc9aa7dc5e37ac9705bfdabe705b495fa5fe1d0a7a2ad2161607655b1e`.
 Independent inspection checked the package version, embedded source SHA, v2 test signature,
@@ -380,7 +380,7 @@ Clean source **48466de589f533397527c405c51ad0c8284d5183** passed
 the extra advisory versus the previous 72 is UseKtx in unchanged RecentSearchPreferences.kt.
 
 Minified test-signed release **1.3.0 (1295)** built in **231 s** (233.3 s supervised):
-[protracktor-release-1.3.0-1295-48466de-20261023-001631.apk](../dist/protracktor-release-1.3.0-1295-48466de-20261023-001631.apk),
+protracktor-release-1.3.0-1295-48466de-20261023-001631.apk,
 **11,960,131 bytes**, SHA-256
 `8f4974e5e81940f2243f412bf0411400e9715a4f4ffa1f7c6124d3818b8eef5f`.
 Independent inspection checked the v2 test signature, version/code, full embedded source revision,
@@ -458,7 +458,7 @@ unchanged; these are still host numbers, not listening or device-power evidence.
 
 Clean reviewed source **9b99bb45cfee63a4746ee3cc60187337de2a22f6** produced minified,
 test-signed release **1.3.0 (1297)** in **225 s** (226.2 s supervised):
-[protracktor-release-1.3.0-1297-9b99bb4-20261023-005024.apk](../dist/protracktor-release-1.3.0-1297-9b99bb4-20261023-005024.apk),
+protracktor-release-1.3.0-1297-9b99bb4-20261023-005024.apk,
 **11,963,575 bytes**, SHA-256
 `457acdd507adf773d0ecc7778b0a8ddce52b559c2a0bb98663775d112b398887`.
 Independent inspection confirms the v2 test signature, exact source/version/code, non-debuggable

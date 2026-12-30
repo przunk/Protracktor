@@ -532,25 +532,24 @@ seen. Not reported apart: TalkBack, a theme change while the panel shows. Merged
 
 ## B70. AMP's own knowledge: the right replay timing, and the real authors — merged into develop 2026-11-25, raised 2026-11-19
 
-Raised by Ben (AMP) on 2026-11-19, with two problems the daily module map cannot solve:
+Raised with AMP on 2026-11-19: two problems the daily module map cannot solve:
 
 - **CIA or VBL timing.** A few Protracker modules -- under one percent of AMP's -- were written for
   VBL timing and play far too slowly under CIA, which is what the app uses. The file cannot say
-  which it is; AMP measures both durations with its own tool, listens where they differ, and records
-  the right replay per module. Ben's own Komeplipop is the example he offered: the version under
+  which it is; AMP records the right replay per module. Komeplipop is an example: the version under
   S/Superbee runs over 14 minutes with CIA and about 6 with VBL, and the later Komeplipop-5.0 under
   M/Monty was rewritten for CIA. The right replay is part of a module's details in AMP's API.
 - **Authors.** AMP's folders are only where the download routine finds a file; the module's number
   is its identity, and who wrote it -- including co-authors -- lives in AMP's database. Taking the
   author from the folder files some modules under the wrong artist, splits one artist across several
-  folders, and never shows co-authors. Ben suggests remapping by the authors listed in the catalogue
-  file, which could be heavy for a phone, and recommends the API.
+  folders, and never shows co-authors. Remapping by the authors listed in the catalogue
+  file is one way, though it could be heavy for a phone; AMP's API is the other.
 
 Both, and AMP on the website, point to the same piece of work: reading AMP's API. Open questions
 before any of it: what access the API allows an app (keys, limits), whether UADE or libopenmpt can be
 told to use VBL timing for one file, and whether the per-module details can be fetched in bulk.
 
-**2026-11-22, what the code says and what I asked Ben for.** The data first: AMP's daily map
+**2026-11-22, what the code says and what I asked AMP for.** The data first: AMP's daily map
 (177,875 modules, read on 2026-11-19) already has an `authors` list per module, which the app
 ignores in favour of the folder; 5,393 modules name several authors, and in 51,969 the folder is
 not among them. But the names carry no ids, and different people share a name -- the modules in
@@ -558,19 +557,18 @@ not among them. But the names carry no ids, and different people share a name --
 composers. The timing: ProTracker modules are played by libopenmpt, which guesses VBL only for
 M.K./M!K! modules that would last eight minutes or more under CIA, and offers no public switch to
 force it for one file (a small patch in `native/patches` would); UADE, our last resort, has a
-per-file `vblank` option. Neither can know which modules need VBL. I wrote to Ben on 2026-11-22
-asking for two additions to the daily map: an id for each author, and the replay timing of the
-modules that need VBL; and, if he prefers the API, its terms for an app. **Waiting for his answer.**
-The claim that libopenmpt's guess misses Komeplipop rests on Ben's report, not on a test here.
+per-file `vblank` option. Neither can know which modules need VBL. I asked AMP on 2026-11-22
+for two additions to the daily map: an id for each author, and the replay timing of the modules that need VBL.
+The claim that libopenmpt's guess misses Komeplipop rests on AMP's report, not on a test here.
 
-**2026-11-23, Ben's answer: both are in the daily map.** Each module's `authors` is now a list of
+**2026-11-23: both are in the daily map.** Each module's `authors` is now a list of
 AMP's people with their ids, `{id, name}`, and each has `replay_timing`: `CIA`, `VBL` or null. In the
 map I read (generated 2026-11-22 23:59 UTC, 177,958 modules): 17,084 composer ids against 15,135 names, 1,180
 names shared by several people; 115,847 modules CIA, 62,106 null, **5 VBL** -- the three Komeplipops
 under S/Superbee and two of Monty's. No API is needed for either.
 
 **Corrected 2026-11-30.** This entry dated that map 2026-11-23 and said null means "not measured".
-The map was generated on 2026-11-22, probably before the file Ben announced for 14:00 UTC the next
+The map was generated on 2026-11-22, probably before the version of 14:00 UTC the next
 day, so its counts may be out of date. And null is on no MOD, STK or FST: all 110,687 MODs, 3,297
 STKs and 1,868 FSTs carry CIA or VBL, and every null is another format (XM, IT, S3M, MED...), so it
 looks like "does not apply". The app was right either way: it asks for VBlank only on `VBL`.
@@ -627,19 +625,10 @@ each author. On the map generated 2026-11-22: labels with an id 461 before, 313 
 The map is read once more after the update (`READING`). **Checked:** `AmpComposersTest`, four rules
 broken once each. **Not checked:** the phone. **Known:** a label can change when AMP's counts do.
 
-**Asked Ben on 2026-11-30** (I sent the mail that day; the text as sent is not recorded): whether the five VBL modules are the complete list or measuring continues;
-and whether the order of a module's authors means anything (the first being the main author), which
-would replace the alphabetical order: 176 of 2,452 sets of co-authors appear in more than one order.
-
-**Ben's answer, received 2026-11-30.** (1) The five VBL modules are ones he made and knew needed it; AMP has
-an analysis of every module whose length differs much between the two replays, and will listen to each and
-mark it, which will take time. The app reads whatever the map marks at each index refresh, so nothing
-changes here. (2) The order of a module's authors says nothing: it is who was registered first, not who
-started it or did most. He adds that Modland's "x" with "y" makes no sense to AMP. So the alphabetical order
-stays. **Open:** whether that remark is about the order only, or whether a co-authored module should be
-listed under each of its authors instead of under a joint label. He plans a short AMP news item about
-Protracktor in the days after. I answered by mail, as I reported on 2026-12-01; the text as sent is not recorded.
-
+**Settled with AMP, 2026-11-30.** More modules may be marked `VBL` over time; the app reads whatever the map marks at
+each index refresh, so nothing changes here. The order of a module's authors carries no meaning, so the alphabetical
+order stays. **Open:** whether a co-authored module should be listed under each of its authors instead of
+under a joint label.
 
 ## B69. Now Playing's actions in one scrolling row — merged into develop 2026-11-15
 
@@ -969,7 +958,7 @@ Before selecting implementation, discuss affected views and sources, minimum que
 debounce, cancellation of stale work and interaction with explicit submission and suggestions.
 Keep B55's search within an open playlist distinct from catalogue search. Filter changes that
 currently clear results are a related, separate discussion in
-[Q17](OPEN_QUESTIONS.md#q17--search-results-after-changing-the-filter).
+[Q17](OPEN_QUESTIONS.md#q17--search-results-after-changing-the-filter--decided-2026-11-07-built-on-featuresearch-filter-rerun).
 No timing policy, platform scope or implementation is selected by recording this request.
 
 ## ~~B55. Search within the open playlist~~ — completed and accepted, 2026-11-01
@@ -1099,28 +1088,28 @@ scope to evaluate. Reuse A46's index explanation rather than duplicating that re
 redesigned app: the recommendation is now a welcome screen that gets to music, then one-time
 hints where gestures are used, and no animated tutorial for now.
 
-## B49. Search in History — owner accepted and merged, 2026-10-15
+## B49. Search in History — accepted and merged, 2026-10-15
 
-Requested by the owner on 2026-10-15: search previously played tracks from the History view.
+Requested by me on 2026-10-15: search previously played tracks from the History view.
 This is playback History search, not B46's recent search-query suggestions. No separate existing
-request was found. The owner selected live literal phrase filtering over title/author/filename,
+request was found. I selected live literal phrase filtering over title/author/filename,
 case-insensitive, across all History, with 200 ms debounce and paged newest-first results.
 Clearing the input restores full History; filtering must not change the active playback queue.
 Implemented on `feature/history-live-search`; 897 tests and lint passed (zero errors/72 warnings).
-After the minified trial APK **1.4.0 (1185)** handoff, the owner reported satisfactory operation
+After the minified trial APK **1.4.0 (1185)** handoff, I reported satisfactory operation
 and authorized merging at `ef8cd39`. Individual device/checklist details were not separately
-supplied. Play release remains a separate owner-driven step; nothing was published here.
+supplied. Play release remains a separate step of mine; nothing was published here.
 [Contract and verification](PLAN_HISTORY_SEARCH.md).
 
-## B48. Add the playing track from the notification — owner accepted and merged, 2026-10-14
+## B48. Add the playing track from the notification — accepted and merged, 2026-10-14
 
 Merged into develop at `61886e7`, followed by the accepted combined B46 trial at `7111c47`.
-The owner gave overall acceptance; individual checklist/device/build details were not separately
+I gave overall acceptance; individual checklist/device/build details were not separately
 reported. The dated pending checkpoints below are historical. [Closeout](STATUS.md).
 
 An app user requested a heart action in the player notification to add the playing track directly
-to a playlist, relayed by the owner after testing on 2026-10-13. The owner asked how the action
-should behave when the track is already present. The destination was initially open; the owner
+to a playlist, relayed by me after testing on 2026-10-13. I asked how the action
+should behave when the track is already present. The destination was initially open; I
 selected the active playlist in the decision below on 2026-10-13.
 
 Initial recommendation: an outlined heart adds a missing track; a filled heart indicates
@@ -1129,7 +1118,7 @@ track unexpectedly; explain that it is already present. A destructive favourite 
 alternative that was not selected. The contract below resolves destination, background feedback,
 playlist switching, persistence and track identity.
 See [Q16](OPEN_QUESTIONS.md#q16--notification-heart-destination-and-existing-membership).
-**Owner decision, 2026-10-13:** implement add-only to the currently selected playlist. Save that
+**My decision, 2026-10-13:** implement add-only to the currently selected playlist. Save that
 playlist's entire working contents immediately, including earlier unsaved edits: the action is
 expected to work while the app is hidden or the screen is locked. A filled heart does not remove
 anything. Use existing file identity; bind the displayed track/playlist safely against stale actions
@@ -1139,14 +1128,14 @@ passed after the saved-app-language correction. Initial guard/payload/completion
 7/63; app-selection regressions failed 2/14 before correction and feedback bypass failed 2/16.
 The final joint gate passed 829 tests with lint
 0 errors/72 warnings on the approved stacked B46 branch. Combined minified release 1.3.0 (1154),
-source `1452309`, was offered. Owner trial feedback now requires a stable heart position after
+source `1452309`, was offered. My trial feedback now requires a stable heart position after
 Next; B48 `029c943` reserves both transport slots (71 focused checks, four reservation regressions
 fail when removed). The corrected combined gate passed 835 tests in 112 suites, lint 0 errors/72
 warnings. Replacement APK **1.3.0 (1158)**, clean source `f289863`, is ready; phone retest is
 pending. No merge or store release.
 [Plan](PLAN_NOTIFICATION_HEART.md).
 
-**Owner-approved follow-up, recorded 2026-10-13 and implemented 2026-10-14:** the saving heart
+**Approved follow-up, recorded 2026-10-13 and implemented 2026-10-14:** the saving heart
 must stay present to prevent a second tap reaching a shifted Next button. Share the dock's
 author/platform/year policy with native notification/session text, use a bold title and a flat P
 small icon. B48 `6b4efca` is integrated into B46's trial branch. 88 focused checks passed; negative
@@ -1155,9 +1144,9 @@ proofs fail as recorded in the plan. Restored combined gate passed 852 tests/115
 Corrected phone acceptance is pending; no merge or store release.
 The search field's appearance was reported acceptable; its implementation remains unchanged.
 
-## B47. Bluetooth playback controls — owner request recorded 2026-10-13; verification TODO
+## B47. Bluetooth playback controls — my request recorded 2026-10-13; verification TODO
 
-The owner requested control from Bluetooth devices, including Next, Previous, Play/Pause and Stop.
+I requested control from Bluetooth devices, including Next, Previous, Play/Pause and Stop.
 The Android `PlaybackService` already registers these transport callbacks with `MediaSession`;
 the 2026-09-01 implementation record also names Bluetooth/headphone controls. This is therefore
 a request to verify practical device support and address demonstrated gaps, not evidence that
@@ -1170,33 +1159,33 @@ made explicit if a device differs from the current callback behaviour. No device
 implementation is claimed here. This is separate from B44 Android Auto and from the reported
 audio-route transition problem in `STATUS.md` C102.
 
-**Owner clarification, 2026-10-13:** headset buttons appear to work in current Android testing;
+**My clarification, 2026-10-13:** headset buttons appear to work in current Android testing;
 exact build/headset/buttons and background scenarios were not supplied. The outstanding request
-concerns the WWW player, where the owner reports that headset buttons do not work. Existing web
+concerns the WWW player, where I report that headset buttons do not work. Existing web
 MediaSession handlers are not device evidence. Record the defect as C104 and defer web investigation
 and implementation; no new Android transport implementation is selected.
 
-## B46. Recent searches from the search field — owner accepted and merged, 2026-10-14
+## B46. Recent searches from the search field — accepted and merged, 2026-10-14
 
-Merged into develop at `7111c47`, after B48 `61886e7`. The owner gave overall acceptance, without
+Merged into develop at `7111c47`, after B48 `61886e7`. I gave overall acceptance, without
 separately reporting every history/restart scenario. Dated pending checkpoints below are historical.
 The accepted sources passed the 852-test gate; no new APK was built for merging. [Closeout](STATUS.md).
 
-Real app-user request, relayed by the owner on 2026-10-13: tapping/focusing the search field
+Real app-user request, relayed by me on 2026-10-13: tapping/focusing the search field
 should offer previously submitted searches for reuse. Suggested presentation: show the three
 most recent entries, either as the entire list or as a scrollable preview of a longer history.
 List size, persistence, clearing, duplicate handling and scope were initially open; the Android
 contract selected below resolves the implementation scope.
 See [Q15](OPEN_QUESTIONS.md#q15--recent-searches-presentation-and-retention).
-**Owner decision, 2026-10-13:** implement on Android. Persist the 20 latest unique submitted queries,
+**My decision, 2026-10-13:** implement on Android. Persist the 20 latest unique submitted queries,
 show the latest three when the field is empty, and while typing show at most three recent queries
 matching the prefix (`startsWith`, ignoring case). Selecting a suggestion immediately submits it
 in the current search scope. Keep queries separate from playback History. No web history or
 new clearing control is selected. Remaining implementation/phone checks stay on its task branch.
 **Implementation checkpoint, 2026-10-13:** implemented on `feature/recent-search-suggestions`,
-stacked on B48 with owner approval. 42 focused host tests passed; deliberate mutations failed
+stacked on B48 with my approval. 42 focused host tests passed; deliberate mutations failed
 11/42 and sources were restored. The final combined full gate passed 829 tests with lint 0 errors/72
-warnings; combined minified release 1.3.0 (1154), source `1452309`, was offered. Owner trial feedback
+warnings; combined minified release 1.3.0 (1154), source `1452309`, was offered. My trial feedback
 selected the original integrated magnifier and plain text dropdown without suggestion icons/heading.
 The general labelled-action rule does not apply to this specialised input. The corrected combined
 gate passed 835 tests in 112 suites, lint 0 errors/72 warnings; replacement APK **1.3.0 (1158)**,
@@ -1222,36 +1211,36 @@ Further usage feedback, 2026-10-21: the queue has proved useful dozens of times 
 listening, enabling practical workflows unavailable before the implementation. This is reported
 real-use value, not a separately executed checklist or an agent-run phone test.
 
-Real app-user request, relayed by the owner on 2026-10-13: returning to the playlist after playing
-from search or an author should not interrupt playback. The owner selected an isolated, reversible
+Real app-user request, relayed by me on 2026-10-13: returning to the playlist after playing
+from search or an author should not interrupt playback. I selected an isolated, reversible
 experiment on `feature/playback-queue-experiment` on 2026-10-18. The latest candidate passed 956
-host tests and lint. On 2026-10-19 the owner confirmed the intended behaviour and authorized
+host tests and lint. On 2026-10-19 I confirmed the intended behaviour and authorized
 integration. Normal-version cleanup passed another 956-test full gate (lint 0 errors/72 warnings),
 and the feature was merged into develop as `7cab210`. A minified normal-code APK 1.2.0 (1228) is
-prepared; the owner later reported startup, not a separate detailed checklist. Subsequent
-colleague/owner feedback distinguishes this context from a manual FIFO, raises context-position
+prepared; I later reported startup, not a separate detailed checklist. Subsequent
+a colleague's and my feedback distinguishes this context from a manual FIFO, raises context-position
 visibility and requests swipe removal. [Complete follow-up analysis](QUEUE_CONTEXT_ANALYSIS.md).
-On 2026-10-19 the owner authorized a new task branch and delegated unsettled choices to the agent,
+On 2026-10-19 I authorized a new task branch and delegated unsettled choices to the agent,
 with questions retained for evaluation after implementation. The audited analysis is the provisional
 contract. The extension is implemented on unmerged `feature/manual-playback-queue`; the first
 1011-test/lint-verified APK is intermediate. The requested second iteration is now complete:
 1013 host tests/lint and final APK 1.2.0 (1239), pending phone testing and acceptance;
-see [the audit](MANUAL_QUEUE_SECOND_ITERATION.md). On 2026-10-20 owner/app-user testing selected
+see [the audit](MANUAL_QUEUE_SECOND_ITERATION.md). On 2026-10-20 my and app users' testing selected
 the [unified-list third iteration](QUEUE_UNIFIED_LIST.md): one-shot requests, context-only Previous,
 session-only source removal, marked duplicates and shared enqueue gestures. The prior two-tab APK
 is historical, not the current test candidate. Third-iteration source `613b154` passed 1028 host
 tests/full gates and lint; minified APK 1.2.0 (1245) is ready, with phone acceptance pending.
-The later owner-selected waiting-block reorder/long-press Info follow-up passed 1037 host tests/
+The later selected waiting-block reorder/long-press Info follow-up passed 1037 host tests/
 full gates and lint; [APK 1.2.0 (1248)](QUEUE_MANUAL_REORDER.md#final-verification-and-apk) records
 that handoff. Subsequent user feedback selected animated departures, explicit Info haptics and
 on-demand Help. [Presentation source 6043902](QUEUE_PRESENTATION_POLISH.md) passed 1043 host
 tests/full gates and lint; **APK 1.2.0 (1250)** records that handoff. Further user feedback selected
 [scroll-first swipes](QUEUE_SWIPE_INTENT.md): source **f6a5ee4**, 1056 tests/full gates/lint passed,
 **APK 1.2.0 (1252)** records that unmerged handoff. Earlier handoffs remain historical.
-The owner subsequently approved [Clear queue](QUEUE_CLEAR.md) as a manual-only starting point;
+I subsequently approved [Clear queue](QUEUE_CLEAR.md) as a manual-only starting point;
 source **1aec1aa** passed 1080 tests/full gates and lint, with release **APK 1.2.0 (1255)** ready
 on the same unmerged branch. [Historical Clear handoff](QUEUE_CLEAR.md#final-verification-and-apk).
-The next owner report selected C113–C115: standalone Clear alignment, full-width manual highlight
+My next report selected C113–C115: standalone Clear alignment, full-width manual highlight
 and saved-playlist drag ownership/layering/viewport corrections. Source **aca3cd6** passed
 **1090 tests / 141 suites**, full gates and lint; **APK 1.2.0 (1258)** records that historical
 handoff. C116 then corrects auto-follow flashing; the [complete branch audit](QUEUE_BRANCH_REVIEW.md)
@@ -1278,16 +1267,16 @@ below, without creating a duplicate wishlist item.
 
 ## B44. Android Auto support — noted 2026-10-06; not scheduled
 
-Requested by a tester and relayed by the owner on 2026-10-06: add Android Auto support.
+Requested by a tester and relayed by me on 2026-10-06: add Android Auto support.
 The car-facing browsing and playback scope, requirements and implementation remain to be
 discussed. This entry records the request; it does not approve implementation.
 
 ## B43. A track's listened status — accepted and merged, 2026-10-11
 
-Raised by the owner on 2026-10-05: consider a persistent indication that a track has been
+Raised by me on 2026-10-05: consider a persistent indication that a track has been
 listened to, so it is easier to distinguish explored music from tracks still to try.
 
-On 2026-10-07 the owner identified this as user feedback being addressed and refined the scope:
+On 2026-10-07 I identified this as user feedback being addressed and refined the scope:
 five seconds of playback, a discreet indication outside the playlist, initial seeding from
 existing History, and clearing the status together with History. Random must not exclude heard
 tracks. Current History records decoder opening, not five seconds, so future qualification needs
@@ -1295,28 +1284,28 @@ an explicit rule without losing the existing History behaviour. (Since B76, 2026
 option in Random's filter, off by default.)
 
 [Task plan](PLAN_PLAYED_BEFORE.md): requirements, current-code evidence, migration/clear semantics,
-implementation stages and test criteria. The owner confirmed the remaining rules: hiding is
+implementation stages and test criteria. I confirmed the remaining rules: hiding is
 playlist-view-only, qualification is file-level within one occurrence,
-and clearing cancels that occurrence's eligibility. On 2026-10-07 the owner selected implementation as a trial of
+and clearing cancels that occurrence's eligibility. On 2026-10-07 I selected implementation as a trial of
 the user request, explicitly allowing rejection if it proves unhelpful. Technical correctness
 and user-perceived usefulness are separate acceptance criteria. Implementation is host-verified on
 `feature/played-before` (schema 22), subsequently combined with B42 (schema 23).
-On 2026-10-11 the owner confirmed the combined trial works and approved merging: retain the feature.
+On 2026-10-11 I confirmed the combined trial works and approved merging: retain the feature.
 This is overall acceptance, not a claim that every checklist case was reported individually.
 
 Follow-up user feedback relayed on 2026-10-11 (C100) revises the original strict threshold:
-five active seconds **or natural completion**, so short tracks can qualify. The owner reported
+five active seconds **or natural completion**, so short tracks can qualify. I reported
 acceptable use so far on 2026-10-08 but explicitly withheld acceptance at that time;
-the correction belongs to `feature/played-before`, as requested by the owner on 2026-10-11,
+the correction belongs to `feature/played-before`, as requested by me on 2026-10-11,
 the later combined acceptance covers B43/C100, B42 and C101. All are now on local `develop`.
 
 ## B42. Saved places / Save for later — accepted and merged, 2026-10-11
 
-Raised by the owner on 2026-10-05: bookmark an artist's folder and provide a list of saved
+Raised by me on 2026-10-05: bookmark an artist's folder and provide a list of saved
 artists/folders to return to later, without adding every track to a playlist. This is one idea,
 not separate favourites and listen-later features.
 
-On 2026-10-07 the owner identified this as user feedback being addressed and accepted saving an
+On 2026-10-07 I identified this as user feedback being addressed and accepted saving an
 exact author/game location with **Save for later**, then reopening it from **Saved places** in
 Browse. No automatic music download, duplicate bookmarks or global artist merging. B2 already
 supports jumping to the current
@@ -1328,17 +1317,17 @@ wishlist, backlog or open questions when this entry was added.
 implementation stages and test criteria. Selected on 2026-10-07 for implementation on
 `feature/saved-places`, explicitly based on the unmerged B43 candidate for a combined APK trial.
 Schema 23 implements the bookmarks; the two features remain separately reviewable.
-Implementation and full host verification are complete. On 2026-10-11 the owner accepted the
+Implementation and full host verification are complete. On 2026-10-11 I accepted the
 combined phone trial and approved merging; B42 is now on local `develop` with B43/C100 and C101.
 See [the local PR/handoff](https://github.com/przunk/protracktor/blob/2c35319cfa8b665398a36141248b45544bd68ebe/docs/PR_B42_SAVED_PLACES.md) for evidence and the trial checklist.
 
-## B41. A "Music sources" screen crediting every archive -- **noted 2026-10-01, the owner: "ok"; BUILT and merged 2026-10-02; checked on the phone by the owner**
+## B41. A "Music sources" screen crediting every archive -- **noted 2026-10-01, agreed; BUILT and merged 2026-10-02; checked on the phone by me**
 
-*Claude and the owner, 2026-10-01, asked whether the right people are credited in the app.* Not
+*Asked on 2026-10-01: are the right people credited in the app?* Not
 quite: the archives are named where they are used (the catalogue list, "SID song lengths (HVSC, via
 DeepSID)", "(songdb)") and a shared tune carries its archive's address, but nothing thanks them in
 one place, the Open-source licences screen lists code only, and the web page credits nobody.
-DeepSID's author asked for a credit or a link, and the owner promised one.
+DeepSID is owed a credit or a link too, as I promised.
 
 A **Music sources** screen in Settings beside the licences, in the app and on the page: each source
 with its name, one sentence of what it gives, and a link (icon and label) -- Modland, ASMA, The Mod
@@ -1362,16 +1351,16 @@ one core on a phone, nothing that breaks. A small map by subsong would keep them
 file is open; the learnt-lengths store (A50) could keep them across plays, as it does for UADE.
 Worth it only if someone notices.
 
-## B39. Screenshots made and checked without a phone — **noted 2026-09-26, the owner: "worth adding"; BUILT and merged 2026-09-30; the slim Stop confirmed on the phone**
+## B39. Screenshots made and checked without a phone — **noted 2026-09-26, agreed; BUILT and merged 2026-09-30; the slim Stop confirmed on the phone**
 
-The owner asked whether I can make screenshots myself and look at them, as Kratkoza does (read with
-his leave, 2026-09-26). Kratkoza renders Compose screens in JVM tests through **Robolectric** with
-native graphics (`@GraphicsMode(NATIVE)`, a size such as `w360dp-h800dp-xhdpi`), draws the window's
-view straight onto a bitmap and writes a PNG -- no emulator. I can read the PNGs, so a layout that
+I asked whether the agent can make screenshots and look at them without a phone. It can: Compose
+screens can be drawn in JVM tests through **Robolectric** with
+native graphics (`@GraphicsMode(NATIVE)`, a size such as `w360dp-h800dp-xhdpi`), which draws the window's
+view straight onto a bitmap and writes a PNG -- no emulator. The agent can read the PNGs, so a layout that
 does not fit, a label cut short or a dimming that does not dim is caught before an APK goes out.
 
 What it would take here: **Robolectric and Compose `ui-test` as test-only dependencies** (nothing in
-the APK; the owner agreed they are worth adding), a small render helper copied in rather than shared,
+the APK; I agreed they are worth adding), a small render helper copied in rather than shared,
 and first screens -- the row menu with its dimming, History's pager, both themes, both languages.
 Limits: a dropdown menu is a separate window, which drawing the main view misses, so the render has
 to draw the popups too; fonts and dynamic colour may differ from a phone; the page is not covered (a
@@ -1387,13 +1376,13 @@ bitmap. `CaptureProbeTest` proves real pixels come back; `ScreensTest` draws pie
 70 s to about 400 s, and pictures are wanted when a screen changes; the three pictures take about
 five minutes. Two things learnt on the first pictures: a Material `Surface` draws through a layer of
 its own, which drawing the view onto a bitmap leaves out, so the pictures give the background and
-text colour a screen gets without one; and the first real use -- the scan's Stop, which the owner
+text colour a screen gets without one; and the first real use -- the scan's Stop, which I
 called narrow and tall -- showed the full pill standing twice the height of the bar beside it, and
 the top bar's slim pill fits.
 
-## B38. Pairing on the public page — **noted 2026-09-25, later: the owner accepts no pairing on GitHub Pages for now**
+## B38. Pairing on the public page — **noted 2026-09-25, later: I accept no pairing on GitHub Pages for now**
 
-The owner asked why the public copy (https://przunk.github.io/Protracktor/) has no pairing, and
+I asked why the public copy (https://przunk.github.io/Protracktor/) has no pairing, and
 whether a static page can pair at all. **Why not:** pairing is `serve-web.mjs` relaying between the
 phone and the page, a running process; GitHub Pages serves files only. And what the phone sends
 passes through that process -- today only ever one the user runs.
@@ -1413,12 +1402,12 @@ What exists without a server of ours:
 
 **Or a server of our own** -- a small VPS (1 vCPU, 512 MB-1 GB, EU, about 5 EUR a month) and a
 domain, Caddy with Let's Encrypt in front of `serve-web.mjs`, long polls held 25 s and bodies up to
-about 11 MB allowed through. **Consequence to settle first:** phones pairing with the owner's server
+about 11 MB allowed through. **Consequence to settle first:** phones pairing with my server
 put what they send through it, so the privacy policy and Play's Data safety answers would change.
 
 Decided 2026-09-25: later; the public copy stays without pairing, and nothing changes.
 
-## B37. Google Cast and AirPlay — **noted 2026-09-23, not planned: the owner asked whether it can be done and whether it is worth it**
+## B37. Google Cast and AirPlay — **noted 2026-09-23, not planned: I asked whether it can be done and whether it is worth it**
 
 **AirPlay: no.** A closed Apple protocol with no official SDK for Android; what exists are
 unofficial reimplementations, with the legal and breakage risk that comes with them.
@@ -1443,10 +1432,9 @@ proven with a plain URL in a browser, then the SDK.
 **2026-12-28:** a trial found a length for 460 of 494 NES tunes, 127 of them by a proven loop. The plan, with what is to be
 decided first, is `docs/PLAN_LENGTHS.md`. I decided the same day not to build it for now.
 
-Raised by the owner on 2026-09-22, after asking whether NSF could have lengths and a seek bar:
-*"a project of our own metadata. We already have the engines; we only need to measure every tune
-and store the results. It could run in the background for 72 hours from a script if it takes that
-long."*
+Raised by me on 2026-09-22, after asking whether NSF could have lengths and a seek bar:
+a project of our own metadata. The engines are there already, so it takes measuring every tune and storing the
+results, from a script that may run in the background for days.
 
 **Why it is needed.** NSF has nowhere to store a length, songdb does not cover it (checked on two
 Modland files), and HVSC is the C64's only. What exists elsewhere is scattered: NSFe collections as
@@ -1474,7 +1462,7 @@ for the Amiga -- its end codes `l` and `p` are detected loops.
 4. the table committed and downloaded by both players with the song metadata, under the same tick;
 5. its licence and provenance written down: our own measurements of files, not anybody's list.
 
-**Beyond NSF, and in what order — agreed 2026-09-22.** The owner asked whether the database should
+**Beyond NSF, and in what order — agreed 2026-09-22.** I asked whether the database should
 cover every format that lacks a length, not only NSF. Where lengths come from today: libopenmpt
 computes them for tracker modules; songdb covers much of UADE's Amiga formats; HVSC keeps its own
 song lengths for SID (whether the app already reads them is **not checked**); SNDH, SAP and VGM carry
@@ -1500,7 +1488,7 @@ length when it plays, and a looping one a seek bar up to the fallback length, sh
 
 ## B35. Old files' text as Central European, as a setting — **not planned, 2026-09-21**
 
-Raised by the owner on 2026-09-21: `Fasttracker 2/Jakim/studium falszu.xm` shows "Studium Fa³szu".
+Raised by me on 2026-09-21: `Fasttracker 2/Jakim/studium falszu.xm` shows "Studium Fa³szu".
 The title holds `0xB3`, which is `ł` in Windows-1250 and ISO-8859-2 (Polish Windows) and `³` in
 Windows-1252, the encoding libopenmpt reads a FastTracker 2 XM in. The file does not say which, and
 the same byte is a different letter in a Polish title and a German one, so no rule can tell them
@@ -1509,7 +1497,7 @@ apart without guessing the language — and switching everyone to Central Europe
 
 The option, if it is ever wanted: a setting, *Old file text: Western / Central European*, default
 Western, applied where the engine and the libopenmpt patch choose ISO-8859-1 / Windows-1252 today
-(`docs/STATUS.md` C79). **The owner's decision, 2026-09-21: not to be built; kept as an option.**
+(`docs/STATUS.md` C79). **My decision, 2026-09-21: not to be built; kept as an option.**
 
 ## B32. A row being fetched breathes — DONE 2026-09-14
 
@@ -1525,7 +1513,7 @@ times a second, so the recomposition the screen is careful about is not disturbe
 ## B34. Hiding the file extension in a name, as a setting — **shelved, 2026-09-18**
 
 **Do not build it, and do not bring it up.** Not in a round's plan, not as a suggestion beside a
-related change, not as "while we are in this file anyway". If it is ever wanted the owner will say
+related change, not as "while we are in this file anyway". If it is ever wanted I will say
 so; until then this entry exists to answer the question, not to keep asking it.
 
 The reasoning below is kept because it is the useful part — it says what any future version would
@@ -1902,17 +1890,17 @@ and merged as **3bc5a98**, together with pending-only grips and long-press Info.
 reordering, storage deletion or new folder/header gesture is selected. Earlier proposals below
 retain historical context; [integration](QUEUE_BRANCH_REVIEW.md#acceptance-and-integration--2026-10-21).
 
-**Updated owner/app-user request, 2026-10-20:** right swipe adds a manual copy from every track
+**Updated my and app users' request, 2026-10-20:** right swipe adds a manual copy from every track
 list; the unified context/queue also supports left swipe removal of either occurrence origin,
 without editing source storage. Red/green reveals include icon/text, Undo restores rows without
 rewinding audio, and accessibility equivalents remain. Source-row reordering is excluded.
-The owner additionally selected drag reordering only within waiting manual rows and Info on
+I additionally selected drag reordering only within waiting manual rows and Info on
 long-press; [follow-up](QUEUE_MANUAL_REORDER.md).
 [Third-iteration contract and evidence](QUEUE_UNIFIED_LIST.md); new phone acceptance is pending.
 
 **Historical request, 2026-10-19:** swipe to remove a pending occurrence from the experimental
 manual queue. This does not select a gesture for ordinary playlist, context, Browse or Search
-rows. The owner subsequently authorized implementation with agent-selected details: pending-only
+rows. I subsequently authorized implementation with agent-selected details: pending-only
 end-to-start swipe, Material threshold, short snackbar Undo and a labelled Remove equivalent.
 These are provisional choices for later evaluation, not broader source-list gestures. Reordering
 remains excluded. Pending-only swipe and visible Undo restoration are implemented on the unmerged
@@ -2296,7 +2284,7 @@ Benefits:
 - Keeps API keys private on the server backend rather than embedding them in an open-source client.
 - Fast, bandwidth-efficient downloads cached globally via Cloudflare.
 
-**Observation (owner, 2026-09-02):** In apps like ZXTune that attempt live online hierarchy browsing
+**Observation (mine, 2026-09-02):** In apps like ZXTune that attempt live online hierarchy browsing
 of The Mod Archive without a monolithic index, opening directories takes ages (each level requires
 real-time HTTP fetches and remote scraping). Full offline index caching (Variant 3) is therefore
 **necessary** rather than optional if directory-based browsing of The Mod Archive is to be usable and
@@ -2394,8 +2382,8 @@ Cheap: `played_at` is already stored, to the millisecond. What needs deciding is
 grouping the list under day headings may be better than putting a timestamp on every row.
 
 **Raised again 2026-09-03**, and it is what history is for: asked whether
-replaying should reorder the list (`docs/BACKLOG.md` A18) the answer was no, and *"what I care about more
-is the date and time in history."*
+replaying should reorder the list (`docs/BACKLOG.md` A18) the answer was no: the date
+and time in History matter more.
 
 **Built** with `DateUtils.getRelativeDateTimeString`, so it reads "yesterday, 21:14" while that is
 useful and becomes a date when it is not — and is translated by the system into languages this
@@ -2498,9 +2486,9 @@ did not survive it. Left standing rather than edited, because the plan explains 
 The plan also finds that five of the seven hosts we fetch from already permit a browser to read them
 directly, which was expected to be the wall and is not. It remains a wish; nothing is decided.
 
-**And the account may not be needed at all** — `docs/PLAN_HANDOFF.md`, 2026-09-08, written after the
-owner said what the wish was actually for: *play it in a browser at work, and be able to send music
-to it from the phone, ideally with shallow pairing and no accounts.* What has to cross is a
+**And the account may not be needed at all** — `docs/PLAN_HANDOFF.md`, 2026-09-08, written after I
+explained what the wish was for: playing in a browser, with music sent to it from the phone, ideally
+with light pairing and no accounts. What has to cross is a
 **pointer, not a sound**: a fifty-track playlist is 1,992 characters compressed into a URL fragment,
 against a megabyte of audio, and the browser may fetch the audio itself. So the first useful step has
 no server in it at all, and the account this entry is named after turns out to be a thing the phone
@@ -2514,21 +2502,21 @@ Strongly separated tracker channels can be uncomfortable on headphones. The orig
 suggested stereo narrowing/mono mixing in the common render callback, beside gain. A phone-speaker
 explanation previously suggested here was not established by a supplied device/track example.
 
-Real app-user feedback, relayed by the owner on 2026-10-13: music perceived in one ear should
+Real app-user feedback, relayed by me on 2026-10-13: music perceived in one ear should
 be mixed so it can be heard in both. This renews the existing B6 request. No example track,
 decoder, device, headphones or installed build was supplied, so a decoder/output fault or
 the cause of that channel separation has not been established.
 
-The owner also raised a possible headphone-processing mode, mentioning Dolby Headphones as
+I also raised a possible headphone-processing mode, mentioning Dolby Headphones as
 a direction to explore. This is an optional idea, not an approved named mode or a selected
 implementation. Discuss stereo narrowing, mono downmix and headphone crossfeed separately,
 including the default, strength control, supported playback paths and actual listening tests.
 See [Q14](OPEN_QUESTIONS.md#q14--stereo-mixing-and-headphone-mode).
-**Owner selection, 2026-10-13:** test three modes in Android Settings, not a slider. Work is on
+**My selection, 2026-10-13:** test three modes in Android Settings, not a slider. Work is on
 `feature/stereo-mix-modes`: Original (default), Narrow (50% width for this trial) and Mono.
 The choice is global and remembered, applied live and before new playback through common output
 processing, including MP3. Narrow strength and the unchanged default are agent trial assumptions.
-Crossfeed/Dolby, web and exported/shared audio processing are outside this trial. The owner can
+Crossfeed/Dolby, web and exported/shared audio processing are outside this trial. I can
 revise the trial after longer-term use. Positive feedback after the APK handoff was followed by
 explicit merge approval on 2026-10-13; the three modes are now on develop.
 [Trial plan and evidence](PLAN_STEREO_MIX.md). Installed build/device details and individual
@@ -2555,7 +2543,7 @@ per-channel VU driven by the render callback) rather than the "stiff" one being 
 
 *Spotted as a duplicate on 2026-09-02, correctly.*
 
-This and `docs/BACKLOG.md` A7 are one item under two names: I raised it here as a wish on 2026-08-31
+This and `docs/BACKLOG.md` A7 are one item under two names: it was raised here as a wish on 2026-08-31
 and it became agreed work as A7 the next day, without anyone striking the wish. **A7 is the live
 one**, and it carries what this entry said — that these archives are how people actually get this
 music, and streaming straight from them removes the "download and unpack it yourself" step.

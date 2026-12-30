@@ -1,5 +1,8 @@
 # Unified playback list — third iteration
 
+> **A record, not the current state.** Last worked on 2026-11-08. What holds now is in [Status](STATUS.md) and
+> [Architecture](ARCHITECTURE.md). "The owner" below is me, the author of the project.
+
 Integration update, 2026-10-21: the full trial is accepted after phone testing and merged as
 **3bc5a98**, including the later Clear/reorder/presentation corrections.
 [Acceptance record](QUEUE_BRANCH_REVIEW.md#acceptance-and-integration--2026-10-21).
@@ -212,7 +215,7 @@ The final forced `./scripts/test-protracktor.sh --really` completed in **511 s**
   report: all 72 warnings are unchanged (line positions are not part of that comparison).
 
 Minified release APK, automatically signed with the same public test certificate:
-[protracktor-release-1.2.0-1245-613b154-20261020-182237.apk](../dist/protracktor-release-1.2.0-1245-613b154-20261020-182237.apk).
+protracktor-release-1.2.0-1245-613b154-20261020-182237.apk.
 Built in **142.8 s** (bounded runner), **11,878,271 bytes**.
 SHA-256: `08ae9164d7ec925944470f8da21ca1b50ccffba8c2c2711c3e5d2056cfb74b0c`.
 

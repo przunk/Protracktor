@@ -52,7 +52,7 @@ are unchanged. Existing APK identity remains 1.4.0 (1434), source 2794a1db.
 
 `feature/amp-catalogue` defaults its persistent AMP switch on for private testing. Build its
 minified test-signed APK with the normal `scripts/build-release.sh`; do not run a store release,
-merge it or publish it before AMP maintainer permission and the owner's phone acceptance.
+merge it or publish it before AMP maintainer permission and my phone acceptance.
 After the 2026-10-26 rebase the trial inherits release name **1.4.0** from develop; versionCode
 remains commit-derived and schema remains 23. The original **1.2.0 (1221)** APK retains its
 historical identity. No new APK was built as part of the rebase.
@@ -246,9 +246,9 @@ afternoon.
 Gradle does not select upload signing properties for that build. The APK remains the release
 variant with R8/resource shrinking, signed using the existing local debug/test certificate.
 It is installable but not for Play publication. This implements the workspace's separation of
-agent-built test APKs from owner-signed AABs; it does not change the AAB signing workflow below.
+agent-built test APKs from the AABs I sign; it does not change the AAB signing workflow below.
 
-The following credentials configure the **owner's store build**, not that test-APK script.
+The following credentials configure **my store build**, not that test-APK script.
 Release signing credentials never live in this repository. Put them in `~/.gradle/gradle.properties`:
 
 ```properties
@@ -276,7 +276,7 @@ is otherwise invisible until an upload is rejected.
 ./scripts/release.sh 0.7.0             # do it
 ```
 
-Written 2026-09-21 on the owner's request, so a release is one command run from his terminal;
+Written 2026-09-21 on my request, so a release is one command run from my terminal;
 changed 2026-10-01 to release from `master` (below). Run on `develop` for a release, or on a
 `hotfix/<name>` branch for a hotfix. It does, in order and stopping at the first failure: the tree
 (on one of those, clean, tag free, version newer, `master` able to fast-forward), the release notes
@@ -295,7 +295,7 @@ exists; the script goes back to the branch and prints how to finish from the tag
 **`./scripts/check-release.sh`** runs `release.sh` for real in disposable repositories, builds stubbed and
 a throwaway key: a release, `--check`, a failed bundle, a hotfix, a hotfix that conflicts with
 `develop`, and the refusals. Run it after changing `release.sh`. Verified by making the release merge
-instead of fast-forward: four checks failed. **First real run: 1.0.0, 2026-10-02** -- the owner's keystore,
+instead of fast-forward: four checks failed. **First real run: 1.0.0, 2026-10-02** -- my keystore,
 `master` fast-forwarded onto `v1.0.0` with no merge commit, `develop` one evidence commit ahead,
 the bundle's SHA-256 matching the one recorded.
 
@@ -342,13 +342,13 @@ not deleted or committed, so normal compilation does not dirty a release checkou
 
 `python3 scripts/check-test-runner.py` verifies deadlines/concise output/log retention/signals/scoped cleanup.
 `bash scripts/check-release.sh` verifies Git-flow transitions with real working scripts, fixed
-fixture versions, stub builds and a throwaway signer; neither touches release refs or owner keys
+fixture versions, stub builds and a throwaway signer; neither touches release refs or my keys
 in this checkout. Both are part of the full gate. Failure, timeout and Ctrl+C must stop before the
 release-version commit, master movement and tag. [Analysis and actual verification](https://github.com/przunk/protracktor/blob/2c35319cfa8b665398a36141248b45544bd68ebe/docs/PR_RELEASE_TEST_RUNNER.md).
 
 ### Releasing from `master` — decided 2026-10-01, from the first release after the public launch
 
-*The owner, 2026-10-01: `master` is the release point. `develop` goes on; a release is `master`
+*My decision, 2026-10-01: `master` is the release point. `develop` goes on; a release is `master`
 brought level with `develop`, a tag on `master`, and the build made from it. `release.sh` does all of
 this; the commands below are what it runs, for reading and for a release by hand. The workspace-wide
 rules (`/mnt/workspace/AGENTS.md` §5 and §11) say the same since 2026-10-03.*
@@ -455,21 +455,21 @@ the remote URL, not in a credential store. Default is the current branch.
 A rejected non-fast-forward means history was rewritten locally; `PROTRACKTOR_FORCE_PUSH=1`
 re-pushes with `--force-with-lease`, which still refuses if the remote moved since the last fetch.
 
-Pushing is the owner's action. Agents do not hold tokens (AGENTS.md §3).
+Pushing is my action. Agents do not hold tokens (AGENTS.md §3).
 
 ## Notes
 
-There is no emulator in this environment. Nothing about on-screen behaviour is confirmed until the
-owner installs the APK on a phone. A build that compiles proves the build, and nothing else.
+There is no emulator in this environment. Nothing about on-screen behaviour is confirmed until
+I install the APK on a phone. A build that compiles proves the build, and nothing else.
 
 ## Versions
 
 ### Historical QUEUE trial exception — 2026-10-18 to 2026-10-19
 
-The owner approved pinning **only test-signed APKs** on `feature/playback-queue-experiment` to
+I approved pinning **only test-signed APKs** on `feature/playback-queue-experiment` to
 versionCode **1221**, matching the already supplied AMP APK. `build-release.sh` selects the existing
 `protracktorTestApk=true` path; normal Gradle builds and AAB configuration still use the commit
-count. VersionName remained 1.2.0. This exception ended with the owner's merge authorization on
+count. VersionName remained 1.2.0. This exception ended with my merge authorization on
 2026-10-19; it has been removed before integration. All new APKs again use the commit count.
 The test-APK flag now selects only test signing, not a different versionCode.
 Different QUEUE builds share the code, so identify them by SHA/timestamp, not Settings' code alone.
@@ -505,7 +505,7 @@ going to a store.
 | **minor** — 0.**4**.0 | a released round of new capabilities |
 | **major** — **1**.0.0 | reserved for "publishable" |
 
-Owner decision, **2026-10-15**: bump **only during the release procedure**, not at a test APK
+My decision, **2026-10-15**: bump **only during the release procedure**, not at a test APK
 handoff, feature/fix commit or merge. This supersedes the previous handoff-bump wording. Between
 releases the literal remains the latest prepared release's version. Test APKs are identified by
 their Git-derived versionCode and source SHA, plus timestamp/dirty marker in the filename.

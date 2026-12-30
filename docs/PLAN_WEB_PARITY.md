@@ -5,6 +5,9 @@ SPDX-License-Identifier: GPL-3.0-or-later
 
 # The page catches up with the APK
 
+> **A record, not the current state.** Last worked on 2026-11-01. What holds now is in [Status](STATUS.md) and
+> [Architecture](ARCHITECTURE.md). "The owner" below is me, the author of the project.
+
 For current implementation and remaining verification, use the
 [WEB implementation ledger](WEB_IMPLEMENTATION.md), [browser trial](WEB_PARITY_CHECKLIST.md)
 and [Status](STATUS.md). The [comparison dated 2026-10-26](WEB_ANDROID_PARITY_2026-10-26.md)
@@ -16,8 +19,8 @@ not a current backlog.
 **Done 2026-09-22: W1–W11 merged to `develop`, checked by the owner in a browser. W6 and W7 (Polish,
 a light theme) remain for after the public launch, as decided (W-D3).**
 
-*Asked for on 2026-09-22: "bring the web version up to the APK's state; write down what went into
-the APK since the web last changed, and prepare a stage."* Written before any code. `docs/BACKLOG.md`
+*Asked for on 2026-09-22: bring the web version up to the APK's state, starting from a list of what went into
+the APK since the web last changed.* Written before any code. `docs/BACKLOG.md`
 A57 is the entry; the decisions W-D1 to W-D3 are the owner's, each with a recommendation.
 
 **Decided 2026-09-22: W-D1, W-D2 and W-D3 as recommended**, the owner approving all three; W1–W3
@@ -160,8 +163,8 @@ takes is measured in a real browser before it is offered, and shown in Settings 
 
 ## Second part — Browse, Back, storage, first run (asked 2026-09-22)
 
-*The owner, after W1–W5: "align the icons in Browse with the APK (state, icons, sections), align what
-Back does after More from this author, and the others we fixed lately."* Read against the app on
+*Asked for after W1–W5: align Browse's icons with the APK (state, icons, sections), what Back does after
+More from this author, and the other recent corrections.* Read against the app on
 2026-09-22; the page's Browse is one flat list today, where the app has had domains, held-state
 icons and grouped downloads since 2026-09-21.
 

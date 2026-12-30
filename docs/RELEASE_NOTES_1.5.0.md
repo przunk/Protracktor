@@ -1,5 +1,8 @@
 # Protracktor 1.5.0 — release notes
 
+> **A record, not the current state.** Last worked on 2026-11-03. What holds now is in [Status](STATUS.md) and
+> [Architecture](ARCHITECTURE.md). "The owner" below is me, the author of the project.
+
 Prepared 2026-11-01; updated 2026-11-03. Scope: development since `v1.4.0`, including floating
 controls and AMP. A signed AAB **1.5.0 (1439)** is prepared from **v1.5.0 / b1bd8632**. Upload to
 Play Console is confirmed on 2026-11-02; public release refs were verified on GitHub on 2026-11-03.

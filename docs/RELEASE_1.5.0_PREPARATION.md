@@ -1,5 +1,8 @@
 # Release 1.5.0 preparation
 
+> **A record, not the current state.** Last worked on 2026-11-23. What holds now is in [Status](STATUS.md) and
+> [Architecture](ARCHITECTURE.md). "The owner" below is me, the author of the project.
+
 Selected 2026-11-01. Updated 2026-11-03: the signed AAB was uploaded to Play Console on 2026-11-02,
 and the release refs have been verified publicly on GitHub. A GitHub APK intermediate is prepared;
 final signing and GitHub publication remain pending. Availability to testers and Play publication
@@ -42,7 +45,7 @@ Signing then failed; develop and master already contained the version commit. Th
 manual retry ran `scripts/build-bundle.sh` from the unchanged tag, taking a reported **17 s**.
 The complete release procedure was not restarted and the tag was not moved or recreated.
 
-[AAB 1.5.0 (1439)](../dist/protracktor-1.5.0-1439.aab) is **22,398,574 bytes**, SHA-256
+AAB 1.5.0 (1439) is **22,398,574 bytes**, SHA-256
 `7986ebc27ee099dd11813c2b5089b2639a4791e7cbbb2ec214469926438f0a75`.
 Agent-run inspection confirms the size/hash, ZIP integrity and JAR signature. Its public
 certificate fingerprint matches previous releases. The only source change from the accepted
@@ -165,7 +168,7 @@ develop integration or released. Later documentation commits do not relabel this
 | Actual-ESM WEB page | **1,396 assertions** |
 | Real WASM engine | **57 checks**; other PCM/worklet, native audio, packaging, storage, icon, PWA and server stages pass |
 | Fresh lint | **0 errors / 82 warnings**, **132.3 s** |
-| Minified test-signed release APK | [APK 1.4.0 (1432)](../dist/protracktor-release-1.4.0-1432-8a2ca43e-20261101-232154.apk); **12,093,731 bytes**, built in **175 s** |
+| Minified test-signed release APK | APK 1.4.0 (1432); **12,093,731 bytes**, built in **175 s** |
 | APK inspection | Non-debuggable, embedded source/version match, ZIP CRCs, three native ABIs and 16 KB ZIP alignment verified; AMP/overlay host retained by R8 and AMP credit packaged |
 | Source consistency | **844 tracked inputs** match across verification and packaging |
 | Phone behaviour | **Unchecked** for this combined candidate; historical trials retain their original scope |
@@ -225,7 +228,7 @@ keeps its independent saved default-Off switch. The earlier 1432 APK remains his
 | WEB and engine | **1,396 actual-ESM page assertions**, **57 engine checks**, all other companion stages pass |
 | Fresh lint | **0 errors / 81 warnings**, **118.7 s** |
 | Disabled build | Actual false constant: **12 tests / eight suites**, zero failures/errors/skips; broken re-enable clamp fails |
-| Minified test-signed release | [APK 1.4.0 (1434)](../dist/protracktor-release-1.4.0-1434-2794a1db-20261102-001444.apk); **12,087,871 bytes**, built in **168 s** |
+| Minified test-signed release | APK 1.4.0 (1434); **12,087,871 bytes**, built in **168 s** |
 | Artifact inspection | Non-debuggable; version/source/test signature, ZIP CRCs, three ABIs and 16 KB ZIP alignment verified; AMP/overlay host retained by R8 |
 | AMP control removal | No settings_amp resources or amp_enabled preference key in DEX; packaged credit and privacy exactly match their sources |
 | Source consistency | All **845 tracked inputs** match verification/packaging |

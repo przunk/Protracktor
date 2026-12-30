@@ -1,5 +1,8 @@
 # C118: live playback History
 
+> **A record, not the current state.** Last worked on 2026-11-23. What holds now is in [Status](STATUS.md) and
+> [Architecture](ARCHITECTURE.md). "The owner" below is me, the author of the project.
+
 Selected: **2026-10-31**. Branch: `fix/history-live-updates`, from develop `0cd80c1`.
 The original user report is retained in [Status](STATUS.md#c118-history-does-not-show-newly-recorded-plays-while-the-view-remains-open).
 
@@ -83,7 +86,7 @@ executes in **376.8 s**. All **85** gate phases pass, including **1368** page as
 Existing JDK17 with the process-local C1 verification configuration is retained.
 
 Minified, test-signed release **1.4.0 (1403)** builds in **98 s**:
-[protracktor-release-1.4.0-1403-5a0b4a6-20261031-220709.apk](../dist/protracktor-release-1.4.0-1403-5a0b4a6-20261031-220709.apk),
+protracktor-release-1.4.0-1403-5a0b4a6-20261031-220709.apk,
 **11,979,371 bytes**, SHA-256
 `53b2272d345afc78c4eda28d3fcfbbf2eb0ef712db7ebf7c0777b70dd6be8cab`.
 Independent checks confirm package/version, non-debuggable release, signature with the test

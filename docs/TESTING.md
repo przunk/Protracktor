@@ -501,7 +501,7 @@ initially still failed, with stale cache suspected. Browser/device, per-file res
 state were not supplied. Cache activation in the normal session and the other checks below
 remain pending; the private-window result does not establish those outcomes.
 
-Use [the corrected web test bundle](../dist/protracktor-web-20261026-224832.tar.gz), source
+Use the corrected web test bundle, source
 `3bfa0ea`. For an installed PWA, close its windows and reopen after updating the files so its
 new worker can activate, preserving existing app data. Open title-bearing links or saved entries for Modland's
 `Spectrum/Pro Tracker 3/Mr. Beeper/african.pt3` and ASMA's
@@ -604,7 +604,7 @@ composition over Google Maps or behaviour on an actual navigation device.
 The branch changes the target from -23 to -18 LUFS while preserving boost caps and sample-peak
 protection. [Host measurements and limits](VOLUME_NORMALIZATION.md#louder-target-trial--2026-10-27-unmerged).
 Clean source fbf2958 passed 1217 tests/full gate/lint and 54 sanitized native/DSP checks.
-Minified test APK [1.4.0 (1330)](../dist/protracktor-release-1.4.0-1330-fbf2958-20261027-223550.apk)
+Minified test APK 1.4.0 (1330)
 was supplied. The overall listening result was accepted and merged as **641b875**; exact build
 and individual checklist outcomes were not separately supplied.
 
@@ -872,7 +872,7 @@ regressions on the current APK 1261 above; APK 1255 is the originally reported p
 6. Check release performance, long lists, EN/PL, large text and TalkBack on the actual phone.
 
 Host gesture/render tests are partial evidence; device timing, feel and regression acceptance
-remain unchecked until owner confirmation. No merge is authorized.
+remain unchecked until my confirmation. No merge is authorized.
 
 ## Clear queue — phone checks pending
 
@@ -920,9 +920,9 @@ APK 1250 is the previous handoff, not proof of this change.
    work afterwards; test Info haptics and the bounded manual grip drag/edge scroll as before.
 5. Try quick flicks, slow scrolling and one-handed use on the phone. The proposed start distance
    is max(24 dp, twice platform touch slop), with more than 2:1 horizontal dominance. Real-world
-   comfort needs owner testing; host gesture checks do not prove it.
+   comfort needs my testing; host gesture checks do not prove it.
 
-Clear queue is not part of APK 1252; the later owner-approved follow-up is described above.
+Clear queue is not part of APK 1252; the later approved follow-up is described above.
 
 ## Queue presentation polish — phone checks pending
 
@@ -975,7 +975,7 @@ The branch remains unmerged. [Contract and host evidence](QUEUE_MANUAL_REORDER.m
    the dock/snackbar touch area. Recheck shuffle/repeat/subsongs and the unified-list scenarios below.
 
 Report installed version/code/SHA and expected/observed results. All real device behaviour remains
-unchecked until owner testing; host gestures and compilation do not establish phone usability.
+unchecked until my testing; host gestures and compilation do not establish phone usability.
 
 ## Unified queue — third iteration, phone checks pending
 
@@ -1029,11 +1029,11 @@ uninstalling/clearing data; older AMP APK cannot ordinarily replace a higher-cod
     and stays unavailable here. C111 padding and C112 cramped dock count are explicitly deferred.
 
 Report installed code/SHA, steps and expected/observed result. Product choices/questions are in
-[the current contract](QUEUE_UNIFIED_LIST.md); no merge before the owner's acceptance.
+[the current contract](QUEUE_UNIFIED_LIST.md); no merge before my acceptance.
 
 ## Manual queue — historical second-iteration phone checklist
 
-Superseded by the unified-list checklist above after owner/app-user feedback on 2026-10-20.
+Superseded by the unified-list checklist above after my and app users' feedback on 2026-10-20.
 The following preserves the old APK's expectations, not instructions for the new implementation.
 
 Branch `feature/manual-playback-queue`. Use the final **second-iteration** artifact identified in
@@ -1082,7 +1082,7 @@ service/notification layout, gestures or usability. Product questions remain in
 ## C110 — Browse root navigation
 
 Branch `fix/browse-root-navigation`; APK **1.2.0 (1231)**, source `fa09e7a`. Artifact and host evidence are in
-[the handoff](https://github.com/przunk/protracktor/blob/2c35319cfa8b665398a36141248b45544bd68ebe/docs/PR_C110_BROWSE_ROOT_NAVIGATION.md). The owner accepted the correction on 2026-10-19;
+[the handoff](https://github.com/przunk/protracktor/blob/2c35319cfa8b665398a36141248b45544bd68ebe/docs/PR_C110_BROWSE_ROOT_NAVIGATION.md). I accepted the correction on 2026-10-19;
 merged as `7e7f242`. Individual results for every scenario below were not separately supplied;
 retain this as a regression checklist, not a claim that all items were independently certified.
 Install over the existing test-signed build without uninstalling or clearing data.
@@ -1106,13 +1106,13 @@ playback does not prove device audio output, notification/service behaviour or g
 
 ## QUEUE — accepted and merged; detailed regression checklist retained, 2026-10-19
 
-The owner confirmed the intended Queue behaviour and authorized integration on 2026-10-19.
+I confirmed the intended Queue behaviour and authorized integration on 2026-10-19.
 Individual checklist results and the installed build ID were not separately supplied; keep this
 list for regression testing rather than treating every item as independently certified.
 Merged into develop as `7cab210`, with a tree equal to tested source `069b238` (956 host tests;
 lint 0 errors/72 warnings). Accepted baseline's minified normal-code APK:
 `dist/protracktor-release-1.2.0-1228-7cab210-20261019-220200.apk`.
-The artifact/signature/version are verified. The owner reported startup, not individual results
+The artifact/signature/version are verified. I reported startup, not individual results
 for the detailed phone checklist below.
 Previous code-1221 artifacts remain historical. Installing this higher-code build prevents ordinary
 replacement by the old code-1221 AMP APK. AMP integration is deferred. Do not uninstall or clear storage.
@@ -1156,12 +1156,12 @@ replacement by the old code-1221 AMP APK. AMP integration is deferred. Do not un
 Report installed artifact/SHA, steps and expected/observed results. Compilation, host UI tests
 and signing checks do not establish device audio/gesture behaviour. [Experiment](QUEUE_EXPERIMENT.md).
 
-## AMP isolated trial — positive owner test, 2026-10-18
+## AMP isolated trial — positive my test, 2026-10-18
 
 Only install the APK from `feature/amp-catalogue`; this feature is not approved for merge or
-publication. **The owner tested AMP and reported that it works well on 2026-10-18.** Individual
+publication. **I tested AMP and reported that it works well on 2026-10-18.** Individual
 results were not supplied, so the checklist below remains a reference for detailed checks,
-not a record that every scenario passed. Maintainer permission and owner merge authorization
+not a record that every scenario passed. Maintainer permission and my merge authorization
 remain pending.
 
 1. In **Settings → Online catalogues**, find **AMP catalogue (experimental)**. Its initial value is on;
@@ -1214,7 +1214,7 @@ is written down so it is the same list every time rather than whatever anybody r
 ## Browse/download stability trial — 2026-10-16
 
 Branch `fix/browse-download-stability`; APK **1.2.0 (1214)**, source `f32e6cc`.
-Merged into develop on 2026-10-18 at the owner's request; this is not phone acceptance.
+Merged into develop on 2026-10-18 at my request; this is not phone acceptance.
 Exact identity and successful 929-test/lint host results are recorded in
 [the handoff](https://github.com/przunk/protracktor/blob/2c35319cfa8b665398a36141248b45544bd68ebe/docs/PR_BROWSE_DOWNLOAD_STABILITY.md). **All scenarios below are unchecked on a phone.**
 Use existing disposable/saved test playlists; do not uninstall or clear app data.
@@ -1301,11 +1301,11 @@ over what was there so that nothing stored is lost. Fifteen to twenty minutes. W
 
 A step that fails goes into `docs/STATUS.md` with the file and what was seen, before anything else.
 
-**Run by the owner, 2026-09-24,** on the C88 test build (`0.9.0-913`, the app code 0.9.1 will carry;
+**Run by me, 2026-09-24,** on the C88 test build (`0.9.0-913`, the app code 0.9.1 will carry;
 0.9.1 itself not yet tagged): **1-6, 8, 9, 11, 12 pass.** 2: some NSFs show an approximate `~2:38`,
 others an exact time -- the measured and the looping, as intended -- and the bar holds its length.
 **10** (playlists, undo, the unsaved question) passes too, the same day. **7** (first start from
-nothing) not run, by the owner's choice: it clears the phone's playlists and history.
+nothing) not run, by my choice: it clears the phone's playlists and history.
 
 ## When something was fixed, add its own check
 
@@ -1365,43 +1365,43 @@ confirmed, and two of them came back.
 
 ## Feedback record
 
-Owner decision, 2026-10-06: retain the source of actual user/tester feedback alongside reproduction
+My decision, 2026-10-06: retain the source of actual user/tester feedback alongside reproduction
 and follow-up, so the testing history can be described accurately when reapplying for Google Play
-production access. Reports below are paraphrased from the owner's messages, without personal data.
+production access. Reports below are paraphrased from my messages, without personal data.
 Detailed defect records live in `STATUS.md`; this is an index, not a second set of defect statuses.
 
 | Recorded | Source | Report | Tracking |
 | --- | --- | --- | --- |
-| 2026-10-15 | Owner feature request and decision | Filter the History list live while typing, across all entries, without replacing the active queue | B49 on `feature/history-live-search`; host evidence and pending phone checklist in `PLAN_HISTORY_SEARCH.md`; not an independently identified tester report |
-| 2026-10-15 | Owner observation and decision | History appears below the top on entry; every new visit should start at the top | C107; three actual Browse UI checks fail before correction; existing C106 branch selected explicitly, phone retest pending |
-| 2026-10-13 | Owner testing and presentation decision | During a heart save, Next and seek geometry move into its space; a second tap can skip a track. Keep the heart present; share the dock subtitle, bold title and use a flat P. Search field reported acceptable. | B48 follow-up in `STATUS.md` / `PLAN_NOTIFICATION_HEART.md`; restored 852-test gate/lint passed, 1.3.0 (1162) APK ready, phone retest pending; no inferred full B46 acceptance |
-| 2026-10-13 | Owner testing after combined B48+B46 APK handoff | Heart moves into a missing Previous slot; integrated search magnifier was changed to a labelled button; suggestions should be plain text autocomplete rather than an icon-button section | B48/B46 follow-up in `STATUS.md` and their plans; corrected 835-test gate/lint passed, replacement 1.3.0 (1158) APK ready, phone acceptance pending |
-| 2026-10-13 | App-user request after testing, relayed by owner | Add a heart action to the player notification for saving the playing track to a playlist | B48/Q16; implemented on task branch: add-only, immediately save all selected-playlist edits; combined host gate passed, phone acceptance pending |
-| 2026-10-13 | Code-review finding from 2026-10-04; safety fix selected by owner | Delayed playlist writes can overwrite another playlist; Save can hide newer edits | `STATUS.md` C103; controlled host evidence, merged with owner approval at `f4c9bf1`; no individual playlist phone results supplied |
-| 2026-10-13 | Owner observation, reproduced on headphones | Bluetooth connection stops sound; notification position advances while the app's bar stalls; seeking fails and Pause/Play restores playback | `STATUS.md` C102; four routing states owner-confirmed after trial handoff; owner-accepted and merged at `69c42a2`; exact build/device/error trace unknown |
-| 2026-10-13 | Owner request and follow-up observation | Android headset buttons appear to work; WWW buttons do not control playback | B47/C104; WWW investigation deferred; exact device/browser/build/buttons and mechanism not supplied |
-| 2026-10-13 | Owner request | Reconsider AMP (Amiga Music Preservation) as an archive candidate | Existing `BACKLOG.md` A7; `PLAN_CATALOGUES.md`; access exploration TODO |
-| 2026-10-13 | Real app-user feedback, relayed and discussed with the reporter by owner | Keep music playing when returning from search/author browsing to the playlist; explicit active queue proposed | `WISHLIST.md` B45; `OPEN_QUESTIONS.md` Q13; future behaviour change |
-| 2026-10-13 | Real app-user feedback, relayed by owner | Mix separated stereo channels so music is audible in both ears; possible headphone-processing mode raised | B6/Q14; three-mode Android trial accepted and merged at `f4d304c`; individual remaining device results not supplied |
-| 2026-10-13 | Real app-user feedback, relayed by owner | Offer recent queries when focusing search | B46/Q15; implemented on approved stacked branch: 20 queries, up to three prefix matches, immediate submission in current scope; combined host gate passed, phone acceptance pending |
-| 2026-10-06 | App user, relayed by owner | Random list/history and selection become inconsistent after selecting an earlier track, changing scope and pressing Next | `STATUS.md` C97 |
-| 2026-10-06 | Different app user, relayed by owner | Browse opens while the playlist is covered by the Random return-choice overlay | `STATUS.md` C98 |
-| 2026-10-06 | Owner testing | Random filters open with a slight lag; unavailable chips become active after about a second in an uncertain sequence | `STATUS.md` C99 |
-| 2026-10-06 | Tester, relayed by owner | Android Auto support requested | `WISHLIST.md` B44; feature request, not a defect |
+| 2026-10-15 | My feature request and decision | Filter the History list live while typing, across all entries, without replacing the active queue | B49 on `feature/history-live-search`; host evidence and pending phone checklist in `PLAN_HISTORY_SEARCH.md`; not an independently identified tester report |
+| 2026-10-15 | My observation and decision | History appears below the top on entry; every new visit should start at the top | C107; three actual Browse UI checks fail before correction; existing C106 branch selected explicitly, phone retest pending |
+| 2026-10-13 | My testing and presentation decision | During a heart save, Next and seek geometry move into its space; a second tap can skip a track. Keep the heart present; share the dock subtitle, bold title and use a flat P. Search field reported acceptable. | B48 follow-up in `STATUS.md` / `PLAN_NOTIFICATION_HEART.md`; restored 852-test gate/lint passed, 1.3.0 (1162) APK ready, phone retest pending; no inferred full B46 acceptance |
+| 2026-10-13 | My testing after combined B48+B46 APK handoff | Heart moves into a missing Previous slot; integrated search magnifier was changed to a labelled button; suggestions should be plain text autocomplete rather than an icon-button section | B48/B46 follow-up in `STATUS.md` and their plans; corrected 835-test gate/lint passed, replacement 1.3.0 (1158) APK ready, phone acceptance pending |
+| 2026-10-13 | App-user request after testing, relayed by me | Add a heart action to the player notification for saving the playing track to a playlist | B48/Q16; implemented on task branch: add-only, immediately save all selected-playlist edits; combined host gate passed, phone acceptance pending |
+| 2026-10-13 | Code-review finding from 2026-10-04; safety fix selected by me | Delayed playlist writes can overwrite another playlist; Save can hide newer edits | `STATUS.md` C103; controlled host evidence, merged with my approval at `f4c9bf1`; no individual playlist phone results supplied |
+| 2026-10-13 | My observation, reproduced on headphones | Bluetooth connection stops sound; notification position advances while the app's bar stalls; seeking fails and Pause/Play restores playback | `STATUS.md` C102; four routing states owner-confirmed after trial handoff; accepted and merged at `69c42a2`; exact build/device/error trace unknown |
+| 2026-10-13 | My request and follow-up observation | Android headset buttons appear to work; WWW buttons do not control playback | B47/C104; WWW investigation deferred; exact device/browser/build/buttons and mechanism not supplied |
+| 2026-10-13 | My request | Reconsider AMP (Amiga Music Preservation) as an archive candidate | Existing `BACKLOG.md` A7; `PLAN_CATALOGUES.md`; access exploration TODO |
+| 2026-10-13 | Real app-user feedback, relayed and discussed with the reporter by me | Keep music playing when returning from search/author browsing to the playlist; explicit active queue proposed | `WISHLIST.md` B45; `OPEN_QUESTIONS.md` Q13; future behaviour change |
+| 2026-10-13 | Real app-user feedback, relayed by me | Mix separated stereo channels so music is audible in both ears; possible headphone-processing mode raised | B6/Q14; three-mode Android trial accepted and merged at `f4d304c`; individual remaining device results not supplied |
+| 2026-10-13 | Real app-user feedback, relayed by me | Offer recent queries when focusing search | B46/Q15; implemented on approved stacked branch: 20 queries, up to three prefix matches, immediate submission in current scope; combined host gate passed, phone acceptance pending |
+| 2026-10-06 | App user, relayed by me | Random list/history and selection become inconsistent after selecting an earlier track, changing scope and pressing Next | `STATUS.md` C97 |
+| 2026-10-06 | Different app user, relayed by me | Browse opens while the playlist is covered by the Random return-choice overlay | `STATUS.md` C98 |
+| 2026-10-06 | My testing | Random filters open with a slight lag; unavailable chips become active after about a second in an uncertain sequence | `STATUS.md` C99 |
+| 2026-10-06 | Tester, relayed by me | Android Auto support requested | `WISHLIST.md` B44; feature request, not a defect |
 
-The 2026-10-13 requests are genuine user feedback according to the owner. Their exact reporter
+The 2026-10-13 requests are genuine user feedback, as I relayed it. Their exact reporter
 identities, builds, devices, occurrence dates and installation channels were not supplied;
 the record does not infer how many distinct reporters supplied them. Each tracking entry distinguishes
 selection, implementation and acceptance; a request alone is not a completed fix or retest.
 Stereo mixing renews B6 rather than creating a duplicate.
 
 The first two 2026-10-06 defects were explicitly attributed to different users; the third came
-from the owner's own tests. Do not reclassify that observation as an independent tester report.
+from my own tests. Do not reclassify that observation as an independent tester report.
 The date above is the recording date, not an independently established occurrence timestamp.
 
 ## Version-history reconciliation — validated and promoted, 2026-10-15
 
-The owner approved normalizing unpublished test-version bumps back to release baseline 1.1.0.
+I approved normalizing unpublished test-version bumps back to release baseline 1.1.0.
 63 old/new commit pairs pass tree, metadata and ordered-parent checks; commit count stays 1193.
 Three deliberate verifier mutations are rejected. The forced candidate full gate on `912122c`
 passed 910 tests/121 suites, zero failures/errors/skips, in 485 s; lint zero errors/72 warnings.
@@ -1415,7 +1415,7 @@ artifact versions and SHA values; see the [rewrite map and provenance](VERSION_H
 
 ## C108 database compatibility guard — integration approved, 2026-10-15
 
-After the trial handoff the owner authorized integration; merged at `8f3ef56`. Its tracked tree
+After the trial handoff I authorized integration; merged at `8f3ef56`. Its tracked tree
 matches approved branch `83468f4`; app/build sources match the APK and full gate below. Verified
 by source comparison, not another test/lint run or APK build. Device/Android, exact installed
 build and individual scenario results were not separately supplied. In particular, approval does
@@ -1427,7 +1427,7 @@ Trial: **1.4.1 (1190)**, clean source `2fe0311`,
 Forced full gate: 910 tests/121 suites, zero failures/errors/skips; lint zero errors/72 warnings.
 Minified release artifact and test signature checked, not phone behaviour.
 
-Code finding selected by the owner, not independent tester feedback. Host-only native SQLite
+Code finding selected by me, not independent tester feedback. Host-only native SQLite
 fixtures cover newer schema refusal/preservation and later compatible reopen; real Activity,
 Retry/Close and service entry checks also run on the host, not a phone.
 [Analysis and evidence](https://github.com/przunk/protracktor/blob/2c35319cfa8b665398a36141248b45544bd68ebe/docs/PR_C108_PRESERVE_NEWER_DATABASE.md).
@@ -1439,13 +1439,13 @@ Do not alter the phone's database version or install an old destructive binary t
 Unsupported-schema screen timing/layout on a phone remains unverified without an isolated fixture;
 normal use of this APK alone cannot prove that refusal path. Record device/build and observations.
 
-## B49 live History search — overall owner acceptance, 2026-10-15
+## B49 live History search — my overall acceptance, 2026-10-15
 
-After the trial handoff the owner reported satisfactory operation and authorized merging at
+After the trial handoff I reported satisfactory operation and authorized merging at
 `ef8cd39`. The merged tree matches accepted branch `1820c9b`; application/build sources match the
 APK and full gate below. Source comparison was run, not a new full gate or APK build. Device,
 Android, exact installed build and individual checklist outcomes were not separately supplied.
-This is overall owner acceptance; retain the following scenarios for future regression checks,
+This is my overall acceptance; retain the following scenarios for future regression checks,
 without treating them as individually confirmed or agent-run phone tests.
 
 Trial: **1.4.0 (1185)**, clean source `e4f5ccc`,
@@ -1460,11 +1460,11 @@ loading, PL/EN, retry after read failure and leave/reentry. Filtering must not i
 replace the playing queue. Selecting a result still captures the displayed page as before.
 Clear History while a filter is pending: all entries must disappear without late rows returning.
 [Contract, host evidence and full checklist](PLAN_HISTORY_SEARCH.md). Host UI/native SQLite checks
-are not phone timing or behaviour evidence; overall owner acceptance is recorded above.
+are not phone timing or behaviour evidence; my overall acceptance is recorded above.
 
-## C105–C107 — overall owner acceptance, 2026-10-15
+## C105–C107 — my overall acceptance, 2026-10-15
 
-After the combined 1.3.3 trial handoff the owner accepted the changes and authorized merging.
+After the combined 1.3.3 trial handoff I accepted the changes and authorized merging.
 C105 entered develop at `557acbb`, then C106/C107 at `d74d339`. The merged tree matches accepted
 branch `96a7298`; app/native/scripts match offered APK `ffdbd87` and the recorded 876-test full
 gate (lint 0 errors/72 warnings). These are retained source-matching results, not a new merged-head
@@ -1479,7 +1479,7 @@ It is not another independently identified tester report.
 
 ## C107 History entry scroll — pre-acceptance checklist, 2026-10-15
 
-Owner feedback, not an independently identified tester. Exact installed build/device were not
+My feedback, not an independently identified tester. Exact installed build/device were not
 separately supplied. Test a new History entry after scrolling, via Browse root/another domain and
 after closing Browse. Each visit should start at the newest row with zero offset. Page changes
 within one visit should retain their positions; the next visit resets all History page positions.
@@ -1492,7 +1492,7 @@ phone behaviour remains unverified. Earlier 1.3.2 metadata below is its historic
 
 ## C106 search ownership — pre-acceptance checklist, 2026-10-15
 
-The owner selected this repair after the C105 handoff. It is a code-review finding, not another
+I selected this repair after the C105 handoff. It is a code-review finding, not another
 independent user report. `fix/search-request-ownership` is deliberately stacked from C105
 `ad9ec54`; the previous C105 branch and 1.3.1 (1170) APK remain unchanged. A combined trial also
 contains C105, whose acceptance is still pending. Host regressions demonstrate overlapping-search,
@@ -1502,7 +1502,7 @@ clean source `a4b0a6f`; phone checks below remain pending, not inferred from com
 See [C106 evidence and phone checklist](https://github.com/przunk/protracktor/blob/2c35319cfa8b665398a36141248b45544bd68ebe/docs/PR_C106_SEARCH_REQUEST_OWNERSHIP.md) and the
 [C105 playlist checklist](https://github.com/przunk/protracktor/blob/2c35319cfa8b665398a36141248b45544bd68ebe/docs/PR_C105_LATEST_PLAYLIST_ACTIVATION.md#phone-checklist).
 
-## B48 and B46 — overall owner acceptance, 2026-10-14
+## B48 and B46 — my overall acceptance, 2026-10-14
 
 C105 subsequently received a separately selected activation fix on `fix/latest-playlist-activation`.
 Its code-review source must not be presented as independent user feedback. Full gate passed 859
@@ -1512,7 +1512,7 @@ Use the [C105 checklist](https://github.com/przunk/protracktor/blob/2c35319cfa8b
 rapid A/B/C switching, final-playlist Save/Discard/restart and notification-heart destination checks.
 No C105 phone result or merge is established by the earlier B48/B46 acceptance below.
 
-After the latest trial handoff, the owner reported no objections and authorized both merges.
+After the latest trial handoff, I reported no objections and authorized both merges.
 B48 entered develop at `61886e7`, then B46 at `7111c47`. This supersedes earlier pending tracking
 entries, not their historical defect reports. Device/Android, exact installed build and individual
 checklist outcomes were not separately supplied. The lists below remain available for further
@@ -1521,7 +1521,7 @@ checks; no agent-run SystemUI/phone tests are claimed. Sources match the offered
 
 ## Stable B48 notification — pre-acceptance APK handoff, 2026-10-14
 
-The owner's save-state report and approved presentation are recorded above. The 1.3.0 (1158)
+My save-state report and approved presentation are recorded above. The 1.3.0 (1158)
 APK below is superseded by this follow-up. Install the replacement without uninstalling or clearing
 data: `dist/protracktor-release-1.3.0-1162-ea04525-20261014-001502.apk`, **1.3.0 (1162)**,
 clean source `ea04525`. The restored forced gate passed 852 tests/115 suites, lint 0 errors/72 warnings.
@@ -1541,24 +1541,24 @@ clean source `f289863`. The corrected forced gate passes 835 tests/112 suites, l
 warnings. [Version/hash/test-signature checks](STATUS.md) establish the artifact, not installation,
 keyboard behaviour or SystemUI layout. First check the integrated magnifier and text-only dropdown,
 then heart placement with Previous absent/present and Next absent; these were the earlier checks.
-The owner-reported original defects are recorded above. Corrected phone acceptance is still
-pending; the owner's later save-state report above is its observed defect. No merge, push or
+The reported original defects are recorded above. Corrected phone acceptance is still
+pending; my later save-state report above is its observed defect. No merge, push or
 Play-track outcome is implied.
 
-## Earlier combined B48+B46 APK — superseded after owner feedback, 2026-10-13
+## Earlier combined B48+B46 APK — superseded after my feedback, 2026-10-13
 
 The earlier offered minified release was:
 `dist/protracktor-release-1.3.0-1154-1452309-20261013-224501.apk`, **1.3.0 (1154)**,
 clean source `1452309`. [Artifact checks](STATUS.md) confirm its version/test signature, not actual
 installation or phone behaviour. The earlier `9583569` APK lacks the in-app-language correction
-and is also superseded. The owner subsequently reported layout/style defects; neither APK is the
+and is also superseded. I subsequently reported layout/style defects; neither APK is the
 corrected trial. Record the replacement's installed build/device/Android and observed results
 before approving either branch. No merge or Play-track activity is implied.
 
-## B46 recent searches — owner accepted and merged; remaining device checks
+## B46 recent searches — accepted and merged; remaining device checks
 
-Branch: `feature/recent-search-suggestions`, stacked on B48 with owner approval.
-[Contract and host evidence](PLAN_RECENT_SEARCHES.md). The owner's original presentation feedback
+Branch: `feature/recent-search-suggestions`, stacked on B48 with my approval.
+[Contract and host evidence](PLAN_RECENT_SEARCHES.md). My original presentation feedback
 is recorded above, followed by acceptance of the field's appearance. Individual search-history
 and restart checks still need their own reported outcomes; source code is unchanged in this trial.
 
@@ -1579,9 +1579,9 @@ and restart checks still need their own reported outcomes; source code is unchan
    result-list space. Report installed build/device/Android and the actual scenario outcome.
 5. Run B48 below and the previously accepted stereo/Bluetooth scenarios on the same APK.
 
-## B48 notification heart — owner accepted and merged; remaining device checks
+## B48 notification heart — accepted and merged; remaining device checks
 
-The task branch is `feature/notification-playlist-heart`; B46 starts from it with owner
+The task branch is `feature/notification-playlist-heart`; B46 starts from it with my
 approval. [Contract and host evidence](PLAN_NOTIFICATION_HEART.md). Use disposable playlists
 and exported backups: pressing a heart intentionally saves ALL current edits, not only this track.
 
@@ -1595,7 +1595,7 @@ and exported backups: pressing a heart intentionally saves ALL current edits, no
    at its position: no skip, deletion or duplicate; pending presses may report that saving continues.
 2. Press the filled heart: no deletion or duplicate, and feedback that the playlist is saved.
    Repeat with a track already playing from the playlist and with earlier unsaved edits in a
-   disposable playlist: those edits must also become saved, as expressly selected by the owner.
+   disposable playlist: those edits must also become saved, as expressly selected by me.
 3. Repeat paused and in English/Polish. Saving must not start playback or change Browse/Random
    context. Next/Previous and Stop must remain available as before; check stereo mode retention.
 4. Change tracks or playlists around a notification press. An older button must not save a
@@ -1609,16 +1609,16 @@ and exported backups: pressing a heart intentionally saves ALL current edits, no
    launcher's black background or decorative cells; system tint/font/clipping can vary by device.
    Heart labels are accessibility/controller metadata, not new visible text beside the icon.
 
-The original defects and subsequent overall correction acceptance are established by owner
+The original defects and subsequent overall correction acceptance are established by me
 feedback. Individual saving/search checklist results were not separately supplied; overall
 acceptance and sideload testing do not prove Play-track activity.
 
-## B6 stereo mix — owner accepted; remaining device checks
+## B6 stereo mix — accepted; remaining device checks
 
 Branch: `feature/stereo-mix-modes`. The [trial plan](PLAN_STEREO_MIX.md) records implementation and
 artifact evidence. Install the minified release APK without uninstalling or clearing data.
 Offered build: **1.2.0 (1146)**, source `ad6e3cd`; this does not establish the installed build.
-Positive feedback after handoff and explicit owner merge approval were received on 2026-10-13;
+Positive feedback after handoff and my explicit merge approval were received on 2026-10-13;
 merged at `f4d304c`. Device/headphone details, preferred mode and individual scenario outcomes
 were not separately reported. The checklist below remains available for further verification.
 
@@ -1641,14 +1641,14 @@ were not separately reported. The checklist below remains available for further 
 
 Report whether Narrow/Mono are useful and whether the 50% Narrow strength is comfortable. This
 is a reversible user-feedback trial, not a promise to keep it or add crossfeed/Dolby. All phone
-scenarios remain **not checked individually** until reported by the owner; do not infer
+scenarios remain **not checked individually** until reported by me; do not infer
 Play-test participation from general acceptance or the merge.
 
 ## C102 Bluetooth output recovery — combined trial
 
-Origin branch: `fix/bluetooth-output-recovery`, stacked on C103; merged with owner approval at
+Origin branch: `fix/bluetooth-output-recovery`, stacked on C103; merged with my approval at
 `69c42a2` on 2026-10-13. Release APK details are in the
-[C102 handoff](https://github.com/przunk/protracktor/blob/2c35319cfa8b665398a36141248b45544bd68ebe/docs/PR_C102_BLUETOOTH_OUTPUT_RECOVERY.md). The owner confirmed these phone scenarios:
+[C102 handoff](https://github.com/przunk/protracktor/blob/2c35319cfa8b665398a36141248b45544bd68ebe/docs/PR_C102_BLUETOOTH_OUTPUT_RECOVERY.md). I confirmed these phone scenarios:
 
 | Starting state | Bluetooth transition | Reported result |
 | --- | --- | --- |
@@ -1657,7 +1657,7 @@ Origin branch: `fix/bluetooth-output-recovery`, stacked on C103; merged with own
 | Playing on speaker | Connect | Playback continues through headphones |
 | Playing on headphones | Disconnect | Playback pauses |
 
-The owner accepted these results and authorized the combined merge. These checks do not establish
+I accepted these results and authorized the combined merge. These checks do not establish
 the remaining scenarios below, including Pause racing with connection rather than already being
 paused. Installed build/device details were not separately supplied after the trial handoff.
 No app-data reset/uninstall is needed or authorised.
@@ -1691,8 +1691,8 @@ both progress bars, seek and manual controls recover, rather than only whether a
 ## C103 playlist-write safety — phone retest pending
 
 Branch: `fix/playlist-write-safety`, included in the stacked `fix/bluetooth-output-recovery` trial.
-Merged with owner approval at `f4c9bf1` on 2026-10-13; no individual playlist phone results supplied.
-The owner requested the release APK only together with the Bluetooth fix. The combined artifact
+Merged with my approval at `f4c9bf1` on 2026-10-13; no individual playlist phone results supplied.
+I requested the release APK only together with the Bluetooth fix. The combined artifact
 is tracked in C102's handoff; no phone result is established by the host tests.
 Use exported backups and disposable playlists; do not clear storage or uninstall to test this.
 
@@ -1722,16 +1722,16 @@ For each follow-up, record the actual build and device/Android version when supp
 result, diagnosis, fix commit, APK or Play-track build delivered, and tester retest result/date.
 Keep missing information explicit. A recorded report is not a completed fix; passing host tests
 is not a phone retest; preparing an APK is not uploading or publishing an update. C97–C99 have
-host regression checks and were accepted by the owner on 2026-10-06 after the combined release
-APK handoff. The owner reported successful operation and authorised sequential merges; this is
-owner feedback, not an independent retest by the original reporters. The offered candidate was
+host regression checks and were accepted by me on 2026-10-06 after the combined release
+APK handoff. I reported successful operation and authorised sequential merges; this is
+my feedback, not an independent retest by the original reporters. The offered candidate was
 1.0.0 (1091), source `9110e62`; the installed build/device/Android version were not separately
 restated. No per-scenario checklist results or measured latency were supplied. Only completed,
 evidenced steps should be described as such
 in a production-access application. This record does not itself establish production eligibility
 or guarantee approval.
 
-### C97 regression checklist (owner acceptance recorded above)
+### C97 regression checklist (my acceptance recorded above)
 
 Use the release APK identified in [Random feedback PRs](RANDOM_FEEDBACK_PRS.md). Play ten Random
 tracks, select track five, and change the filter to Atari 8-bit. The current tune and all ten
@@ -1742,7 +1742,7 @@ the last row, switch filters rapidly, test Previous and the explicit dice re-rol
 leave/return to Random. Record the installed build, device/Android version and actual observations;
 background generation is host-tested but its latency and audible transitions need the phone.
 
-### C98 regression checklist (owner acceptance recorded above)
+### C98 regression checklist (my acceptance recorded above)
 
 While Random plays, press Back to the covered playlist. Browse and WEB must be visibly disabled;
 neither tapping nor holding WEB should open pairing or send anything. Settings must open normally;

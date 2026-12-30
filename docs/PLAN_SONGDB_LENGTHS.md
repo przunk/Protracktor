@@ -5,6 +5,9 @@ SPDX-License-Identifier: GPL-3.0-or-later
 
 # Song lengths from songdb
 
+> **A record, not the current state.** Last worked on 2026-09-21. What holds now is in [Status](STATUS.md) and
+> [Architecture](ARCHITECTURE.md). "The owner" below is me, the author of the project.
+
 *Planned 2026-09-21, after A44 made the Amiga custom formats play. **D1–D4 approved as recommended
 the same day.** `docs/BACKLOG.md` A52 is the entry; this is the reasoning and the steps.*
 

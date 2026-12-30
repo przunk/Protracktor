@@ -1,5 +1,8 @@
 # Redmi Note 8 Pro startup and appearance investigation
 
+> **A record, not the current state.** Last worked on 2026-12-26. What holds now is in [Status](STATUS.md) and
+> [Architecture](ARCHITECTURE.md). "The owner" below is me, the author of the project.
+
 Date: 2026-10-27. Reports: [C122–C124](STATUS.md#c122-redmi-note-8-pro-crashes-at-startup-after-a-previously-working-installation).
 
 ## Current disposition
@@ -237,9 +240,9 @@ Source **b8717bbaf4b61e8c8920a51f897d2d10a9372b29**, unmerged
 - **Unchecked:** the original MIUI cause, effective device rendering and visual acceptance on
   the Redmi or Pixel. C123/C124 remain open; C122 remains under observation. No merge or push.
 
-[Release APK](../dist/protracktor-release-1.4.0-1339-b8717bb-20261028-011415.apk), SHA-256
+Release APK, SHA-256
 `e690dc82fc5ea72b14cc629ae0c4b7ea65596f3fd8e648baabb5c4cf04894a6f`.
-[Light preview](../dist/protracktor-light-preview-b8717bb.png). Private evidence is under ignored
+Light preview. Private evidence is under ignored
 `user/redmi-appearance-verification/`. Subsequent documentation commits do not change the
 source identity or version recorded in this APK.
 
@@ -282,7 +285,7 @@ Clean source **c5f0ccb776dd39e829d1a007176993e568d081a8** passes the full gate: 
 passed, **637 s** overall. Fresh lint: **0 errors / 79 warnings**, **96.9 s**. Eight window cases
 and two palette tests also passed in the focused run. Minified, test-signed release **1.4.0
 (1341)** built in **100 s**, **11,975,599 bytes**:
-[replacement APK](../dist/protracktor-release-1.4.0-1341-c5f0ccb-20261028-091012.apk), SHA-256
+replacement APK, SHA-256
 `6413c6620a2688b559324256d65e1eef5b76d448e6576a9d15a130174014d03d`.
 Signature, version/non-debuggable state, ZIP CRC/16KB alignment and MIUI metadata were checked;
 all 282 recorded application/build input hashes still match. Private logs, JUnit XML and receipts

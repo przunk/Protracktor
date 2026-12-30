@@ -12,7 +12,7 @@ recorded separately in STATUS; host execution does not establish appearance, aud
 touch, storage behaviour or OS routing in a physical browser.
 
 The technical candidate is source **abd505a11f389509e92dfab6ad3f496d0364fa1a** and
-[protracktor-web-abd505a-20261030-004338-244872936.tar.gz](../dist/protracktor-web-abd505a-20261030-004338-244872936.tar.gz) (**1,610,081 bytes**), SHA-256
+protracktor-web-abd505a-20261030-004338-244872936.tar.gz (**1,610,081 bytes**), SHA-256
 `88cd7b0ab3068fc69cd2f830c08f1805a089d7dde76723a1bb948b3e19f36644`.
 Later documentation commits do not identify another tested application.
 

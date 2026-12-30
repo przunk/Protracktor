@@ -1,5 +1,8 @@
 # C121 — decoder filenames in the web player
 
+> **A record, not the current state.** Last worked on 2026-11-23. What holds now is in [Status](STATUS.md) and
+> [Architecture](ARCHITECTURE.md). "The owner" below is me, the author of the project.
+
 Reported and implemented 2026-10-26 on `fix/web-decoder-selection`, from develop `e581a25`.
 
 ## Integration — 2026-10-26
@@ -96,7 +99,7 @@ the later verification record changes documentation only.
 
 | Field | Value |
 | --- | --- |
-| File | [protracktor-web-20261026-224832.tar.gz](../dist/protracktor-web-20261026-224832.tar.gz) |
+| File | protracktor-web-20261026-224832.tar.gz |
 | Size | 1,489,871 bytes |
 | SHA-256 | `85b25a9fca25bd85dcc8ec1fb72bcb71091dd400a64e9d86a6fa05f78eddb8c1` |
 | Source | `3bfa0eabfa75c067a461d43c1370814ce058e57f` |

@@ -63,7 +63,7 @@ repeated**, as requested. The enabled phone trial is accepted; the disabled buil
 on the host, not separately installed and tested on a phone.
 
 Verification-only minified, test-signed release **1.4.0 (1315)**, feature Off, source **0e9d361**:
-[protracktor-release-1.4.0-1315-0e9d361-20261026-201452.apk](../dist/protracktor-release-1.4.0-1315-0e9d361-20261026-201452.apk),
+protracktor-release-1.4.0-1315-0e9d361-20261026-201452.apk,
 **11,973,003 bytes**, SHA-256
 `4644b6f63a3a07860ab57a803ce1b545f484240493e2d633c8c57cb5446adc7f`.
 The supervised build took **197.9 s** and executed R8. Independent inspection confirms the
@@ -191,7 +191,7 @@ whose mandatory callbacks deliberately prevent XML/tools instantiation without w
 full test suite was **not repeated**, as requested.
 
 Latest minified, test-signed release **1.4.0 (1313)**:
-[protracktor-release-1.4.0-1313-2497632-20261026-001409.apk](../dist/protracktor-release-1.4.0-1313-2497632-20261026-001409.apk),
+protracktor-release-1.4.0-1313-2497632-20261026-001409.apk,
 **12,023,719 bytes**, SHA-256
 `b5b5710b8848488d53b3e1a3cfe58304296b3a681b4c80d997c63277e31411b6`.
 Build supervision took **131.2 s**; R8 executed. Independent inspection confirms the existing
@@ -270,7 +270,7 @@ restored before the passing run. Focused tests and fresh lint completed in **121
 
 Replacement minified, test-signed release **1.4.0 (1311)**, clean source
 **620e0213a4e23b620d32f4cba0327819ca7e7687**:
-[protracktor-release-1.4.0-1311-620e021-20261025-231810.apk](../dist/protracktor-release-1.4.0-1311-620e021-20261025-231810.apk),
+protracktor-release-1.4.0-1311-620e021-20261025-231810.apk,
 **12,018,335 bytes**, SHA-256
 `b9f20ab3e1caeeda50e0cc2bc4874e3e94bbfff3daa3f14677b331b4f0832b31`.
 The supervised build took **161.1 s** and executed R8. Independent inspection confirms the same
@@ -299,7 +299,7 @@ upgrade. Three production-panel host previews (EN, PL and enlarged PL) were rend
 inspected; they are not screenshots from Google Maps or a phone.
 
 Minified, test-signed release **1.4.0 (1309)**:
-[protracktor-release-1.4.0-1309-9c73ad0-20261025-225718.apk](../dist/protracktor-release-1.4.0-1309-9c73ad0-20261025-225718.apk),
+protracktor-release-1.4.0-1309-9c73ad0-20261025-225718.apk,
 **12,017,471 bytes**, SHA-256
 `6a35fc56c44fbaec655052f27b84aaf9a72e1cb256c00dcf3a70adfa48a68ac1`.
 Build supervision completed in **221.7 s**; R8 executed. Independent inspection confirms the

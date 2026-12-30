@@ -5,6 +5,9 @@ SPDX-License-Identifier: GPL-3.0-or-later
 
 # Instrument and sample names in Now Playing
 
+> **A record, not the current state.** Last worked on 2026-09-18. What holds now is in [Status](STATUS.md) and
+> [Architecture](ARCHITECTURE.md). "The owner" below is me, the author of the project.
+
 *Asked for on 2026-09-11, right after C40 (the whole module message) was merged: show the instrument
 names too, because authors sometimes write their message into them.* Written down before any code,
 so it can be picked up cold by whoever builds it.

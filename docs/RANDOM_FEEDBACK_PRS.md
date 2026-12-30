@@ -1,5 +1,8 @@
 # Random feedback: stacked handoff and merge record
 
+> **A record, not the current state.** Last worked on 2026-10-06. What holds now is in [Status](STATUS.md) and
+> [Architecture](ARCHITECTURE.md). "The owner" below is me, the author of the project.
+
 Owner-authorised on 2026-10-06. The local PR drafts below were not opened on GitHub. After the
 combined release APK handoff the owner reported successful operation and authorised sequential
 local merges. All three are now in develop; report sources and uncertainty are preserved in
