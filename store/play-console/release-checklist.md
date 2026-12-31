@@ -4,7 +4,8 @@ Follow in order. A checked repository build is not permission to publish; accoun
 signing and rollout remain my actions.
 
 **Data safety, 2026-12-30:** the form had said that nothing is collected; a corrected one, with **In-app search history** as in
-`data-safety.md`, is sent, as I reported. Not yet seen on the store page.
+`data-safety.md`, is on the store page since
+2026-12-31.
 
 ## 1. Resolve legal and privacy gates
 

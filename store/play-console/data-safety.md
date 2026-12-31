@@ -4,11 +4,12 @@ Prepared 2026-09-03 against commit `3d2946b`; re-audited 2026-09-21 for 0.7.0 an
 before submission. The developer is responsible for the final form; this document records the
 evidence and the conservative answer, not a promise that Play Console will keep the same wording.
 
-## The published answer — corrected 2026-12-30, waiting for the store page
+## The published answer — corrected 2026-12-30, on the store page since 2026-12-31
 
 Until 2026-12-30 the form said that the app neither collects nor shares data and that data is not encrypted, against this
-document. I sent a corrected form that day, as I reported: in-app search history collected, as below. **Not checked yet:** the
-public store page, which said "No data collected" that day.
+document. I sent a corrected form that day. The agent read the public page on 2026-12-31, in English and Polish: in-app search
+history collected, optional, for app functionality; nothing shared; encrypted in transit; no way to ask for deletion.
+That is what this document asks for.
 
 ## Recommended top-level answer
 
